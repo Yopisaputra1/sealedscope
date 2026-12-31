@@ -37,6 +37,12 @@
   <p class="hint" id="sbStatus" role="status">Checking real-app config…</p>
   <p class="hint small" id="sbGateNote"><b>App features stay hidden until you sign in.</b> After login you only see the tools for your role — Researcher, Admin or Program. Hiding in the UI is not the security boundary: Supabase row-level security enforces who can read or change each report and chat, even if someone calls the API directly.</p>
   <div id="sbAuthForm">
+    <p class="hint"><b>Choose your role first.</b> Researcher is active right after sign-up. Program and Admin need owner approval first — picking one here only sends a request, it never grants the role by itself.</p>
+    <div class="login-roles" role="radiogroup" aria-label="Choose your role">
+      <button type="button" class="login-role" data-requested-role="program" role="radio" aria-checked="false">🏛️ Program<small>Funds the vault · owner approval required</small></button>
+      <button type="button" class="login-role" data-requested-role="admin" role="radio" aria-checked="false">🛡️ Admin<small>Triages reports · owner approval required</small></button>
+      <button type="button" class="login-role on" data-requested-role="researcher" role="radio" aria-checked="true">🔍 Researcher<small>Submits reports · active immediately</small></button>
+    </div>
     <label for="sbEmail">Email</label>
     <input id="sbEmail" type="email" autocomplete="email" placeholder="you@example.com">
     <label for="sbPassword">Password</label>
@@ -45,10 +51,11 @@
       <button type="button" id="sbSignIn">Sign in</button>
       <button type="button" id="sbSignUp">Create account</button>
     </div>
-    <p class="hint small">New accounts start as Researcher. Program/Admin roles are granted by the project owner — nobody can self-promote.</p>
+    <p class="hint small">Your pick is saved as a role request. Until the owner approves a Program/Admin request, the account stays Researcher and privileged tools stay locked — nobody can self-promote, in the UI or through the API.</p>
   </div>
   <div id="sbApp" hidden>
     <p class="hint"><b id="sbWho"></b> <button type="button" class="retry" id="sbSignOut">Sign out</button></p>
+    <p class="hint small" id="sbPendingNote" hidden></p>
     <h3>Reports</h3>
     <div id="sbReports" class="sb-reports"></div>
     <div id="sbNewReport" hidden>

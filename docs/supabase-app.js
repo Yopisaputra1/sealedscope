@@ -24,13 +24,31 @@
 
   const sb = window.supabase.createClient(cfg.url, cfg.anonKey);
   const roleLabel = { program: "Program", admin: "Admin", researcher: "Researcher" };
-  let me = null;        // { id, email, role }
+  let me = null;        // { id, email, role, requested_role, role_status }
+  let pickedRole = "researcher";
+  let pickedDirty = false; // user explicitly clicked the picker this visit
   let reports = [];
   let activeReport = null;
   let channel = null;
 
   const say = t => { statusEl.textContent = t; };
   const esc = t => String(t ?? "");
+
+  // Role picker (before login): the pick is only a REQUEST. Researcher is
+  // active immediately; Program/Admin stay pending until the owner approves
+  // in SQL. The client can never grant itself a privileged role — the
+  // database trigger + RLS enforce that even against direct API calls.
+  document.querySelectorAll("[data-requested-role]").forEach(btn => {
+    btn.onclick = () => {
+      pickedRole = btn.dataset.requestedRole;
+      pickedDirty = true;
+      document.querySelectorAll("[data-requested-role]").forEach(b => {
+        const on = b === btn;
+        b.classList.toggle("on", on);
+        b.setAttribute("aria-checked", on ? "true" : "false");
+      });
+    };
+  });
 
   // UI gate: app features stay hidden until a session AND profile role are
   // loaded. This is presentation only, NOT the security boundary — RLS in
@@ -59,6 +77,15 @@
     $("sbStaffTools").hidden = !(me && me.role === "admin");
     const pn = $("sbProgramNote");
     if (pn) pn.hidden = !(me && me.role === "program");
+    const pend = $("sbPendingNote");
+    if (pend) {
+      const isPending = !!(me && me.role_status === "pending" &&
+        me.requested_role && me.requested_role !== me.role);
+      pend.hidden = !isPending;
+      if (isPending) pend.textContent =
+        `⏳ ${roleLabel[me.requested_role] || me.requested_role} role requested — pending owner approval. ` +
+        `Until it is approved you are signed in as ${roleLabel[me.role] || me.role} and privileged tools stay locked.`;
+    }
   }
 
   function renderAuth() {
@@ -77,10 +104,26 @@
   }
 
   async function loadProfile(user) {
-    const { data, error } = await sb.from("profiles")
-      .select("id,email,role").eq("id", user.id).single();
-    if (error) throw error;
+    let { data, error } = await sb.from("profiles")
+      .select("id,email,role,requested_role,role_status").eq("id", user.id).single();
+    if (error) {
+      // Live DB may not have the role-request migration yet: fall back to
+      // the basic profile and treat the current role as approved.
+      const basic = await sb.from("profiles")
+        .select("id,email,role").eq("id", user.id).single();
+      if (basic.error) throw basic.error;
+      data = { ...basic.data, requested_role: basic.data.role, role_status: "approved" };
+    }
     me = data;
+    // Existing account + explicit picker click this visit = new role
+    // request. The DB trigger forces it to pending; it cannot self-approve.
+    if (pickedDirty && pickedRole !== (me.requested_role || me.role)) {
+      const upd = await sb.from("profiles")
+        .update({ requested_role: pickedRole }).eq("id", me.id)
+        .select("id,email,role,requested_role,role_status").single();
+      if (!upd.error) me = upd.data;
+      pickedDirty = false;
+    }
     renderAuth();
     await loadReports();
   }
@@ -163,10 +206,15 @@
     if (!email || !password) { say("Fill email and password first."); return; }
     say(mode === "up" ? "Creating account…" : "Signing in…");
     const fn = mode === "up" ? "signUp" : "signInWithPassword";
-    const { data, error } = await sb.auth[fn]({ email, password });
+    const args = mode === "up"
+      ? { email, password, options: { data: { requested_role: pickedRole } } }
+      : { email, password };
+    const { data, error } = await sb.auth[fn](args);
     if (error) { say("Auth failed: " + error.message); return; }
     if (!data.session) {
-      say("Account created. Confirm your email, then sign in.");
+      say(pickedRole === "researcher"
+        ? "Account created. Confirm your email, then sign in as Researcher."
+        : `Account created. Confirm your email, then sign in — your ${roleLabel[pickedRole]} request will show as pending owner approval.`);
       return;
     }
     try { await loadProfile(data.session.user); say("Signed in."); }

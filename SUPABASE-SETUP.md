@@ -35,15 +35,25 @@ project — nobody creates an account in someone else's name.
    file or chat.
 5. Commit/push both config files. While the config is empty, the site
    automatically runs as the local demo.
-6. Open the site → **Real app** panel → create 3 test email accounts:
-   program, admin and researcher. Every new account starts with the
-   `researcher` role (nobody can promote themselves — that is deliberate).
-7. Promote roles in the **SQL Editor** (replace the email addresses):
+6. Open the site → **Real app** panel. Before sign-up each user picks a
+   role: **Researcher** is active immediately; **Program** / **Admin** are
+   saved as a pending request (`requested_role`, `role_status='pending'`)
+   and grant nothing — no staff tools, no reading other people's reports —
+   until the owner approves. Nobody can self-promote, in the UI or via API.
+7. Approve a pending request in the **SQL Editor** (replace the email):
 
    ```sql
-   update public.profiles set role = 'program' where email = 'program@example.com';
-   update public.profiles set role = 'admin'   where email = 'admin@example.com';
+   update public.profiles
+      set role = requested_role, role_status = 'approved'
+    where email = 'person@example.com' and role_status = 'pending';
    ```
+
+   Reject instead: `update public.profiles set requested_role='researcher',
+   role_status='approved' where email='person@example.com';`
+
+   On an already-live project, first run
+   `supabase/migration-role-request.sql` once in the SQL Editor (it also
+   includes the admin-only approve policy).
 
 8. Test the flow: sign in as the researcher → create a report → send a chat
    message. Sign in as admin in another browser/phone → the same report is

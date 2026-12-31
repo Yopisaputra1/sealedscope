@@ -71,3 +71,27 @@ where table_schema = 'public'
   and column_name <> 'sealed_ask_ref';
 
 rollback;
+
+-- 9) Pending Program/Admin request grants NOTHING: a user whose
+--    requested_role='admin' but role='researcher', role_status='pending'
+--    must read 0 of other people's reports/chat (same as any researcher).
+--    EXPECT: rows_visible 0 for both. (Use that user's real UUID.)
+-- select set_config('request.jwt.claim.sub', '<PENDING-ADMIN-UUID>', true);
+-- select 'T9 pending-admin reads other report' as test, count(*) as rows_visible,
+--        'expect 0' as expected
+-- from public.reports where researcher_id <> '<PENDING-ADMIN-UUID>';
+-- select 'T9b pending-admin reads other chat' as test, count(*) as rows_visible,
+--        'expect 0' as expected
+-- from public.messages m join public.reports r on r.id = m.report_id
+-- where r.researcher_id <> '<PENDING-ADMIN-UUID>';
+--
+-- 10) Self-approval via API is forced back to pending by the trigger.
+--     EXPECT: role_status stays 'pending', role stays 'researcher'.
+-- update public.profiles set role_status = 'approved'
+-- where id = '<PENDING-ADMIN-UUID>';
+-- select role, requested_role, role_status from public.profiles
+-- where id = '<PENDING-ADMIN-UUID>';
+--
+-- 11) Self-promotion via API still errors.
+--     EXPECT: ERROR 'role can only be changed by the project owner'.
+-- update public.profiles set role = 'admin' where id = '<PENDING-ADMIN-UUID>';

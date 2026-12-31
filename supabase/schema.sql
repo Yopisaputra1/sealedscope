@@ -20,6 +20,11 @@ create table if not exists public.profiles (
   email text not null,
   display_name text,
   role public.app_role not null default 'researcher',
+  -- Role picked before sign-up. A request only: effective `role` stays
+  -- 'researcher' until the owner approves Program/Admin (role_status).
+  requested_role public.app_role not null default 'researcher',
+  role_status text not null default 'approved'
+    check (role_status in ('pending', 'approved')),
   created_at timestamptz not null default now()
 );
 
@@ -47,14 +52,22 @@ create table if not exists public.messages (
 create index if not exists reports_researcher_idx on public.reports (researcher_id, created_at desc);
 create index if not exists messages_report_idx on public.messages (report_id, created_at);
 
--- New auth users always start as researcher. Promotion to program/admin is
--- done only by the project owner in SQL (see SUPABASE-SETUP.md), never by
--- self-service signup metadata, so nobody can self-promote to admin.
+-- New auth users pick a role before sign-up (signup metadata
+-- requested_role, whitelist-validated here). Researcher is active at once.
+-- Program/Admin are stored as a PENDING request only: effective role stays
+-- 'researcher' until the owner approves in SQL (see SUPABASE-SETUP.md), so
+-- nobody can self-promote to admin through signup metadata or the API.
 create or replace function public.handle_new_user()
 returns trigger language plpgsql security definer set search_path = public as $$
+declare
+  req public.app_role := 'researcher';
 begin
-  insert into public.profiles (id, email, display_name, role)
-  values (new.id, new.email, split_part(new.email, '@', 1), 'researcher')
+  if new.raw_user_meta_data ->> 'requested_role' in ('program', 'admin', 'researcher') then
+    req := (new.raw_user_meta_data ->> 'requested_role')::public.app_role;
+  end if;
+  insert into public.profiles (id, email, display_name, role, requested_role, role_status)
+  values (new.id, new.email, split_part(new.email, '@', 1), 'researcher', req,
+          case when req = 'researcher' then 'approved' else 'pending' end)
   on conflict (id) do nothing;
   return new;
 end $$;
@@ -68,9 +81,18 @@ create trigger on_auth_user_created
 create or replace function public.guard_profile_role()
 returns trigger language plpgsql security definer set search_path = public as $$
 begin
-  if new.role is distinct from old.role
-     and coalesce(current_setting('request.jwt.claim.role', true), '') <> 'service_role' then
-    raise exception 'role can only be changed by the project owner';
+  if coalesce(current_setting('request.jwt.claim.role', true), '') <> 'service_role' then
+    -- API users may only file/change a role REQUEST. Effective role and
+    -- approval are owner-only; a changed request is forced back to pending
+    -- (or approved only when it matches the role they already hold).
+    if new.role is distinct from old.role then
+      raise exception 'role can only be changed by the project owner';
+    end if;
+    if new.requested_role is distinct from old.requested_role
+       or new.role_status is distinct from old.role_status then
+      new.role_status := case when new.requested_role = old.role
+                              then 'approved' else 'pending' end;
+    end if;
   end if;
   return new;
 end $$;
@@ -96,7 +118,11 @@ $$;
 
 create or replace function public.is_staff()
 returns boolean language sql stable security definer set search_path = public as $$
-  select coalesce(public.current_role() in ('program', 'admin'), false)
+  -- Staff = approved Program/Admin only. A pending request grants nothing.
+  select coalesce(exists (
+    select 1 from public.profiles
+    where id = auth.uid() and role in ('program', 'admin')
+      and role_status = 'approved'), false)
 $$;
 
 create or replace function public.can_access_report(rid uuid)
@@ -136,8 +162,8 @@ create policy reports_insert on public.reports for insert to authenticated
 drop policy if exists reports_update_staff on public.reports;
 drop policy if exists reports_update_admin on public.reports;
 create policy reports_update_admin on public.reports for update to authenticated
-  using (public.current_role() = 'admin')
-  with check (public.current_role() = 'admin');
+  using (public.current_role() = 'admin' and public.is_staff())
+  with check (public.current_role() = 'admin' and public.is_staff());
 
 -- messages: only people who can access the report; sender must be yourself.
 -- No update/delete policies: chat history is append-only.
