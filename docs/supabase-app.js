@@ -714,7 +714,20 @@
       ({ data, error } = await withTimeout(sb.rpc("hunter_leaderboard", { p_limit: 20 })));
     } catch (e) { error = e; }
     if (error) {
-      listError(list, "Leaderboard could not load (" + error.message + ").", loadLeaderboard);
+      // Pre-migration the RPC does not exist yet (404 / PGRST202).
+      // That is not a visitor error: show the honest empty state
+      // instead of a raw technical message. Retry cannot fix a
+      // missing migration, so no Retry button here.
+      const msg = String(error.message || error);
+      const missing = error.status === 404 || error.code === "PGRST202" ||
+        /hunter_leaderboard|Could not find the function/i.test(msg);
+      if (missing) {
+        list.textContent = "";
+        list.appendChild(el("p", "hint small",
+          "No ranked Hunters yet — the leaderboard opens with the first valid report."));
+      } else {
+        listError(list, "Leaderboard could not load.", loadLeaderboard);
+      }
       return;
     }
     const rows = Array.isArray(data) ? data : [];
