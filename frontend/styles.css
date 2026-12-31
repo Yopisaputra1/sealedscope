@@ -200,3 +200,13 @@ footer a{color:var(--muted);font-weight:600}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important}}
 
 .mt{margin-top:14px}
+
+/* ---- home: short summary + role links only ---- */
+#home-summary{margin-top:28px}
+.role-links{display:grid;gap:10px;margin:14px 0}
+@media(min-width:680px){.role-links{grid-template-columns:1fr 1fr}}
+.role-links a{display:block;border:1px solid var(--line);border-radius:12px;padding:14px 16px;
+  background:var(--card);text-decoration:none;color:var(--ink)}
+.role-links a:hover{border-color:var(--accent)}
+.role-links b{display:block;font-size:15.5px}
+.role-links span{color:var(--muted);font-size:13.5px}

@@ -14,17 +14,20 @@
     auditor:    { title: "Auditor — SealedScope", heading: "Auditor." }
   };
   // Which top-level blocks belong to which page.
+  // Home stays light: hero + short summary + role links only. Everything
+  // with its own page lives on that page, not duplicated on Home.
   var BLOCK_PAGES = {
+    "home-summary": ["home"],
     "wallet-card": ["program", "admin", "researcher", "auditor"],
-    "project-directory": ["home", "projects", "researcher"],
+    "project-directory": ["projects", "researcher"],
     "real-app": ["program", "admin", "researcher"],
     "auditor-panel": ["auditor"],
-    "demo-login": ["home"],
-    "simulator": ["home", "researcher"],
-    "workflow": ["home"],
-    "proof-section": ["home", "auditor"],
-    "matrix-section": ["home", "auditor"],
-    "hidden-section": ["home"]
+    "demo-login": ["researcher"],
+    "simulator": ["researcher"],
+    "workflow": ["auditor"],
+    "proof-section": ["auditor"],
+    "matrix-section": ["auditor"],
+    "hidden-section": ["auditor"]
   };
   // Sub-panels inside the real app, per role page. Reports + chat are
   // shared by the three signed-in roles; tools stay role-gated as before.

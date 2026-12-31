@@ -246,7 +246,7 @@ async function loadProof() {
     $("status").textContent =
       "Could not read the chain right now (" +
       (e.name === "AbortError" ? "timed out" : e.message) +
-      "). The simulator above still works.";
+      "). The simulator on the Researcher page still works.";
     $("retryProof").hidden = false;
   }
 }

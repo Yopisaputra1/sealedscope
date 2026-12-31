@@ -32,6 +32,21 @@
 <p class="formula">payout = <b>min(ask, cap)</b></p>
 </div>
 
+<section id="home-summary" aria-label="How it works">
+  <div class="two">
+    <div class="box"><h3>1 · Fund &amp; submit sealed</h3><p>The Program funds a vault per project. The Researcher submits severity + ask encrypted with Zama FHE — the amount is never stored in plain text.</p></div>
+    <div class="box"><h3>2 · Approve blind, claim once</h3><p>The Admin assigns a tier without seeing the ask. The contract pays <b>min(ask, cap)</b> once, amount still encrypted.</p></div>
+  </div>
+  <nav class="role-links" aria-label="Role pages">
+    <a href="#/projects"><b>Projects</b><span>Public directory, scope &amp; caps</span></a>
+    <a href="#/program"><b>🏛️ Program</b><span>Projects, vaults &amp; Admins</span></a>
+    <a href="#/admin"><b>🛡️ Admin</b><span>Blind triage &amp; tier</span></a>
+    <a href="#/researcher"><b>🔍 Researcher</b><span>Sealed reports &amp; claim</span></a>
+    <a href="#/auditor"><b>🧾 Auditor</b><span>Receipts, workflow &amp; proof</span></a>
+  </nav>
+  <p class="note">BSC testnet demo with a mock token — not audited, no real funds. Amounts stay sealed; addresses, timing and status are public.</p>
+</section>
+
 <div class="card login-card" id="wallet-card" hidden>
   <h2>Connect wallet <span class="simtag">BSC testnet · 97</span></h2>
   <p class="hint" id="walletStatus" role="status">Not connected. Connecting only shares your address — no transaction, no signature.</p>
@@ -47,7 +62,7 @@
   <p class="hint small">MetaMask or any injected wallet. Testnet only — never use a wallet holding real funds for demos.</p>
 </div>
 
-<div class="card login-card" id="project-directory">
+<div class="card login-card" id="project-directory" style="display:none">
   <h2>Projects <span class="simtag">Public directory</span></h2>
   <p class="hint">Browse bug-bounty projects. Only name, scope, tier caps and status are public — reports, chat and asks stay private.</p>
   <label for="sbProjectSearch">Search projects</label>
@@ -222,7 +237,7 @@
 
 <div class="card" id="simulator" hidden>
   <h2>Try it — 4 steps <span class="simtag">Simulator</span></h2>
-  <p class="hint"><b>Local simulator — example numbers only.</b> Runs in your browser, sends no transaction. No wallet, no real money. Example preset: ask <b>80</b>, cap <b>50</b>, payout <b>50</b>. The real testnet proof below uses different amounts.</p>
+  <p class="hint"><b>Local simulator — example numbers only.</b> Runs in your browser, sends no transaction. No wallet, no real money. Example preset: ask <b>80</b>, cap <b>50</b>, payout <b>50</b>. The real testnet proof on the Auditor page uses different amounts.</p>
 
   <div class="roles" role="group" aria-label="View as role">
     <span>View as:</span>
@@ -265,7 +280,7 @@
 </div>
 
 
-<section id="workflow">
+<section id="workflow" style="display:none">
   <h2>Workflow — every point of view</h2>
   <p class="note">Program information is public: scope, rules, tier caps and deadlines are open so any researcher knows what to test. What stays private is each report, its chat thread, and the reward numbers. <b>Honest status:</b> login, roles, realtime chat and wallet connect are live in this web app, and the vault lifecycle is proven on BSC testnet — and the full loop now runs from this web app on testnet: a Program deploys a vault per project from their own wallet and funds it, a Researcher submits severity + ask sealed on-chain, the Admin approves a tier blind, and the Researcher claims once. Every transaction is confirmed in the user's own wallet — no server key, no automatic signing.</p>
 
@@ -308,7 +323,7 @@
   <p class="note">⚠️ <b>Honest limits.</b> Amounts are private, metadata is not: wallet addresses, timing, status and report hash are public. Report title/summary and chat in the web app are stored as <b>plaintext</b> in the Supabase database, protected by row-level security — <b>not</b> end-to-end encrypted. Only the on-chain severity/ask/tier/claim handles are FHE-sealed, so never paste an ask amount or secrets into a report or chat. This is a BSC <b>testnet</b> demo with a <b>mock token</b> (cUSDCMock), not audited, no real funds. Auditor FHE ACL grants are permanent and cannot be revoked; the auditor is set by the program and must be disclosed before submit, so submitting is consent to that auditor decrypting the receipt/entitlement only; changing the auditor later does not revoke grants already given.</p>
 </section>
 
-<section id="proof-section">
+<section id="proof-section" style="display:none">
   <h2>Already done on testnet</h2>
   <p class="note">Real contract on BNB Smart Chain testnet, full lifecycle executed: funded <b>500</b> cUSDCMock (encrypted) → researcher asked <b>400</b> (encrypted, severity 2) → triager approved tier 2 blind, cap <b>500</b> → researcher claimed <b>400</b> = min(400, 500). A second report was then submitted only to prove the triager still cannot decrypt before approval. Read live from the chain:</p>
   <div class="box proof">
@@ -336,7 +351,7 @@
   </div>
 </section>
 
-<section id="matrix-section">
+<section id="matrix-section" style="display:none">
   <h2>Who sees what</h2>
   <div class="box">
     <div class="matrix-wrap"><table class="matrix">
@@ -351,7 +366,7 @@
   <p class="note"><b>Why FHE?</b> The contract itself must compute min(ask, cap) while both numbers stay sealed — no trusted server, no reveal-then-pay step. A triager who could read the ask first could shade the tier against it; FHE removes that last-mover advantage, and caps committed in the constructor (no setter) stop the program moving the price after seeing an offer. Without FHE, the fairness property breaks.</p>
 </section>
 
-<section id="hidden-section">
+<section id="hidden-section" style="display:none">
   <h2>What is hidden?</h2>
   <div class="two">
     <div class="box"><h3>🔒 Hidden</h3><ul><li>Severity</li><li>Ask</li><li>Approved tier</li><li>Payout</li></ul></div>
