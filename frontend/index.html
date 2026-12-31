@@ -51,6 +51,7 @@
     <div class="box feature"><h4>Private report chat</h4><p>Each report has its own realtime thread between the Researcher and the project's Program/Admins, so questions, reasons and one evidence-based appeal stay attached to the report. Chat is access-controlled, not end-to-end encrypted — never paste amounts or secrets.</p></div>
     <div class="box feature"><h4>Connect wallet</h4><p>MetaMask or any injected wallet on BSC testnet (chain 97). Connecting only shares the address; every deploy, fund, submit, approve and claim is confirmed in the user's own wallet.</p></div>
     <div class="box feature"><h4>Simulator &amp; testnet proof</h4><p>A no-wallet simulator replays fund → submit → approve blind → claim with the real caps, and the Auditor page shows the executed testnet proof: funded 500, ask 400, tier-2 cap 500, claimed 400 — plus who could decrypt what, per role.</p></div>
+    <div class="box feature"><h4>Role profiles</h4><p>Each role gets its own profile after sign-in. Researcher: pseudonym, wallet and reputation points from valid reports, highest tier and accepted ratio — points, never money. Program: its projects with scope, caps, vault, fund events, Admins and auditor disclosure. Admin: decision history and disputes, resolved by a second reviewer. Auditor: receipt-only grant, permanent ACL, disclosed before submit. Ask and claim amounts appear in no profile, public or private.</p></div>
     <div class="box feature"><h4>Honest limits</h4><p>Amounts are private, metadata is not: addresses, timing, status and report hash are public. This is a BSC testnet demo with a mock token — not audited, no real funds.</p></div>
   </div>
   <h3>Who does what</h3>
@@ -116,6 +117,20 @@
   <div id="sbApp" hidden>
     <p class="hint"><b id="sbWho"></b> <button type="button" class="retry" id="sbSignOut">Sign out</button></p>
     <p class="hint small" id="sbPendingNote" hidden></p>
+    <div id="sbProfile" hidden>
+      <h3>My profile <span class="simtag" id="sbProfileRole">Profile</span></h3>
+      <label for="sbPseudonym" id="sbPseudonymLabel">Pseudonym</label>
+      <input id="sbPseudonym" type="text" maxlength="60" placeholder="How you appear to the other side">
+      <label for="sbProfileWallet">Wallet address (self-declared, BSC testnet)</label>
+      <input id="sbProfileWallet" type="text" placeholder="0x…">
+      <label for="sbBio">Bio</label>
+      <input id="sbBio" type="text" maxlength="280" placeholder="Short bio (no amounts, no secrets)">
+      <button type="button" class="btn-block" id="sbSaveProfile">Save profile</button>
+      <p class="hint small" id="sbProfileStatus" role="status"></p>
+      <div id="sbProfileStats" class="profile-stats"></div>
+      <div id="sbProfileDetail" class="sb-reports"></div>
+      <p class="hint small">Ask and claim amounts are never shown here or publicly — reputation is points from valid reports, tier and accepted ratio, never money.</p>
+    </div>
     <h3>Reports</h3>
     <div id="sbReports" class="sb-reports"></div>
     <div id="sbNewReport" hidden>
@@ -191,7 +206,17 @@
         <option value="1">Low</option><option value="2">Medium</option>
         <option value="3">High</option><option value="4">Critical</option>
       </select>
+      <label for="sbDecisionReason">Decision reason (written — required to reject)</label>
+      <input id="sbDecisionReason" type="text" maxlength="1000" placeholder="Impact, proof, duplicate of… (never the ask)">
       <button type="button" class="btn-block" id="sbApplyStatus">Apply status / tier</button>
+    </div>
+    <div id="sbDispute" hidden>
+      <h3>Dispute / appeal</h3>
+      <p class="hint small">One appeal per report, with new evidence — not a new ask. A second reviewer (not the original decider) resolves it.</p>
+      <label for="sbDisputeReason">Appeal reason</label>
+      <input id="sbDisputeReason" type="text" maxlength="2000" placeholder="New evidence: …">
+      <button type="button" class="btn-block" id="sbFileDispute">File dispute for selected report</button>
+      <p class="hint small" id="sbDisputeStatus" role="status"></p>
     </div>
     <div id="sbOnchain" hidden>
       <h3>On-chain vault <span class="simtag">BSC testnet</span></h3>
@@ -225,6 +250,12 @@
   <input id="audReportId" type="number" min="0" placeholder="0">
   <button type="button" class="btn-block" id="audRead">Read vault / receipt</button>
   <p class="hint small" id="audStatus" role="status"></p>
+  <h3>Auditor profile <span class="simtag">Grant &amp; consent</span></h3>
+  <p class="hint">Look up which active projects disclosed this wallet as auditor. Grant scope is <b>receipt-only</b>: entitlement/receipt decrypt, never severity, ask or tier. FHE ACL grants are <b>permanent</b> and cannot be revoked, so the auditor is disclosed on the project before anyone submits — submitting is consent to that receipt-only decrypt. This lookup shows public disclosure data only, no reports and no amounts.</p>
+  <label for="audProfileWallet">Auditor wallet</label>
+  <input id="audProfileWallet" type="text" placeholder="0x…">
+  <button type="button" class="btn-block" id="audProfileBtn">View auditor profile</button>
+  <div id="audProfileResult" class="sb-reports"></div>
 </div>
 
 <div class="card login-card" id="demo-login" hidden>
@@ -404,6 +435,7 @@
 <script src="auditor.js" defer></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="app.js" defer></script>
+<script src="profile.js" defer></script>
 <script src="supabase-app.js" defer></script>
 <script src="wallet.js" defer></script>
 </body>

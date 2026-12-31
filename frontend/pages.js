@@ -38,6 +38,7 @@
     "sbProgramProjects": ["program"],
     "sbProgramAdmins": ["program"],
     "sbStaffTools": ["admin"],
+    "sbDispute": ["researcher"],
     "sbOnchain": ["admin", "researcher", "program"]
   };
   function routeFromHash(hash) {

@@ -67,7 +67,9 @@ project — nobody creates an account in someone else's name.
    `supabase/migration-multi-project.sql` (projects directory,
    project-bound reports, per-project Admins), then
    `supabase/migration-auto-vault.sql` (per-project vault deploy/fund
-   from the Program's own wallet, locked vault binding, audit log).
+   from the Program's own wallet, locked vault binding, audit log), then
+   `supabase/migration-role-profiles.sql` (role profiles, decision
+   history, disputes, auditor grant lookup).
 
 8. **Many projects**: an approved Program signs in → **My projects** →
    create Project A, Project B, … (name, slug, description, public scope,
@@ -91,6 +93,25 @@ project — nobody creates an account in someone else's name.
    tier blind from the Triager wallet, and the Researcher claims once.
    Every step is an explicit wallet confirmation — no server key, no
    automatic signing. Steps are audit-logged in `vault_events`.
+8c. **Role profiles**: after sign-in, **My profile** shows each role its
+   own view. Researcher: pseudonym, self-declared wallet (not
+   signature-verified yet, deliberately not unique), bio, and reputation
+   **points** (10 per valid report + 5 per tier level), valid count,
+   highest tier and accepted ratio — never money; ask/claim amounts are
+   stored nowhere and shown nowhere. Program: its projects with scope,
+   tier caps, vault, fund events (count + last tx; amount stays
+   encrypted), assigned Admins and auditor disclosure. Admin: assigned
+   projects, append-only decision history (status/tier + written reason;
+   rejecting requires a reason), and disputes. A Researcher may appeal
+   once per report after an approve/reject decision; a second reviewer
+   (an assigned Admin who did not make the original decision) resolves
+   it — overturned means they re-decide with the normal tools, logging a
+   fresh decision. The **Auditor** page also has a public grant lookup
+   by wallet: which active projects disclosed that auditor, receipt-only
+   scope, permanent ACL, consent-by-submitting — public disclosure data
+   only, no reports or amounts. Profiles are own-row-only via the API;
+   cross-role views go through the narrow `my_profile()` /
+   `auditor_profile()` RPCs.
 9. Test the flow: sign in as the researcher → pick a project → create a
    report → send a chat message. Sign in as an Admin assigned to that
    project in another browser/phone → the same report is visible → reply

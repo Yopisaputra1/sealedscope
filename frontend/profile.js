@@ -1,0 +1,57 @@
+// SealedScope role-profile helpers (pure, unit-tested).
+// Reputation is points, not money: ask and claim amounts are never
+// stored or shown — not in profiles, not publicly, not anywhere.
+(function (global) {
+  "use strict";
+  var TIER_LABELS = ["Reject", "Low", "Medium", "High", "Critical"];
+
+  function isWallet(s) {
+    return typeof s === "string" && /^0x[0-9a-fA-F]{40}$/.test(s.trim());
+  }
+  function shortWallet(s) {
+    if (!isWallet(s)) return "Not set";
+    var w = s.trim();
+    return w.slice(0, 6) + "…" + w.slice(-4);
+  }
+  function tierLabel(t) {
+    return (t === null || t === undefined || TIER_LABELS[t] === undefined)
+      ? "—" : TIER_LABELS[t] + " (tier " + t + ")";
+  }
+  // Mirror of the SQL in my_profile(): 10 per valid report + 5 per tier.
+  function reputationPoints(validTiers) {
+    return (validTiers || []).reduce(function (sum, t) {
+      return sum + 10 + 5 * (Number(t) || 0);
+    }, 0);
+  }
+  function acceptedRatio(valid, rejected) {
+    var decided = (Number(valid) || 0) + (Number(rejected) || 0);
+    if (!decided) return null;
+    return Math.round((Number(valid) || 0) / decided * 1000) / 1000;
+  }
+  function formatRatio(r) {
+    return (r === null || r === undefined) ? "No decided reports yet"
+      : Math.round(Number(r) * 100) + "% accepted";
+  }
+  // One appeal per report, only after an approve/reject decision.
+  function disputeEligible(status, alreadyDisputed) {
+    return !alreadyDisputed && (status === "approved" || status === "rejected");
+  }
+  function validateProfile(pseudonym, wallet, bio) {
+    var name = String(pseudonym || "").trim();
+    if (name.length < 1 || name.length > 60)
+      return "Pseudonym must be 1–60 characters.";
+    var w = String(wallet || "").trim();
+    if (w && !isWallet(w)) return "Wallet must be a 0x… address (40 hex characters), or empty.";
+    if (String(bio || "").length > 280) return "Bio must be 280 characters or less.";
+    return null;
+  }
+
+  var api = {
+    TIER_LABELS: TIER_LABELS, isWallet: isWallet, shortWallet: shortWallet,
+    tierLabel: tierLabel, reputationPoints: reputationPoints,
+    acceptedRatio: acceptedRatio, formatRatio: formatRatio,
+    disputeEligible: disputeEligible, validateProfile: validateProfile
+  };
+  global.SealedScopeProfile = api;
+  if (typeof module !== "undefined" && module.exports) module.exports = api;
+})(typeof window !== "undefined" ? window : globalThis);

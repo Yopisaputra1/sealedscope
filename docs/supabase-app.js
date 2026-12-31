@@ -109,8 +109,17 @@
       const pa = $("sbPendingAdmins"); if (pa) pa.textContent = "";
       const ca = $("sbCurrentAdmins"); if (ca) ca.textContent = "";
       const mp = $("sbMyProjects"); if (mp) mp.textContent = "";
+      const ps = $("sbProfileStats"); if (ps) ps.textContent = "";
+      const pd = $("sbProfileDetail"); if (pd) pd.textContent = "";
+      ["sbPseudonym", "sbProfileWallet", "sbBio"].forEach(id => {
+        const el = $(id); if (el) el.value = "";
+      });
       myProjects = []; adminsList = []; editingProject = null;
     }
+    const prof = $("sbProfile");
+    if (prof) prof.hidden = !loggedIn;
+    const disp = $("sbDispute");
+    if (disp) disp.hidden = !(me && me.role === "researcher");
     // Role features: researcher creates own reports; admin triages
     // (status + blind tier); program reads/chats only — no approve tools.
     $("sbNewReport").hidden = !(me && me.role === "researcher");
@@ -149,15 +158,20 @@
   }
 
   async function loadProfile(user) {
-    let { data, error } = await sb.from("profiles")
-      .select("id,email,role,requested_role,role_status").eq("id", user.id).single();
-    if (error) {
-      // Live DB may not have the role-request migration yet: fall back to
-      // the basic profile and treat the current role as approved.
-      const basic = await sb.from("profiles")
-        .select("id,email,role").eq("id", user.id).single();
-      if (basic.error) throw basic.error;
-      data = { ...basic.data, requested_role: basic.data.role, role_status: "approved" };
+    // Widest select first; fall back stepwise if a migration has not run
+    // on the live DB yet (role-profiles, then role-request).
+    let data = null;
+    for (const cols of [
+      "id,email,role,requested_role,role_status,display_name,wallet_address,bio",
+      "id,email,role,requested_role,role_status",
+      "id,email,role",
+    ]) {
+      const r = await sb.from("profiles").select(cols).eq("id", user.id).single();
+      if (!r.error) { data = r.data; break; }
+    }
+    if (!data) throw new Error("profile row not found");
+    if (!data.requested_role) {
+      data = { ...data, requested_role: data.role, role_status: "approved" };
     }
     me = data;
     // Existing account + explicit picker click this visit = new role
@@ -166,7 +180,7 @@
       const upd = await sb.from("profiles")
         .update({ requested_role: pickedRole }).eq("id", me.id)
         .select("id,email,role,requested_role,role_status").single();
-      if (!upd.error) me = upd.data;
+      if (!upd.error) me = { ...me, ...upd.data };
       pickedDirty = false;
     }
     renderAuth();
@@ -176,7 +190,230 @@
       await loadAdmins();
       await loadMyProjects();
     }
+    await loadMyProfile();
   }
+
+  // ---- Role profiles -------------------------------------------------
+  // Data comes from my_profile(): aggregates + public project fields
+  // only. Ask/claim amounts are never stored, so they can never render
+  // here. All user text goes through textContent (no innerHTML).
+  const P = () => window.SealedScopeProfile;
+  function profSay(t) { const el = $("sbProfileStatus"); if (el) el.textContent = t; }
+  function statBox(label, value) {
+    const d = document.createElement("div"); d.className = "stat";
+    const b = document.createElement("b"); b.textContent = String(value);
+    const s = document.createElement("span"); s.textContent = label;
+    d.append(b, s); return d;
+  }
+  function profileLine(parts) {
+    const d = document.createElement("div"); d.className = "profile-line";
+    parts.forEach(([text, bold]) => {
+      if (bold) { const b = document.createElement("b"); b.textContent = text; d.appendChild(b); }
+      else d.appendChild(document.createTextNode(text));
+    });
+    return d;
+  }
+  async function loadMyProfile() {
+    if (!me || !$("sbProfile")) return;
+    $("sbProfileRole").textContent = roleLabel[me.role] || me.role;
+    $("sbPseudonymLabel").textContent =
+      me.role === "program" ? "Program name" :
+      me.role === "admin" ? "Admin name" : "Pseudonym";
+    if (document.activeElement !== $("sbPseudonym"))
+      $("sbPseudonym").value = me.display_name || "";
+    if (document.activeElement !== $("sbProfileWallet"))
+      $("sbProfileWallet").value = me.wallet_address || "";
+    if (document.activeElement !== $("sbBio"))
+      $("sbBio").value = me.bio || "";
+    const stats = $("sbProfileStats"), detail = $("sbProfileDetail");
+    stats.textContent = ""; detail.textContent = "";
+    const { data, error } = await sb.rpc("my_profile");
+    if (error) {
+      profSay("Profile stats unavailable — run supabase/migration-role-profiles.sql once in the Supabase SQL Editor.");
+      return;
+    }
+    profSay("");
+    const tier = t => P() ? P().tierLabel(t) : String(t ?? "—");
+    if (me.role === "researcher") {
+      stats.append(
+        statBox("Reputation points", data.reputation_points ?? 0),
+        statBox("Valid reports", data.reports_valid ?? 0),
+        statBox("Highest tier", tier(data.highest_tier)),
+        statBox("Accepted ratio", P() ? P().formatRatio(data.accepted_ratio) : "—"),
+        statBox("Reports total", data.reports_total ?? 0),
+        statBox("Open / rejected / claimed",
+          `${data.reports_open ?? 0} / ${data.reports_rejected ?? 0} / ${data.reports_claimed ?? 0}`));
+      detail.appendChild(profileLine([
+        ["Pseudonym ", false], [data.display_name || "—", true],
+        [" · Wallet ", false],
+        [P() ? P().shortWallet(data.wallet_address) : (data.wallet_address || "Not set"), true],
+        [" (self-declared). Points = 10 per valid report + 5 per tier level. Claim amounts stay sealed.", false],
+      ]));
+    } else if (me.role === "program") {
+      const projects = data.projects || [];
+      stats.append(
+        statBox("Projects", projects.length),
+        statBox("Active", projects.filter(p => p.status === "active").length),
+        statBox("Vaults deployed", projects.filter(p => p.vault_address).length),
+        statBox("Fund events", projects.reduce((n, p) => n + (p.fund_events || 0), 0)));
+      if (!projects.length)
+        detail.appendChild(profileLine([["No projects yet — create Project A in My projects below.", false]]));
+      projects.forEach(p => {
+        detail.appendChild(profileLine([
+          [p.name, true], [` · ${p.status} · /${p.slug}\nScope: ${p.scope || "—"}\n`, false],
+          ["Tier caps ", false], [capsText(p.tier_caps), true],
+          [" · Vault ", false], [p.vault_address || "not deployed yet", true],
+          [`\nFund: ${p.fund_events || 0} fund event(s)` +
+            (p.last_fund_tx ? `, last tx ${p.last_fund_tx}` : "") +
+            " (amount encrypted on-chain)\nAdmins: " +
+            ((p.admins || []).map(a => a.display_name || a.email).join(", ") || "none assigned") +
+            "\nDisclosure: auditor ", false],
+          [p.auditor_disclosed
+            ? p.auditor_address + " (receipt-only, permanent ACL, disclosed pre-submit)"
+            : "none set", true],
+          [" · Triager ", false], [p.triager_address || "not set", true],
+        ]));
+      });
+    } else if (me.role === "admin") {
+      const decisions = data.decisions || [], disputes = data.disputes || [];
+      stats.append(
+        statBox("Assigned projects", (data.assigned_projects || []).length),
+        statBox("Decisions logged", decisions.length),
+        statBox("Open disputes", disputes.filter(d => d.status === "open").length));
+      (data.assigned_projects || []).forEach(p =>
+        detail.appendChild(profileLine([
+          ["Project ", false], [p.name, true], [` · ${p.status} · /${p.slug}`, false]])));
+      detail.appendChild(profileLine([["Decision history", true]]));
+      if (!decisions.length)
+        detail.appendChild(profileLine([["No decisions logged yet — apply a status/tier and it appears here.", false]]));
+      decisions.forEach(d =>
+        detail.appendChild(profileLine([
+          [d.decision, true],
+          [` · ${d.project_name || "project"} · ${d.report_title} · tier ${d.tier ?? "—"}` +
+           ` · ${new Date(d.created_at).toLocaleDateString()}` +
+           (d.reason ? `\nReason: ${d.reason}` : ""), false]])));
+      detail.appendChild(profileLine([["Disputes", true]]));
+      if (!disputes.length)
+        detail.appendChild(profileLine([["No disputes on your projects.", false]]));
+      disputes.forEach(d => {
+        const line = profileLine([
+          [d.status, true],
+          [` · ${d.project_name} · ${d.report_title} · by ${d.researcher_pseudonym || "researcher"}` +
+           `\nAppeal: ${d.reason}` +
+           (d.resolution_reason ? `\nResolution: ${d.resolution_reason}` : ""), false]]);
+        if (d.can_resolve) {
+          const input = document.createElement("input");
+          input.type = "text"; input.maxLength = 1000;
+          input.placeholder = "Resolution reason (written)";
+          input.setAttribute("aria-label", "Resolution reason");
+          const acts = document.createElement("span"); acts.className = "acts";
+          [["upheld", "Uphold decision"], ["overturned", "Overturn"]].forEach(([outcome, label]) => {
+            const b = document.createElement("button");
+            b.type = "button"; b.textContent = label;
+            b.onclick = async () => {
+              const { error } = await sb.rpc("resolve_dispute", {
+                p_dispute: d.id, p_outcome: outcome, p_reason: input.value.trim(),
+              });
+              if (error) { profSay("Resolve failed: " + error.message); return; }
+              profSay(outcome === "overturned"
+                ? "Dispute overturned — now re-decide the report with the status/tier tools; that logs a fresh decision."
+                : "Dispute upheld. The original decision stands.");
+              await loadMyProfile();
+            };
+            acts.appendChild(b);
+          });
+          line.append(input, acts);
+        } else if (d.status === "open") {
+          line.appendChild(document.createTextNode(
+            "\nYou made the original decision — a second reviewer must resolve this."));
+        }
+        detail.appendChild(line);
+      });
+    }
+  }
+  const saveProfileBtn = $("sbSaveProfile");
+  if (saveProfileBtn) saveProfileBtn.onclick = async () => {
+    if (!me) return;
+    const pseudonym = $("sbPseudonym").value.trim();
+    const wallet = $("sbProfileWallet").value.trim();
+    const bio = $("sbBio").value.trim();
+    const err = P() ? P().validateProfile(pseudonym, wallet, bio) : null;
+    if (err) { profSay(err); return; }
+    const { error } = await sb.from("profiles")
+      .update({ display_name: pseudonym, wallet_address: wallet || null, bio: bio || null })
+      .eq("id", me.id);
+    if (error) {
+      profSay("Save failed: " + error.message +
+        " (run supabase/migration-role-profiles.sql if the wallet/bio columns are missing)");
+      return;
+    }
+    me = { ...me, display_name: pseudonym, wallet_address: wallet || null, bio: bio || null };
+    profSay("Profile saved.");
+    await loadMyProfile();
+  };
+
+  // Decision history: logged when an Admin applies status/tier (web or
+  // on-chain). Best-effort like vault_events — the on-chain tx / report
+  // status remains the source of truth if the migration has not run.
+  async function logDecision(reportId, decision, tier, reason) {
+    try {
+      await sb.from("report_decisions").insert({
+        report_id: reportId, decided_by: me.id, decision,
+        tier: tier === null || tier === undefined || tier === "" ? null : +tier,
+        reason: (reason || "").slice(0, 1000),
+      });
+    } catch (e) { /* migration may not have run yet */ }
+  }
+  const disputeBtn = $("sbFileDispute");
+  if (disputeBtn) disputeBtn.onclick = async () => {
+    const sayD = t => { const el = $("sbDisputeStatus"); if (el) el.textContent = t; };
+    if (!activeReportRow) { sayD("Pick a report first."); return; }
+    if (P() && !P().disputeEligible(activeReportRow.status, false)) {
+      sayD("Disputes open after an approve/reject decision on the selected report.");
+      return;
+    }
+    const reason = $("sbDisputeReason").value.trim();
+    if (reason.length < 10) { sayD("Appeal reason needs at least 10 characters — bring new evidence."); return; }
+    const { error } = await sb.from("report_disputes").insert({
+      report_id: activeReportRow.id, researcher_id: me.id, reason,
+    });
+    if (error) {
+      sayD("Dispute failed: " + error.message +
+        " (one appeal per report; run supabase/migration-role-profiles.sql if the table is missing)");
+      return;
+    }
+    $("sbDisputeReason").value = "";
+    sayD("Dispute filed. A second reviewer (not the original decider) will resolve it.");
+  };
+
+  // Auditor grant profile: public disclosure lookup by wallet.
+  const audProfileBtn = $("audProfileBtn");
+  if (audProfileBtn) audProfileBtn.onclick = async () => {
+    const out = $("audProfileResult"); if (!out) return;
+    const wallet = $("audProfileWallet").value.trim();
+    out.textContent = "";
+    if (P() && !P().isWallet(wallet)) {
+      out.appendChild(profileLine([["Enter a valid auditor wallet (0x…).", false]]));
+      return;
+    }
+    const { data, error } = await sb.rpc("auditor_profile", { p_wallet: wallet });
+    if (error) {
+      out.appendChild(profileLine([[
+        "Auditor profile unavailable: " + error.message +
+        " (run supabase/migration-role-profiles.sql once)", false]]));
+      return;
+    }
+    out.appendChild(profileLine([
+      ["Auditor ", false], [data.wallet, true],
+      [`\nGrant scope: ${data.grant_scope} · ACL permanent: ${data.acl_permanent ? "yes" : "no"}\n${data.consent}`, false]]));
+    const projects = data.projects || [];
+    if (!projects.length)
+      out.appendChild(profileLine([["No active project has disclosed this wallet as auditor.", false]]));
+    projects.forEach(p =>
+      out.appendChild(profileLine([
+        [p.name, true],
+        [` · ${p.status} · /${p.slug} · caps ${capsText(p.tier_caps)} · vault ${p.vault_address || "not deployed yet"}`, false]])));
+  };
 
   // Program manages Admins. The RPCs re-check on the server that the
   // caller is an approved Program and the target is a pending Admin
@@ -584,6 +821,7 @@
     try {
       const r = await V().approveOnchain(ref.vault, ref.reportId, tier, ocSay);
       await audit(activeReportRow.project_id, "approve", r.tx, null);
+      await logDecision(activeReportRow.id, "approved", tier, $("sbDecisionReason")?.value.trim());
       await sb.from("reports").update({ status: "approved", approved_tier: +tier }).eq("id", activeReportRow.id);
       ocSay("Approved blind on-chain at tier " + tier + " ✓ Claim = min(ask, cap). Researcher can claim now.");
       await loadReports(); renderOnchainPanel();
@@ -593,10 +831,13 @@
   const ocRej = $("sbOcReject"); if (ocRej) ocRej.onclick = async () => {
     const ref = V()?.parseSealedRef(activeReportRow?.sealed_ask_ref);
     if (!ref) return;
+    const reason = $("sbDecisionReason")?.value.trim() || "";
+    if (reason.length < 3) { ocSay("Write the rejection reason in the decision-reason field first."); return; }
     ocRej.disabled = true;
     try {
       const r = await V().rejectOnchain(ref.vault, ref.reportId, ocSay);
       await audit(activeReportRow.project_id, "reject", r.tx, null);
+      await logDecision(activeReportRow.id, "rejected", 0, reason);
       await sb.from("reports").update({ status: "rejected", approved_tier: 0 }).eq("id", activeReportRow.id);
       ocSay("Rejected on-chain ✓ Write the reason in the report chat.");
       await loadReports(); renderOnchainPanel();
@@ -612,6 +853,7 @@
       await audit(activeReportRow.project_id, "claim", r.tx, null);
       ocSay("Claimed ✓ Payout sent encrypted to your wallet (min(ask, cap)). Receipt handle is on-chain for you/auditor.");
       await ocRefresh();
+      await loadMyProfile();
     } catch (e) { ocSay("Claim failed: " + V().friendlyError(e)); }
     finally { ocC.disabled = false; }
   };
@@ -701,11 +943,19 @@
     if (!activeReport) { say("Pick a report first."); return; }
     const status = $("sbStatusSelect").value;
     const tierRaw = $("sbTierSelect").value;
+    const reason = $("sbDecisionReason")?.value.trim() || "";
+    if (status === "rejected" && reason.length < 3) {
+      say("Write the rejection reason first — every rejection needs a written reason.");
+      return;
+    }
     const patch = { status, approved_tier: tierRaw === "" ? null : +tierRaw };
     const { error } = await sb.from("reports").update(patch).eq("id", activeReport);
     if (error) { say("Update failed: " + error.message); return; }
-    say("Report updated (blind — the ask was never shown).");
+    if (["approved", "rejected", "triaging"].includes(status))
+      await logDecision(activeReport, status, tierRaw, reason);
+    say("Report updated (blind — the ask was never shown). Decision logged to your profile.");
     await loadReports();
+    await loadMyProfile();
   };
 
   // Session expiry or sign-out in another tab: hide features and drop

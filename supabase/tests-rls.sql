@@ -186,3 +186,37 @@ rollback;
 -- 14d) PROGRAM-B / unassigned Admin / anon select vault_events of
 --     Project A EXPECT 0 rows; owner + assigned Admin EXPECT rows.
 -- 14e) Update/delete on vault_events EXPECT permission ERROR (append-only).
+
+-- T15 role profiles (migration-role-profiles.sql). Fixtures as T13 plus
+-- RESEARCHER report R-A decided by ADMIN-A, dispute filed by RESEARCHER.
+--
+-- 15a) Own profile only: RESEARCHER select profiles EXPECT own row only;
+--      update own display_name/wallet_address/bio EXPECT ok; update own
+--      email EXPECT trigger ERROR; pseudonym >60 chars EXPECT ERROR;
+--      wallet '0x123' EXPECT check ERROR. Anon select profiles EXPECT
+--      permission denied / 0 rows.
+-- 15b) my_profile() as RESEARCHER EXPECT reputation aggregates only
+--      (points/valid/highest_tier/accepted_ratio) and NO ask/claim/
+--      amount key anywhere in the jsonb; as anon EXPECT ERROR.
+--      my_profile() as PROGRAM-B EXPECT only B's projects (no Project A
+--      scope/vault/admins); as ADMIN-B EXPECT no decisions/disputes of A.
+-- 15c) Decisions: ADMIN-A insert decision for R-A EXPECT ok; ADMIN-B /
+--      PROGRAM-A / RESEARCHER insert EXPECT RLS ERROR (decided_by must
+--      be the assigned Admin themself); forged decided_by EXPECT ERROR.
+--      Select: ADMIN-A + PROGRAM-A EXPECT rows; RESEARCHER, ADMIN-B,
+--      PROGRAM-B, anon EXPECT 0 rows. Update/delete EXPECT ERROR.
+-- 15d) Disputes: RESEARCHER insert appeal on R-A (approved/rejected)
+--      EXPECT ok once; second insert same report EXPECT unique ERROR;
+--      insert on submitted/claimed report, or with researcher_id of
+--      someone else, EXPECT RLS ERROR. Select: researcher, PROGRAM-A,
+--      ADMIN-A EXPECT 1; other researcher/ADMIN-B/anon EXPECT 0.
+-- 15e) resolve_dispute: ADMIN-A (original decider) EXPECT ERROR
+--      'second reviewer'; ADMIN-B (unassigned) / RESEARCHER / PROGRAM
+--      EXPECT ERROR; a second assigned Admin EXPECT success, status
+--      upheld/overturned + resolved_by + reason recorded; resolving
+--      again EXPECT ERROR 'already resolved'; empty reason EXPECT ERROR.
+-- 15f) auditor_profile(wallet) as anon EXPECT active projects that
+--      disclosed that wallet only (name/slug/caps/vault), grant_scope
+--      'receipt-only', acl_permanent true, and NO report/receipt/amount
+--      data; invalid wallet EXPECT ERROR; draft/paused projects of
+--      that auditor EXPECT absent.
