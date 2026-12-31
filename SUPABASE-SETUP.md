@@ -63,18 +63,35 @@ project — nobody creates an account in someone else's name.
    On an already-live project, run each migration once in the SQL Editor:
    `supabase/migration-role-request.sql`, then
    `supabase/migration-program-adds-admin.sql` (Program-approves-Admin
-   RPCs, audit log, expiry, revoke).
+   RPCs, audit log, expiry, revoke), then
+   `supabase/migration-multi-project.sql` (projects directory,
+   project-bound reports, per-project Admins).
 
-8. Test the flow: sign in as the researcher → create a report → send a chat
-   message. Sign in as admin in another browser/phone → the same report is
-   visible → reply in chat (arrives in realtime, no refresh) → update
-   status/tier. A different researcher cannot see that report.
+8. **Many projects**: an approved Program signs in → **My projects** →
+   create Project A, Project B, … (name, slug, description, public scope,
+   tier caps, status). Set a project **Active** and it appears in the
+   public **Projects** directory (search + detail; only name/scope/tier
+   caps/status are public). The Solana/Bitcoin cards there are labelled
+   team-made examples/demos — not official programs, not open for reports.
+   Assign approved Admins per project in **Project Admins**. A Researcher
+   picks a project when submitting; the report is bound to that project.
+   Only that project's Program owner and its assigned Admins can read or
+   triage it — cross-project access is denied by RLS, including direct
+   API calls. Creating a project does **not** deploy a vault automatically;
+   record `vault_address` manually after a real deploy.
+9. Test the flow: sign in as the researcher → pick a project → create a
+   report → send a chat message. Sign in as an Admin assigned to that
+   project in another browser/phone → the same report is visible → reply
+   in chat (realtime) → update status/tier. A different researcher, another
+   project's Program, and an unassigned Admin cannot see that report.
 
 ## Security (honest limits)
 
-- Row-level security: a researcher only sees their own reports/chat;
-  program and admin see all reports; chat is append-only; roles cannot be
-  changed through the API.
+- Row-level security: a researcher only sees their own reports/chat; a
+  Program only sees reports of projects it owns; an Admin only sees
+  reports of projects they are assigned to; chat is append-only; roles
+  cannot be changed through the API. Anon can read only the active-project
+  directory, never reports/chat/profiles.
 - The ask amount is **never** stored in plaintext in the database — only a
   sealed on-chain reference (`sealed_ask_ref`). Never write amounts in chat.
 - The free tier is enough for a demo/hackathon. Before mainnet or real

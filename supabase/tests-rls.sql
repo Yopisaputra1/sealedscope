@@ -148,3 +148,30 @@ rollback;
 -- 12h) Audit log: approved Program reads role_audit (rows above);
 --      researcher/admin/anon EXPECT 0 rows / permission denied, and
 --      direct insert into role_audit EXPECT ERROR for everyone via API.
+
+-- 13) Multi-project (migration-multi-project.sql). Fixtures:
+--     PROGRAM-A owns active Project A, PROGRAM-B owns active Project B,
+--     ADMIN-A assigned only to A, ADMIN-B assigned only to B,
+--     RESEARCHER report R-A bound to Project A.
+--
+-- 13a) Anon directory: SELECT projects WHERE status='active' EXPECT
+--      A+B public rows (name/scope/tier_caps/status only);
+--      SELECT reports/messages/profiles as anon EXPECT permission
+--      denied / 0 rows. Draft/paused/closed projects EXPECT 0 for anon.
+-- 13b) Cross-project read: ADMIN-B / PROGRAM-B reading R-A or its chat
+--      EXPECT 0 rows; ADMIN-A / PROGRAM-A EXPECT 1. Direct API by id
+--      must not widen this.
+-- 13c) Cross-project triage: ADMIN-B UPDATE R-A status/tier EXPECT
+--      UPDATE 0; ADMIN-A EXPECT UPDATE 1. ADMIN-A changing R-A
+--      project_id/title/summary EXPECT ERROR guard_report_update.
+-- 13d) Researcher insert: report with project_id=A (active) EXPECT ok;
+--      project_id null, draft/paused/closed project, or another
+--      researcher_id EXPECT RLS ERROR.
+-- 13e) Program create/edit: PROGRAM-A insert own project EXPECT ok;
+--      insert with owner_id=PROGRAM-B, edit Project B, or change
+--      owner_id EXPECT RLS/trigger ERROR. Researcher/Admin/pending
+--      Program creating a project EXPECT RLS ERROR.
+-- 13f) Assignment: PROGRAM-A assign approved ADMIN-B to A EXPECT ok;
+--      assign a researcher/pending admin, assign to Project B, or
+--      ADMIN-A self-assigning EXPECT RLS ERROR. After delete of the
+--      assignment, that Admin reads 0 reports of A immediately.

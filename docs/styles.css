@@ -90,3 +90,6 @@ input:disabled,select:disabled{opacity:.55;cursor:not-allowed}
 .matrix-wrap{overflow-x:auto}
 .matrix{min-width:560px}
 code{font-family:ui-monospace,Menlo,monospace;background:var(--soft);padding:1px 6px;border-radius:6px}
+#project-directory input[type=text]{width:100%;padding:14px;border:1px solid var(--line);border-radius:12px;background:#fff;font-size:16px}
+.sb-project-detail{border:1px solid var(--line);border-radius:12px;padding:14px;margin:10px 0;background:var(--soft);overflow-wrap:anywhere}
+.sb-project-detail h3{margin:0 0 6px}

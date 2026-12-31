@@ -30,6 +30,7 @@
   let reports = [];
   let activeReport = null;
   let channel = null;
+  let projects = []; let myProjects = []; let adminsList = []; let editingProject = null;
 
   const say = t => { statusEl.textContent = t; };
   const esc = t => String(t ?? "");
@@ -73,6 +74,8 @@
       $("sbWho").textContent = "";
       const pa = $("sbPendingAdmins"); if (pa) pa.textContent = "";
       const ca = $("sbCurrentAdmins"); if (ca) ca.textContent = "";
+      const mp = $("sbMyProjects"); if (mp) mp.textContent = "";
+      myProjects = []; adminsList = []; editingProject = null;
     }
     // Role features: researcher creates own reports; admin triages
     // (status + blind tier); program reads/chats only — no approve tools.
@@ -80,6 +83,8 @@
     $("sbStaffTools").hidden = !(me && me.role === "admin");
     const pn = $("sbProgramNote");
     if (pn) pn.hidden = !(me && me.role === "program");
+    const pp = $("sbProgramProjects");
+    if (pp) pp.hidden = !(me && me.role === "program" && me.role_status === "approved");
     const pam = $("sbProgramAdmins");
     if (pam) pam.hidden = !(me && me.role === "program" &&
       me.role_status === "approved");
@@ -131,9 +136,11 @@
       pickedDirty = false;
     }
     renderAuth();
+    await loadProjects();
     await loadReports();
     if (me.role === "program" && me.role_status === "approved") {
       await loadAdmins();
+      await loadMyProjects();
     }
   }
 
@@ -190,6 +197,10 @@
       row.append(label, acts);
       curEl.appendChild(row);
     });
+    adminsList = cur.data;
+    const sel = $("sbAssignAdmin");
+    if (sel) { sel.textContent = ""; const o=document.createElement("option"); o.value=""; o.textContent="Pick an approved Admin…"; sel.appendChild(o);
+      adminsList.forEach(a=>{ const op=document.createElement("option"); op.value=a.id; op.textContent=a.email; sel.appendChild(op); }); }
   }
 
   async function decideAdmin(fn, r, doneMsg) {
@@ -198,6 +209,154 @@
     say(doneMsg + r.email + " (audit-logged).");
     await loadAdmins();
   }
+
+
+  // Public directory: RLS exposes only ACTIVE projects' public fields to
+  // anon. Reports/chat/ask have no anon grant and stay private.
+  const capsText = c => Array.isArray(c) ? c.join("/") : "0/100/500/2000/10000";
+  function showProjectDetail(pr, example) {
+    const d = $("sbProjectDetail"); if (!d) return;
+    d.hidden = false; d.textContent = "";
+    const h = document.createElement("h3");
+    h.textContent = pr.name + (example ? " (example/demo)" : "");
+    const body = document.createElement("p"); body.className = "hint";
+    body.textContent = example
+      ? "Example made by the SealedScope team. Not an official program and not open for reports. Scope: " + pr.scope + " · Tier caps: " + capsText(pr.tier_caps)
+      : (pr.description || "") + " Scope: " + (pr.scope || "—") + " · Tier caps: " + capsText(pr.tier_caps) +
+        " · Status: " + pr.status + (pr.vault_address ? " · Vault: " + pr.vault_address : " · Vault: not deployed/recorded yet (no auto-deploy)");
+    d.append(h, body);
+    if (!example && me && me.role === "researcher") {
+      const b = document.createElement("button"); b.type = "button";
+      b.textContent = "Report to this project";
+      b.onclick = () => { const sel = $("sbReportProject"); if (sel) sel.value = pr.id; say("Project selected: " + pr.name); };
+      d.appendChild(b);
+    }
+  }
+  document.querySelectorAll("[data-example-project]").forEach(btn => {
+    btn.onclick = () => showProjectDetail({
+      name: btn.dataset.exampleProject,
+      scope: btn.dataset.exampleProject.startsWith("Solana") ? "example programs & wallets" : "example nodes & wallets",
+      tier_caps: [0,100,500,2000,10000]
+    }, true);
+  });
+  function renderProjects() {
+    const q = ($("sbProjectSearch")?.value || "").toLowerCase();
+    const list = $("sbProjects"); if (!list) return;
+    list.textContent = "";
+    const shown = projects.filter(pr => !q ||
+      (pr.name + " " + (pr.scope||"") + " " + (pr.description||"")).toLowerCase().includes(q));
+    if (!shown.length) list.textContent = "No active projects yet. A Program can create Project A / Project B after login.";
+    shown.forEach(pr => {
+      const row = document.createElement("div"); row.className = "sb-admin-row";
+      const label = document.createElement("span");
+      label.textContent = `🏛️ ${pr.name} · ${pr.status} · caps ${capsText(pr.tier_caps)}`;
+      const acts = document.createElement("span"); acts.className = "acts";
+      const v = document.createElement("button"); v.type = "button"; v.textContent = "View";
+      v.onclick = () => showProjectDetail(pr, false);
+      acts.appendChild(v); row.append(label, acts); list.appendChild(row);
+    });
+    const sel = $("sbReportProject");
+    if (sel) { const cur = sel.value; sel.textContent = "";
+      const o = document.createElement("option"); o.value = ""; o.textContent = "Pick a project…"; sel.appendChild(o);
+      projects.forEach(pr => { const op = document.createElement("option"); op.value = pr.id; op.textContent = pr.name; sel.appendChild(op); });
+      sel.value = cur; }
+  }
+  async function loadProjects() {
+    const { data, error } = await sb.from("projects")
+      .select("id,slug,name,description,scope,tier_caps,status,vault_address")
+      .eq("status", "active").order("created_at", { ascending: false });
+    if (error) {
+      const list = $("sbProjects");
+      if (list) list.textContent = "Project directory unavailable — run supabase/migration-multi-project.sql once in the Supabase SQL Editor.";
+      return;
+    }
+    projects = data; renderProjects();
+  }
+  const searchEl = $("sbProjectSearch");
+  if (searchEl) searchEl.addEventListener("input", renderProjects);
+
+  async function loadMyProjects() {
+    const { data, error } = await sb.from("projects")
+      .select("id,slug,name,description,scope,tier_caps,status,vault_address")
+      .eq("owner_id", me.id).order("created_at", { ascending: false });
+    const list = $("sbMyProjects"); if (!list) return;
+    if (error) { list.textContent = "My projects unavailable — run supabase/migration-multi-project.sql once."; return; }
+    myProjects = data; list.textContent = "";
+    if (!data.length) list.textContent = "No projects yet — create Project A below.";
+    data.forEach(pr => {
+      const row = document.createElement("div"); row.className = "sb-admin-row";
+      const label = document.createElement("span");
+      label.textContent = `${pr.name} · ${pr.status} · /${pr.slug}`;
+      const acts = document.createElement("span"); acts.className = "acts";
+      const e = document.createElement("button"); e.type = "button"; e.textContent = "Edit";
+      e.onclick = () => { editingProject = pr.id;
+        $("sbProjName").value = pr.name; $("sbProjSlug").value = pr.slug;
+        $("sbProjDesc").value = pr.description || ""; $("sbProjScope").value = pr.scope || "";
+        $("sbProjCaps").value = capsText(pr.tier_caps).replaceAll("/", ",");
+        $("sbProjVault").value = pr.vault_address || ""; $("sbProjStatus").value = pr.status;
+        $("sbSaveProject").textContent = "Save project"; };
+      acts.appendChild(e); row.append(label, acts); list.appendChild(row);
+    });
+    const sel = $("sbAssignProject");
+    if (sel) { sel.textContent = ""; const o=document.createElement("option"); o.value=""; o.textContent="Pick your project…"; sel.appendChild(o);
+      myProjects.forEach(pr=>{ const op=document.createElement("option"); op.value=pr.id; op.textContent=pr.name; sel.appendChild(op); }); }
+    await loadProjectAdmins();
+  }
+  async function loadProjectAdmins() {
+    const el = $("sbProjectAdmins"); if (!el || !myProjects.length) return;
+    const { data, error } = await sb.from("project_admins")
+      .select("project_id,admin_id").in("project_id", myProjects.map(p=>p.id));
+    if (error) { el.textContent = ""; return; }
+    el.textContent = data.length ? "" : "No Admins assigned yet.";
+    data.forEach(r => {
+      const pr = myProjects.find(p=>p.id===r.project_id);
+      const ad = adminsList.find(a=>a.id===r.admin_id);
+      const row = document.createElement("div"); row.className = "sb-admin-row";
+      const label = document.createElement("span");
+      label.textContent = `🛡️ ${ad ? ad.email : r.admin_id} → ${pr ? pr.name : r.project_id}`;
+      const acts = document.createElement("span"); acts.className = "acts";
+      const rm = document.createElement("button"); rm.type="button"; rm.textContent="Remove";
+      rm.onclick = async () => {
+        const { error } = await sb.from("project_admins").delete()
+          .eq("project_id", r.project_id).eq("admin_id", r.admin_id);
+        if (error) { say("Remove failed: " + error.message); return; }
+        say("Admin removed from project."); await loadProjectAdmins();
+      };
+      acts.appendChild(rm); row.append(label, acts); el.appendChild(row);
+    });
+  }
+  const saveBtn = $("sbSaveProject");
+  if (saveBtn) saveBtn.onclick = async () => {
+    const caps = $("sbProjCaps").value.split(",").map(x=>Number(x.trim()));
+    if (caps.length !== 5 || caps.some(n=>!Number.isFinite(n)||n<0)) { say("Tier caps need 5 numbers, e.g. 0,100,500,2000,10000."); return; }
+    const row = { owner_id: me.id, name: $("sbProjName").value.trim(),
+      slug: $("sbProjSlug").value.trim().toLowerCase(),
+      description: $("sbProjDesc").value.trim(), scope: $("sbProjScope").value.trim(),
+      tier_caps: caps, vault_address: $("sbProjVault").value.trim() || null,
+      status: $("sbProjStatus").value };
+    const q = editingProject
+      ? sb.from("projects").update(row).eq("id", editingProject)
+      : sb.from("projects").insert(row);
+    const { error } = await q;
+    if (error) { say("Project save failed: " + error.message); return; }
+    say(editingProject ? "Project saved." : "Project created. No vault was deployed automatically.");
+    editingProject = null; saveBtn.textContent = "Create project";
+    await loadMyProjects(); await loadProjects();
+  };
+  const newBtn = $("sbNewProjectForm");
+  if (newBtn) newBtn.onclick = () => { editingProject = null;
+    ["sbProjName","sbProjSlug","sbProjDesc","sbProjScope","sbProjVault"].forEach(id=>{ $(id).value=""; });
+    $("sbProjCaps").value = "0,100,500,2000,10000"; $("sbProjStatus").value = "draft";
+    if (saveBtn) saveBtn.textContent = "Create project"; };
+  const assignBtn = $("sbAssignBtn");
+  if (assignBtn) assignBtn.onclick = async () => {
+    const pid = $("sbAssignProject").value, aid = $("sbAssignAdmin").value;
+    if (!pid || !aid) { say("Pick a project and an Admin first."); return; }
+    const { error } = await sb.from("project_admins")
+      .insert({ project_id: pid, admin_id: aid, assigned_by: me.id });
+    if (error) { say("Assign failed: " + error.message); return; }
+    say("Admin assigned to project."); await loadProjectAdmins();
+  };
 
   // A revoked/demoted role must hit already-open sessions too: RLS stops
   // staff data at once, and this refresh re-gates the UI within 30s.
@@ -212,13 +371,13 @@
       renderAuth();
       say(`Your role is now ${roleLabel[me.role] || me.role}.`);
       await loadReports();
-      if (me.role === "program" && me.role_status === "approved") await loadAdmins();
+      if (me.role === "program" && me.role_status === "approved") { await loadAdmins(); await loadMyProjects(); }
     }
   }, 30000);
 
   async function loadReports() {
     const { data, error } = await sb.from("reports")
-      .select("id,title,status,approved_tier,created_at,researcher_id")
+      .select("id,title,status,approved_tier,created_at,researcher_id,project_id,projects(name)")
       .order("created_at", { ascending: false });
     if (error) { say("Could not load reports: " + error.message); return; }
     reports = data;
@@ -233,7 +392,7 @@
       const b = document.createElement("button");
       b.type = "button";
       b.className = "sb-report" + (activeReport === r.id ? " on" : "");
-      b.textContent = `${r.title} · ${r.status}` +
+      b.textContent = `${r.projects?.name ? r.projects.name + " · " : ""}${r.title} · ${r.status}` +
         (r.approved_tier != null ? ` · tier ${r.approved_tier}` : "");
       b.onclick = () => openReport(r.id);
       list.appendChild(b);
@@ -322,9 +481,11 @@
     const title = $("sbTitle").value.trim();
     const summary = $("sbSummary").value.trim();
     if (title.length < 3) { say("Report title needs at least 3 characters."); return; }
+    const projectId = $("sbReportProject")?.value;
+    if (!projectId) { say("Pick a project first — reports are bound to one project."); return; }
     // No plain ask/severity is sent or stored — sealed on-chain only.
     const { data, error } = await sb.from("reports")
-      .insert({ researcher_id: me.id, title, summary })
+      .insert({ researcher_id: me.id, project_id: projectId, title, summary })
       .select("id").single();
     if (error) { say("Could not create report: " + error.message); return; }
     $("sbTitle").value = ""; $("sbSummary").value = "";
@@ -367,6 +528,7 @@
   // Restore an existing session on page load. Features stay hidden while
   // this is loading, and stay hidden if it errors — no data leak on error.
   applyGate();
+  loadProjects();
   sb.auth.getSession().then(async ({ data }) => {
     if (data.session) {
       try { await loadProfile(data.session.user); say("Signed in."); }
