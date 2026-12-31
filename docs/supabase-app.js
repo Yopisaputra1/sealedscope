@@ -906,6 +906,15 @@
     finally { ocC.disabled = false; }
   };
 
+  function friendlyAuthError(error) {
+    const m = (error && error.message) || "unknown error";
+    if (/rate limit/i.test(m)) return "Email rate limit hit on the free mailer — wait about an hour, then try again. No account was created by this attempt.";
+    if (/email not confirmed/i.test(m)) return "Email not confirmed yet — open the confirmation link in your inbox, or use Resend confirmation email below.";
+    if (/invalid login credentials/i.test(m)) return "Wrong email/password, or the account does not exist yet. New here? Create account first, then confirm your email.";
+    if (/already registered/i.test(m)) return "That email already has an account — sign in instead, or reset the password.";
+    return m;
+  }
+
   async function auth(mode) {
     const email = $("sbEmail").value.trim();
     const password = $("sbPassword").value;
@@ -916,7 +925,7 @@
       ? { email, password, options: { data: { requested_role: pickedRole } } }
       : { email, password };
     const { data, error } = await sb.auth[fn](args);
-    if (error) { say("Auth failed: " + error.message); return; }
+    if (error) { say(friendlyAuthError(error)); return; }
     if (!data.session) {
       say(pickedRole === "researcher"
         ? "Account created. Confirm your email, then sign in as Researcher."
@@ -939,6 +948,14 @@
       { redirectTo: location.origin + location.pathname });
     say(error ? "Reset failed: " + error.message
               : "Password reset email sent — check your inbox.");
+  };
+  const resendBtn = $("sbResend");
+  if (resendBtn) resendBtn.onclick = async () => {
+    const email = $("sbEmail").value.trim();
+    if (!email) { say("Fill your email first, then Resend confirmation email."); return; }
+    const { error } = await sb.auth.resend({ type: "signup", email });
+    say(error ? friendlyAuthError(error)
+              : "Confirmation email resent — open the link, then sign in.");
   };
   $("sbSignOut").onclick = async () => {
     await sb.auth.signOut();

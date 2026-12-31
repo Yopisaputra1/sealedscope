@@ -6,3 +6,4 @@ cache/
 .env.*
 *.key
 target/
+.e2e/
