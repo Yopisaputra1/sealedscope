@@ -140,6 +140,32 @@ td .type{font-family:var(--mono);font-size:12px;color:var(--muted);display:block
   .limit{border-bottom:0;border-top:1px solid var(--line);padding-top:26px}
 }
 
+
+/* simulator */
+.sim{background:var(--paper2);border:1px solid var(--ink);box-shadow:8px 8px 0 rgba(23,22,15,.08)}
+.sim-bar{display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between;border-bottom:1px solid var(--ink);padding:14px 20px;font-family:var(--mono);font-size:11.5px;letter-spacing:.14em;text-transform:uppercase}
+.sim-body{padding:20px}
+.roles{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:20px}
+.role{padding:14px 8px;border:1px solid var(--line2);background:transparent;font:600 14px var(--sans);cursor:pointer;border-radius:12px}
+.role.active{background:var(--accent);color:#fff;border-color:var(--accent)}
+.sim-grid{display:grid;gap:20px}
+@media(min-width:900px){.sim-grid{grid-template-columns:1fr 1fr}.sim-body{padding:28px}}
+.field{margin:16px 0}.field label{display:flex;justify-content:space-between;font-family:var(--mono);font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin-bottom:8px}
+.field input[type=range]{width:100%;accent-color:var(--accent);height:36px}
+.field select,.field input[type=text]{width:100%;padding:13px;border:1px solid var(--line2);border-radius:10px;background:#fff;font:15px var(--sans)}
+.actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:20px}
+.actions button{cursor:pointer}
+.actions button:disabled{opacity:.35;cursor:not-allowed}
+.state{border:1px solid var(--line);padding:18px;border-radius:14px;background:#fff}
+.state h3{margin:0 0 14px;font-family:var(--serif);font-size:26px}
+.kv{display:flex;justify-content:space-between;gap:16px;padding:11px 0;border-bottom:1px solid var(--line);font-size:14px}
+.kv span:first-child{color:var(--muted)} .kv b{font-family:var(--mono);text-align:right}
+.enc{color:var(--accent)} .revealed{color:#8a5a00}
+.progress{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:18px 0}
+.progress div{height:6px;background:var(--line);border-radius:99px}.progress div.done{background:var(--accent)}
+.log{font-family:var(--mono);font-size:12.5px;line-height:1.7;background:var(--ink);color:#e8f3ec;padding:16px;border-radius:12px;min-height:110px;white-space:pre-wrap}
+.payout{font-family:var(--serif);font-size:44px;color:var(--accent);margin:8px 0}
+
 /* footer */
 footer{margin-top:88px;border-top:1px solid var(--ink)}
 .footin{max-width:1120px;margin:0 auto;padding:36px 24px 52px;display:grid;gap:22px}
@@ -157,7 +183,7 @@ footer{margin-top:88px;border-top:1px solid var(--ink)}
 <nav><div class="navin">
   <a class="wordmark" href="#">SealedScope<sup>®</sup></a>
   <div class="navlinks">
-    <a href="#mechanism">Mechanism</a>
+    <a href="#simulator">Try it</a><a href="#mechanism">Mechanism</a>
     <a href="#proof">Live proof</a>
     <a href="#confidentiality">Confidentiality</a>
     <a href="#limits">Limits</a>
@@ -174,7 +200,7 @@ footer{margin-top:88px;border-top:1px solid var(--ink)}
     <div>
       <p class="lede">SealedScope is a <strong>confidential bug-bounty escrow</strong> on BNB Smart Chain testnet. Severity, requested reward, approved tier and payout stay encrypted with <strong>Zama FHE</strong> — the public chain sees only a report hash, two addresses, timing and lifecycle status.</p>
       <div class="cta">
-        <a class="btn btn-solid" href="#proof">Read the live proof</a>
+        <a class="btn btn-solid" href="#simulator">Try the simulator</a><a class="btn btn-line" href="#proof">Live proof</a>
         <a class="btn btn-line" href="https://github.com/Yopisaputra1/sealedscope">View the code</a>
       </div>
     </div>
@@ -193,6 +219,60 @@ footer{margin-top:88px;border-top:1px solid var(--ink)}
   <p class="eq">entitlement = <b>min(requested, cap[tier])</b></p>
   <p class="note">Computed homomorphically over encrypted values. The researcher never reveals the ask, the triager never reveals the tier, and the caps were committed in the constructor — with deliberately no setter — before any offer existed.</p>
 </div>
+
+
+<section id="simulator">
+  <div class="sec-head"><span class="no">00</span><h2>Try it yourself</h2></div>
+  <p class="sec-sub"><strong>Local simulator — no wallet, no transaction.</strong> Switch roles and run the full escrow flow. Values marked encrypted are hidden from the other roles, exactly like the FHE design. The live testnet proof below is separate and read-only.</p>
+  <div class="sim">
+    <div class="sim-bar"><span>SealedScope simulator</span><span class="live">Local · interactive</span></div>
+    <div class="sim-body">
+      <div class="roles" role="tablist">
+        <button class="role active" data-role="program">Program</button>
+        <button class="role" data-role="researcher">Researcher</button>
+        <button class="role" data-role="triager">Triager</button>
+      </div>
+      <div class="progress"><div id="p1"></div><div id="p2"></div><div id="p3"></div><div id="p4"></div></div>
+      <div class="sim-grid">
+        <div>
+          <div id="panel-program" class="panel">
+            <h3>1 · Fund the vault</h3>
+            <div class="field"><label>Encrypted funding <b id="fundVal">100 cUSDCMock</b></label><input id="fundAmt" type="range" min="10" max="500" step="10" value="100"></div>
+            <p class="fineprint">Caps are committed now and cannot change: 0 / 10 / 50 / 100 / 250.</p>
+            <div class="actions"><button class="btn btn-solid" id="fundBtn">Fund encrypted</button></div>
+          </div>
+          <div id="panel-researcher" class="panel" hidden>
+            <h3>2 · Submit sealed report</h3>
+            <div class="field"><label>Report title</label><input id="title" type="text" value="Critical auth bypass in demo"></div>
+            <div class="field"><label>Claimed severity</label><select id="severity"><option value="0">0 · Informational</option><option value="1">1 · Low</option><option value="2" selected>2 · Medium</option><option value="3">3 · High</option><option value="4">4 · Critical</option></select></div>
+            <div class="field"><label>Requested reward <b id="askVal">80</b></label><input id="ask" type="range" min="1" max="300" value="80"></div>
+            <div class="actions"><button class="btn btn-solid" id="submitBtn" disabled>Submit encrypted</button><button class="btn btn-line" id="claimBtn" disabled>Claim payout</button></div>
+          </div>
+          <div id="panel-triager" class="panel" hidden>
+            <h3>3 · Approve blind</h3>
+            <p class="fineprint">You cannot see the ask or claimed severity. Choose the approved tier from the report evidence alone.</p>
+            <div class="field"><label>Approved tier</label><select id="tier"><option value="0">0 · Reject / cap 0</option><option value="1">1 · Low / cap 10</option><option value="2" selected>2 · Medium / cap 50</option><option value="3">3 · High / cap 100</option><option value="4">4 · Critical / cap 250</option></select></div>
+            <div class="actions"><button class="btn btn-solid" id="approveBtn" disabled>Approve blind</button></div>
+          </div>
+          <div class="actions"><button class="btn btn-line" id="presetBtn">Preset: ask 80 vs cap 50</button><button class="btn btn-line" id="resetBtn">Reset</button></div>
+        </div>
+        <div>
+          <div class="state">
+            <h3>What each role sees</h3>
+            <div class="kv"><span>Status</span><b id="stStatus">Not funded</b></div>
+            <div class="kv"><span>Vault balance</span><b id="stFund" class="enc">—</b></div>
+            <div class="kv"><span>Report</span><b id="stReport">—</b></div>
+            <div class="kv"><span>Ask</span><b id="stAsk" class="enc">—</b></div>
+            <div class="kv"><span>Approved tier</span><b id="stTier" class="enc">—</b></div>
+            <div class="kv"><span>Entitlement</span><b id="stEnt" class="enc">min(ask, cap)</b></div>
+            <div id="payoutBox" hidden><p class="fineprint">Researcher receipt revealed after claim</p><div class="payout" id="payoutVal"></div></div>
+          </div>
+          <p class="fineprint">Event log</p><div class="log" id="log">Simulator ready. Start as Program.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
 
 <section id="mechanism">
   <div class="sec-head"><span class="no">01</span><h2>Mechanism</h2></div>
@@ -337,6 +417,38 @@ async function refresh(){
 }
 document.getElementById("refresh").addEventListener("click",refresh);
 refresh();
+</script>
+
+<script>
+const caps=[0,10,50,100,250]; let sim={role:'program',funded:0,ask:null,severity:null,tier:null,status:'Not funded',claimed:false};
+const $=id=>document.getElementById(id);
+function log(m){$('log').textContent+='\n'+m}
+function render(){
+ document.querySelectorAll('.role').forEach(b=>b.classList.toggle('active',b.dataset.role===sim.role));
+ ['program','researcher','triager'].forEach(r=>$('panel-'+r).hidden=sim.role!==r);
+ $('fundVal').textContent=$('fundAmt').value+' cUSDCMock'; $('askVal').textContent=$('ask').value;
+ $('fundBtn').disabled=sim.funded>0; $('submitBtn').disabled=!(sim.funded>0&&sim.ask===null);
+ $('approveBtn').disabled=!(sim.ask!==null&&sim.tier===null); $('claimBtn').disabled=!(sim.tier!==null&&!sim.claimed);
+ $('stStatus').textContent=sim.status;
+ $('stFund').textContent=sim.funded? (sim.role==='program'?sim.funded+' cUSDCMock':'🔒 encrypted'):'—';
+ $('stReport').textContent=sim.ask!==null?$('title').value:'—';
+ $('stAsk').textContent=sim.ask===null?'—':(sim.role==='researcher'||sim.claimed?sim.ask:'🔒 encrypted');
+ $('stAsk').className=sim.claimed?'revealed':'enc';
+ $('stTier').textContent=sim.tier===null?'—':(sim.role==='triager'||sim.claimed?('tier '+sim.tier+' · cap '+caps[sim.tier]):'🔒 encrypted');
+ $('stTier').className=sim.claimed?'revealed':'enc';
+ $('stEnt').textContent=sim.claimed?Math.min(sim.ask,caps[sim.tier]):'🔒 min(ask, cap)';
+ ['p1','p2','p3','p4'].forEach((id,i)=>$(id).className=[sim.funded>0,sim.ask!==null,sim.tier!==null,sim.claimed][i]?'done':'');
+ $('payoutBox').hidden=!sim.claimed; if(sim.claimed)$('payoutVal').textContent=Math.min(sim.ask,caps[sim.tier])+' cUSDCMock';
+}
+document.querySelectorAll('.role').forEach(b=>b.onclick=()=>{sim.role=b.dataset.role;render()});
+$('fundAmt').oninput=render;$('ask').oninput=render;
+$('fundBtn').onclick=()=>{sim.funded=+$('fundAmt').value;sim.status='Funded';sim.role='researcher';log('Program funded vault (amount encrypted). Caps committed, no setter.');render()};
+$('submitBtn').onclick=()=>{sim.ask=+$('ask').value;sim.severity=+$('severity').value;sim.status='Submitted';sim.role='triager';log('Researcher submitted report hash + encrypted severity/ask.');render()};
+$('approveBtn').onclick=()=>{sim.tier=+$('tier').value;sim.status='Approved blind';sim.role='researcher';log('Triager approved blind. Contract computes min(ask, cap[tier]) homomorphically.');render()};
+$('claimBtn').onclick=()=>{sim.claimed=true;sim.status='Claimed';log('Researcher claimed once. Receipt revealed to researcher only: '+Math.min(sim.ask,caps[sim.tier]));render()};
+$('resetBtn').onclick=()=>{sim={role:'program',funded:0,ask:null,severity:null,tier:null,status:'Not funded',claimed:false};$('log').textContent='Simulator reset.';render()};
+$('presetBtn').onclick=()=>{$('fundAmt').value=100;$('ask').value=80;$('severity').value=2;$('tier').value=2;$('resetBtn').click();log('Preset loaded: fund 100, ask 80, tier 2 cap 50 → payout 50.');render()};
+render();
 </script>
 </body>
 </html>
