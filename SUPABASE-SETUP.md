@@ -16,8 +16,20 @@ project — nobody creates an account in someone else's name.
    This creates the `profiles`, `reports` and `messages` tables, per-role
    row-level security, and realtime. It is safe to run again.
 3. Menu **Authentication → Sign In / Providers → Email**: make sure it is
-   enabled. For a quick test you may turn **Confirm email** off first (turn
-   it back on before any public use).
+   enabled. **Confirm email** is currently **off** on the live project
+   (`mailer_autoconfirm: true` in `/auth/v1/settings`), so Create account
+   signs in immediately and no confirmation email exists — the site
+   detects this and hides Resend instead of promising an email that
+   never comes. To turn confirmation on for real users you must first
+   enable **custom SMTP** (**Authentication → Emails → SMTP Settings**,
+   e.g. Resend/Brevo with a verified sender domain): the built-in
+   mailer only sends to organization team members, 2 emails/hour for
+   the whole project (`email_address_not_authorized` /
+   `over_email_send_rate_limit` for everyone else). Then turn
+   **Confirm email** on and add
+   `https://yopisaputra1.github.io/sealedscope/**` to
+   **Authentication → URL Configuration** redirect allowlist — sign-up,
+   resend and password-reset links all return to `#/login`.
 3b. **Google + connect-wallet sign-in** (the login page offers email,
    Google, and Connect wallet; X/Telegram are intentionally not wired):
    - Run `supabase/migration-social-web3-auth.sql` once in the SQL Editor

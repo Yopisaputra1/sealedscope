@@ -50,10 +50,10 @@
     "auditor-panel": ["auditor"],
     "demo-login": ["researcher"],
     "simulator": ["researcher"],
-    "workflow": ["auditor"],
-    "proof-section": ["auditor"],
-    "matrix-section": ["auditor"],
-    "hidden-section": ["auditor"]
+    "workflow": ["how"],
+    "proof-section": ["how"],
+    "matrix-section": ["how"],
+    "hidden-section": ["how"]
   };
   // Sub-panels inside the real app, per role page. Reports + chat are
   // shared by the three signed-in roles; tools stay role-gated as before.
@@ -65,7 +65,7 @@
     "sbStaffTools": ["admin"],
     "sbRetestTools": ["program", "admin", "researcher"],
     "sbDispute": ["researcher"],
-    "sbOnchain": ["admin", "researcher", "program"]
+    "sbOnchain": ["admin", "researcher"]
   };
   var ROLE_PAGES = ["program", "admin", "researcher"];
   // Auth state fed by supabase-app.js (setAuth/setDemo). Until it is

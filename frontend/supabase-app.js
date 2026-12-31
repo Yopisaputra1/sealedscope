@@ -85,6 +85,7 @@
     else if (intended) { pickedRole = intended; paintPicker(); }
   }
   window.addEventListener("hashchange", syncPickerFromHash);
+  paintPicker(); // default Hunter visibly selected on direct #/login landing
   document.querySelectorAll("[data-requested-role]").forEach(btn => {
     btn.onclick = () => {
       pickedRole = btn.dataset.requestedRole;
@@ -120,10 +121,12 @@
       syncPickerFromHash();
     }
     const title = $("sbAppTitle");
-    if (title) title.textContent = loggedIn ? (roleLabel[me.role] || me.role) : "Sign in";
+    if (title) title.textContent = loggedIn ? (roleLabel[me.role] || me.role) + " workspace" : "Account";
     const gateNote = $("sbGateNote");
     if (gateNote) gateNote.hidden = loggedIn;
     const dashIn = $("sbDashSignIn"), dashRole = $("sbDashRole");
+    const headOut = $("sbHeaderSignOut"); if (headOut) headOut.hidden = !loggedIn;
+    const qf = $("sbQueueFilter"); if (qf) qf.hidden = !(me && me.role === "admin");
     if (dashIn) dashIn.hidden = loggedIn;
     if (dashRole) {
       dashRole.hidden = !loggedIn;
@@ -1459,12 +1462,33 @@
   };
 
   function friendlyAuthError(error) {
-    const m = (error && error.message) || "unknown error";
-    if (/rate limit/i.test(m)) return "Email rate limit hit on the free mailer — wait about an hour, then try again. No account was created by this attempt.";
-    if (/email not confirmed/i.test(m)) return "Email not confirmed yet — open the confirmation link in your inbox, or use Resend confirmation email below.";
-    if (/invalid login credentials/i.test(m)) return "Wrong email/password, or the account does not exist yet. New here? Create account first, then confirm your email.";
-    if (/already registered/i.test(m)) return "That email already has an account — sign in instead, or reset the password.";
-    return m;
+    return (A() && A().friendlyAuthError(error)) ||
+      ((error && error.message) || "unknown error");
+  }
+  const emailRedirect = () =>
+    A() ? A().redirectUrl(location.origin, location.pathname)
+        : location.origin + location.pathname + "#/login";
+  // null = unknown yet; true/false from live auth settings.
+  let emailConfirmRequired = null;
+  function paintConfirmMode() {
+    const note = $("sbConfirmNote"), btn = $("sbResend");
+    if (!note) return;
+    if (emailConfirmRequired === false) {
+      note.textContent = "Email confirmation is off for this testnet demo — Create account signs you in right away and no confirmation email is sent.";
+      if (btn) btn.hidden = true;
+    } else if (emailConfirmRequired === true) {
+      note.textContent = "Create account sends a confirmation link to your email — open it (check spam), it returns here to sign in. No link after a minute? Resend below.";
+      if (btn) btn.hidden = false;
+    }
+  }
+  async function loadAuthSettings() {
+    try {
+      const r = await fetch(cfg.url + "/auth/v1/settings",
+        { headers: { apikey: cfg.anonKey } });
+      if (r.ok) emailConfirmRequired =
+        A() ? A().confirmationRequired(await r.json()) : null;
+    } catch (e) { /* unknown: keep Resend visible, copy stays neutral */ }
+    paintConfirmMode();
   }
 
   // Google OAuth. Probes the authorize URL first: a disabled
@@ -1539,21 +1563,38 @@
     const email = $("sbEmail").value.trim();
     const password = $("sbPassword").value;
     if (!email || !password) { say("Fill email and password first."); return; }
-    say(mode === "up" ? "Creating account…" : "Signing in…");
-    const fn = mode === "up" ? "signUp" : "signInWithPassword";
-    const args = mode === "up"
-      ? { email, password, options: { data: { requested_role: pickedRole } } }
-      : { email, password };
-    const { data, error } = await sb.auth[fn](args);
-    if (error) { say(friendlyAuthError(error)); return; }
-    if (!data.session) {
-      say(pickedRole === "researcher"
-        ? "Account created. Confirm your email, then sign in as Hunter."
-        : `Account created. Confirm your email, then sign in — your ${roleLabel[pickedRole]} request will show as pending ${pickedRole === "admin" ? "Project Owner" : "SealedScope owner"} approval.`);
-      return;
-    }
-    try { await loadProfileOnce(data.session.user); say("Signed in."); }
-    catch (e) { clearSession("Signed in, but profile failed: " + e.message); }
+    const btns = [$("sbSignIn"), $("sbSignUp")].filter(Boolean);
+    btns.forEach(b => b.disabled = true);
+    try {
+      say(mode === "up" ? "Creating account…" : "Signing in…");
+      const fn = mode === "up" ? "signUp" : "signInWithPassword";
+      const args = mode === "up"
+        ? { email, password, options: { data: { requested_role: pickedRole },
+            emailRedirectTo: emailRedirect() } }
+        : { email, password };
+      const { data, error } = await sb.auth[fn](args);
+      if (error) { say(friendlyAuthError(error)); return; }
+      // Confirm-email on + existing account: Supabase answers with a
+      // user whose identities list is empty (anti-enumeration) and
+      // sends nothing — say so instead of "check your inbox".
+      if (mode === "up" && data.user && Array.isArray(data.user.identities) &&
+          data.user.identities.length === 0) {
+        say("That email already has an account — sign in instead. Not confirmed yet? Use Resend confirmation email below.");
+        return;
+      }
+      if (!data.session) {
+        say(pickedRole === "researcher"
+          ? "Account created. Open the confirmation link in your email (check spam), then sign in as Hunter. No link after a minute? Resend below."
+          : `Account created. Open the confirmation link in your email (check spam), then sign in — your ${roleLabel[pickedRole]} request will show as pending ${pickedRole === "admin" ? "Project Owner" : "SealedScope owner"} approval.`);
+        return;
+      }
+      try {
+        await loadProfileOnce(data.session.user);
+        say(mode === "up"
+          ? "Account created and signed in — no confirmation email needed on this testnet demo."
+          : "Signed in.");
+      } catch (e) { clearSession("Signed in, but profile failed: " + e.message); }
+    } finally { btns.forEach(b => b.disabled = false); }
   }
 
   const refreshAdmins = $("sbRefreshAdmins");
@@ -1566,23 +1607,49 @@
   if (forgotBtn) forgotBtn.onclick = async () => {
     const email = $("sbEmail").value.trim();
     if (!email) { say("Fill your email first, then Forgot password."); return; }
-    const { error } = await sb.auth.resetPasswordForEmail(email,
-      { redirectTo: location.origin + location.pathname });
-    say(error ? "Reset failed: " + error.message
-              : "Password reset email sent — check your inbox.");
+    forgotBtn.disabled = true;
+    try {
+      const { error } = await sb.auth.resetPasswordForEmail(email,
+        { redirectTo: emailRedirect() });
+      say(error ? friendlyAuthError(error)
+        : "If that email has an account, a password-reset link is on its way — check inbox/spam. Wait 60 seconds before asking again.");
+    } finally { forgotBtn.disabled = false; }
   };
   const resendBtn = $("sbResend");
   if (resendBtn) resendBtn.onclick = async () => {
     const email = $("sbEmail").value.trim();
     if (!email) { say("Fill your email first, then Resend confirmation email."); return; }
-    const { error } = await sb.auth.resend({ type: "signup", email });
-    say(error ? friendlyAuthError(error)
-              : "Confirmation email resent — open the link, then sign in.");
+    if (emailConfirmRequired === false) {
+      say("No confirmation email exists to resend — confirmation is off on this testnet demo. Create account or sign in directly.");
+      return;
+    }
+    resendBtn.disabled = true;
+    try {
+      say("Resending confirmation email…");
+      const { error } = await sb.auth.resend(
+        { type: "signup", email, options: { emailRedirectTo: emailRedirect() } });
+      // The API answers success even for confirmed/unknown emails
+      // (anti-enumeration), so never promise delivery.
+      say(error ? friendlyAuthError(error)
+        : "If that email has an unconfirmed account, a new confirmation link is on its way — check inbox/spam, it returns here to sign in. Already confirmed? Just sign in. Wait 60 seconds before resending.");
+    } finally { resendBtn.disabled = false; }
   };
-  $("sbSignOut").onclick = async () => {
+  // Enter in email/password = sign in (no <form> to submit).
+  ["sbEmail", "sbPassword"].forEach(id => {
+    const el = $(id);
+    if (el) el.addEventListener("keydown", e => {
+      if (e.key === "Enter") { e.preventDefault(); auth("in"); }
+    });
+  });
+  loadAuthSettings();
+  const doSignOut = async () => {
     await sb.auth.signOut();
     clearSession("Signed out. App features are hidden again.");
+    location.hash = "#/home";
   };
+  $("sbSignOut").onclick = doSignOut;
+  const headOutBtn = $("sbHeaderSignOut");
+  if (headOutBtn) headOutBtn.onclick = doSignOut;
 
   $("sbCreateReport").onclick = async () => {
     const title = $("sbTitle").value.trim();

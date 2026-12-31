@@ -369,11 +369,11 @@ html[data-route]:not([data-route="home"]) #home-summary{display:none!important}
 html[data-route]:not([data-route="how"]) #how-page{display:none!important}
 html[data-route]:not([data-route="projects"]) #project-directory{display:none!important}
 html[data-route]:not([data-route="login"]):not([data-route="program"]):not([data-route="admin"]):not([data-route="researcher"]) #real-app{display:none!important}
-html[data-route]:not([data-route="auditor"]) #auditor-panel,
-html[data-route]:not([data-route="auditor"]) #workflow,
-html[data-route]:not([data-route="auditor"]) #proof-section,
-html[data-route]:not([data-route="auditor"]) #matrix-section,
-html[data-route]:not([data-route="auditor"]) #hidden-section{display:none!important}
+html[data-route]:not([data-route="auditor"]) #auditor-panel{display:none!important}
+html[data-route]:not([data-route="how"]) #workflow,
+html[data-route]:not([data-route="how"]) #proof-section,
+html[data-route]:not([data-route="how"]) #matrix-section,
+html[data-route]:not([data-route="how"]) #hidden-section{display:none!important}
 html[data-route]:not([data-route="researcher"]) #demo-login,
 html[data-route]:not([data-route="researcher"]) #simulator{display:none!important}
 /* Header Sign in stays top-right on every width, never in the nav row. */

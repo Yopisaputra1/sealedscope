@@ -77,6 +77,40 @@
     return String(origin || "") + String(pathname || "/") + "#/login";
   }
 
+  // Live /auth/v1/settings: mailer_autoconfirm=true means Confirm
+  // email is OFF — sign-up returns a session and NO confirmation
+  // email is ever sent, so a Resend button can only lie. Unknown
+  // settings (fetch failed) => null: keep Resend visible.
+  function confirmationRequired(settings) {
+    if (!settings || typeof settings.mailer_autoconfirm !== "boolean") return null;
+    return !settings.mailer_autoconfirm;
+  }
+
+  // Auth email errors in plain words. The built-in Supabase mailer
+  // only reaches organization team members (2/hour project-wide);
+  // real users need custom SMTP enabled by the owner.
+  function friendlyAuthError(error) {
+    var m = (error && (error.message || error.msg)) || "unknown error";
+    var code = (error && error.code) || "";
+    if (code === "email_address_not_authorized" || /email address not authorized/i.test(m))
+      return "This email cannot receive auth mail yet — the built-in Supabase mailer only sends to project team members. The owner must enable custom SMTP (Authentication > Emails > SMTP Settings) before public sign-ups.";
+    if (code === "over_email_send_rate_limit" || /rate limit/i.test(m))
+      return "Email rate limit hit (built-in mailer: 2 emails/hour for the whole project) — wait about an hour, or the owner enables custom SMTP. This attempt sent nothing.";
+    if (code === "email_not_confirmed" || /email not confirmed/i.test(m))
+      return "Email not confirmed yet — open the confirmation link in your inbox (check spam), or use Resend confirmation email below.";
+    if (/already confirmed/i.test(m))
+      return "That email is already confirmed — just sign in.";
+    if (code === "invalid_credentials" || /invalid login credentials/i.test(m))
+      return "Wrong email/password, or the account does not exist yet. New here? Create account first.";
+    if (/already registered|already exists/i.test(m))
+      return "That email already has an account — sign in instead, or use Forgot password.";
+    if (/password.*(short|weak|at least)/i.test(m))
+      return "Password too short/weak — use at least 6 characters.";
+    if (/signups? (are )?disabled|signup.*disabled/i.test(m))
+      return "Sign-ups are disabled on this project right now.";
+    return m;
+  }
+
   var api = {
     PENDING_ROLE_KEY: PENDING_ROLE_KEY, ROLES: ROLES, PROVIDERS: PROVIDERS,
     providerById: providerById, isValidRole: isValidRole,
@@ -84,6 +118,8 @@
     takePendingRole: takePendingRole,
     classifyAuthorizeProbe: classifyAuthorizeProbe,
     friendlyProviderError: friendlyProviderError,
+    confirmationRequired: confirmationRequired,
+    friendlyAuthError: friendlyAuthError,
     identityLabel: identityLabel, redirectUrl: redirectUrl
   };
   global.SealedScopeAuth = api;

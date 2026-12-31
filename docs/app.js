@@ -74,7 +74,7 @@ function renderDashboard() {
       <li>Next: submit (step 2), then claim (step 4)</li></ul>`,
   };
   $("dashboard").innerHTML = panels[currentRole];
-  document.querySelectorAll(".login-role").forEach(x => {
+  document.querySelectorAll(".login-role[data-login]").forEach(x => {
     const on = x.dataset.login === currentRole;
     x.classList.toggle("on", on);
     x.setAttribute("aria-pressed", on ? "true" : "false");
@@ -141,7 +141,7 @@ document.querySelectorAll(".role").forEach(b => {
     render();
   };
 });
-document.querySelectorAll(".login-role").forEach(b => {
+document.querySelectorAll(".login-role[data-login]").forEach(b => {
   b.onclick = () => {
     currentRole = b.dataset.login;
     role = currentRole; // keep the simulator "view as" in sync
@@ -254,4 +254,8 @@ async function loadProof() {
   }
 }
 $("retryProof").onclick = loadProof;
-loadProof();
+// Proof section lives on How it works: only spend RPC calls there.
+if (/^#\/(how|auditor)/.test(location.hash || "")) loadProof();
+window.addEventListener("hashchange", () => {
+  if (/^#\/how/.test(location.hash || "") && $("status").textContent === "Loading…") loadProof();
+});

@@ -14,7 +14,7 @@ for (const dir of ["frontend", "docs"]) {
   ok(!js.includes('"Leaderboard could not load ("'), dir + ": no raw error leak");
   ok(js.includes('listError(list, "Leaderboard could not load.", loadLeaderboard)'),
      dir + ": transient errors keep Retry");
-  ok(html.includes("supabase-app.js?v=20270101-leaderboardfix"), dir + ": cache-busted");
+  ok(html.includes("supabase-app.js?v=20270101-confirmfix"), dir + ": cache-busted");
 }
 // Classifier behaviour mirrored from the patch.
 const missing = e => e.status === 404 || e.code === "PGRST202" ||

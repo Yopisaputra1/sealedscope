@@ -57,4 +57,15 @@ const alpha = sum.projects.find(p => p.name === "Alpha");
 ok(alpha.reports === 2 && alpha.open === 2, "project aggregation");
 ok(D.summarize([], [], now).nearest === null, "empty dashboard");
 
+// Confirmation mode from live auth settings (autoconfirm = no email).
+ok(A.confirmationRequired({ mailer_autoconfirm: true }) === false, "autoconfirm: no confirmation email");
+ok(A.confirmationRequired({ mailer_autoconfirm: false }) === true, "confirm on: email required");
+ok(A.confirmationRequired(null) === null && A.confirmationRequired({}) === null, "unknown settings stay unknown");
+
+// Auth email errors: built-in mailer limits named honestly.
+ok(/custom SMTP/.test(A.friendlyAuthError({ code: "email_address_not_authorized", message: "Email address not authorized" })), "team-only mailer explained");
+ok(/2 emails\/hour/.test(A.friendlyAuthError({ code: "over_email_send_rate_limit", message: "email rate limit exceeded" })), "rate limit explained");
+ok(/already confirmed/.test(A.friendlyAuthError({ message: "User already confirmed" })), "already confirmed");
+ok(/Resend confirmation/.test(A.friendlyAuthError({ code: "email_not_confirmed", message: "Email not confirmed" })), "not confirmed points to resend");
+
 console.log(`auth-login.test.js: ${n}/${n} PASS`);

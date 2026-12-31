@@ -1,0 +1,66 @@
+// Audit: every function/block sits on its own page
+// (node test/function-placement.test.js)
+const assert = require("node:assert");
+const fs = require("node:fs");
+const path = require("node:path");
+const P = require("../frontend/pages.js");
+const html = fs.readFileSync(path.join(__dirname, "../frontend/index.html"), "utf8");
+const js = fs.readdirSync(path.join(__dirname, "../frontend"))
+  .filter(f => f.endsWith(".js"))
+  .map(f => fs.readFileSync(path.join(__dirname, "../frontend", f), "utf8")).join("\n");
+let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
+
+// IDs unique; every JS $()/getElementById ref exists; every button wired.
+const ids = [...html.matchAll(/ id="([^"]+)"/g)].map(m => m[1]);
+ok(new Set(ids).size === ids.length, "no duplicate ids");
+const refs = new Set([...js.matchAll(/\$\("([^"]+)"\)/g)].map(m => m[1])
+  .concat([...js.matchAll(/getElementById\("([^"]+)"\)/g)].map(m => m[1])));
+ok([...refs].every(r => ids.includes(r)), "all JS id refs exist in HTML");
+const buttons = [...html.matchAll(/<button[^>]* id="([^"]+)"/g)].map(m => m[1]);
+ok(buttons.every(b => refs.has(b) || js.includes('"' + b + '"')), "every button is wired in JS");
+
+// Page ownership: explanation Home, feed Projects, FAQ How, auth Login.
+ok(P.BLOCK_PAGES["home-summary"].join() === "home", "home explanation only on Home");
+ok(P.BLOCK_PAGES["project-directory"].join() === "projects", "project feed only on Projects");
+ok(P.BLOCK_PAGES["how-page"].join() === "how", "FAQ/how only on How it works");
+ok(P.BLOCK_PAGES["real-app"].join() === "login,program,admin,researcher", "real app on login + role pages, never Projects/Home");
+ok(P.BLOCK_PAGES["auditor-panel"].join() === "auditor", "auditor panel only on Auditor");
+ok(P.BLOCK_PAGES["wallet-card"].join() === "program,admin,researcher,auditor", "wallet card only after login (role/auditor)");
+
+// Role sub-panels stay with their role.
+ok(P.SUB_PAGES.sbNewReport.join() === "researcher", "submit report is Hunter-only");
+ok(P.SUB_PAGES.sbProgramProjects.join() === "program", "my projects is Project-Owner-only");
+ok(P.SUB_PAGES.sbProgramAdmins.join() === "program", "triager approval is Project-Owner-only");
+ok(P.SUB_PAGES.sbStaffTools.join() === "admin", "triage tools are Triager-only");
+ok(P.SUB_PAGES.sbDispute.join() === "researcher", "dispute is Hunter-only");
+
+// Sign-in lives in header + login page only — never inside Projects/Home.
+ok(html.includes('id="sbDashSignIn" href="#/login"'), "header sign-in present");
+const projectsBlock = html.slice(html.indexOf('id="project-directory"'), html.indexOf('id="real-app"'));
+ok(!/sbSignIn|sbSignUp|sbResend|Pick your role/.test(projectsBlock), "no sign-in controls inside Projects");
+const homeBlock = html.slice(html.indexOf('id="home-summary"'), html.indexOf('id="how-page"'));
+ok(!/id="sb(SignIn|SignUp|Resend|Email|Password)"/.test(homeBlock), "no sign-in form on Home");
+ok((html.match(/id="sbResend"/g) || []).length === 1, "exactly one resend button (login page)");
+ok(html.indexOf('id="sbResend"') > html.indexOf('id="real-app"') &&
+   html.indexOf('id="sbResend"') < html.indexOf('id="sbApp"'), "resend inside login auth form");
+
+// Pre-login nav: Home/Projects/How visible, role+auditor hidden in HTML.
+for (const page of ["home", "projects", "how"])
+  ok(new RegExp(`data-nav-page="${page}">`).test(html), page + " nav visible pre-login");
+for (const page of ["program", "admin", "researcher", "auditor"])
+  ok(new RegExp(`data-nav-page="${page}" hidden>`).test(html), page + " nav hidden pre-login");
+
+// QC audit fixes: picker scope, queue filter, onchain owner, how content.
+const appJs = fs.readFileSync(path.join(__dirname, "../frontend/app.js"), "utf8");
+ok(!appJs.includes('querySelectorAll(".login-role")'), "demo picker never touches real role picker");
+ok(appJs.includes('.login-role[data-login]'), "demo picker scoped to data-login");
+ok(P.SUB_PAGES.sbOnchain.join() === "admin,researcher", "on-chain approve/claim panel not on Project Owner");
+ok(P.BLOCK_PAGES["workflow"].join() === "how" && P.BLOCK_PAGES["proof-section"].join() === "how",
+   "workflow/proof explanation on How it works, readable pre-login");
+ok(html.includes('id="sbHeaderSignOut"'), "header sign out available on every page");
+ok(html.indexOf('id="wallet-card"') > html.indexOf('id="auditor-panel"'),
+   "wallet card below role/auditor main panels");
+ok(html.includes("Sign in with wallet") && html.includes("Save wallet address"),
+   "wallet buttons labelled by actual function");
+
+console.log(`function-placement.test.js: ${n}/${n} PASS`);
