@@ -26,23 +26,27 @@
 <h1 id="pageTitle">Private bug-bounty payouts.</h1>
 <p class="sub" id="pageSub">The researcher asks in secret, the triager approves in secret, and the contract pays the smaller number — revealing neither.</p>
 <div class="hero-cta" id="heroCta">
-  <a class="btn primary" href="#/projects">Browse projects</a>
-  <a class="btn" href="#/researcher">Sign in &amp; pick your role</a>
+  <a class="btn primary" href="#/researcher">Sign in &amp; pick your role</a>
+  <a class="btn" href="#/auditor">See the proof</a>
 </div>
 <p class="formula">payout = <b>min(ask, cap)</b></p>
 </div>
 
-<section id="home-summary" aria-label="How it works">
+<section id="home-summary" aria-label="What SealedScope is and how it works">
+  <div class="box">
+    <h3>What is SealedScope?</h3>
+    <p>A private bug-bounty payout rail. A Program funds a vault, a Researcher submits a sealed ask, an Admin approves a tier blind, and the contract pays the smaller number — so nobody has to reveal the reward to settle it.</p>
+  </div>
   <div class="two">
-    <div class="box"><h3>1 · Fund &amp; submit sealed</h3><p>The Program funds a vault per project. The Researcher submits severity + ask encrypted with Zama FHE — the amount is never stored in plain text.</p></div>
+    <div class="box"><h3>1 · Fund &amp; submit sealed</h3><p>The Program funds its vault. The Researcher submits severity + ask encrypted with Zama FHE — the amount is never stored in plain text.</p></div>
     <div class="box"><h3>2 · Approve blind, claim once</h3><p>The Admin assigns a tier without seeing the ask. The contract pays <b>min(ask, cap)</b> once, amount still encrypted.</p></div>
   </div>
+  <h3>Who does what</h3>
   <nav class="role-links" aria-label="Role pages">
-    <a href="#/projects"><b>Projects</b><span>Public directory, scope &amp; caps</span></a>
-    <a href="#/program"><b>🏛️ Program</b><span>Projects, vaults &amp; Admins</span></a>
-    <a href="#/admin"><b>🛡️ Admin</b><span>Blind triage &amp; tier</span></a>
-    <a href="#/researcher"><b>🔍 Researcher</b><span>Sealed reports &amp; claim</span></a>
-    <a href="#/auditor"><b>🧾 Auditor</b><span>Receipts, workflow &amp; proof</span></a>
+    <a href="#/program"><b>🏛️ Program</b><span>Funds the vault, adds Admins — never sees the ask</span></a>
+    <a href="#/admin"><b>🛡️ Admin</b><span>Triages blind and assigns the tier</span></a>
+    <a href="#/researcher"><b>🔍 Researcher</b><span>Submits sealed, claims once</span></a>
+    <a href="#/auditor"><b>🧾 Auditor</b><span>Checks receipts only — workflow &amp; proof</span></a>
   </nav>
   <p class="note">BSC testnet demo with a mock token — not audited, no real funds. Amounts stay sealed; addresses, timing and status are public.</p>
 </section>

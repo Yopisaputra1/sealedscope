@@ -19,7 +19,7 @@
   var BLOCK_PAGES = {
     "home-summary": ["home"],
     "wallet-card": ["program", "admin", "researcher", "auditor"],
-    "project-directory": ["projects", "researcher"],
+    "project-directory": ["projects"],
     "real-app": ["program", "admin", "researcher"],
     "auditor-panel": ["auditor"],
     "demo-login": ["researcher"],
