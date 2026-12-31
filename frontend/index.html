@@ -159,10 +159,10 @@
   <p class="note">Program information is public: scope, rules, tier caps and deadlines are open so any researcher knows what to test. What stays private is each report, its chat thread, and the reward numbers. <b>Honest status:</b> login, roles, realtime chat and wallet connect are live in this web app, and the vault lifecycle is proven on BSC testnet — but submitting a report in this web app does <b>not</b> yet send the vault transaction. The web report track and the on-chain proof track are shown together, not yet wired into one click.</p>
 
   <div class="two pov">
-    <div class="box"><h3>🏛️ Program</h3><p>Publishes scope and caps, funds the vault up front, then approves blind. It cannot lowball after seeing the ask — but it also does not know the exact total owed until claim, so caps must be funded honestly.</p></div>
+    <div class="box"><h3>🏛️ Program</h3><p>Publishes scope and caps and funds the vault up front. It does not approve reports and cannot decrypt ask, severity, tier or claim — so it cannot lowball, but it also does not know the exact total owed until claim and must keep the vault funded.</p></div>
     <div class="box"><h3>🔍 Researcher</h3><p>Reads the public scope, logs in, connects a wallet, submits the report with a sealed severity and ask, and chats per report. The ask stays hidden until the decision is made; the claim is still capped by the tier.</p></div>
     <div class="box"><h3>🛡️ Admin / Triager</h3><p>Judges impact, exploitability, scope and proof quality — never the ask. Valid, duplicate or rejected must come with a written reason, because the tier this role assigns is what sets the money.</p></div>
-    <div class="box"><h3>🧾 Auditor</h3><p>Only if granted: decrypts the entitlement/receipt to verify the claim was paid correctly. Severity and ask stay sealed. Grants are permanent on-chain, so grant narrowly.</p></div>
+    <div class="box"><h3>🧾 Auditor</h3><p>The auditor address is set by the program and must be shown before anyone submits — submitting is consent to that auditor decrypting only the entitlement/receipt. Changing the auditor later only affects future grants. Severity and ask stay sealed. FHE ACL grants are permanent and cannot be revoked, so the auditor must be chosen narrowly, up front.</p></div>
     <div class="box"><h3>👀 Public / Attacker</h3><p>Sees addresses, timing, status, report hash and cap policy — never amounts. Metadata can still be analysed, and the web app itself (login, chat, RLS) is part of the attack surface.</p></div>
     <div class="box"><h3>⚖️ Judge / Business</h3><p>The value is verifiable trust: escrowed funds, blind approval, decrypt proof per role. It only sells if dispute handling, reputation and honest limits are explicit — not slogans.</p></div>
   </div>
@@ -173,11 +173,11 @@
       <li><b>Fund</b> — Program locks encrypted funds in the vault; caps are fixed in the constructor, no setter.</li>
       <li><b>Submit</b> — Researcher sends the report; severity and ask are sealed with FHE. Status: <b>Submitted</b>.</li>
       <li><b>Triage</b> — Admin validates impact and proof, checks duplicates, assigns a tier with a written reason. Status: <b>Triaging</b>.</li>
-      <li><b>Approve blind</b> — Program approves the tier without seeing the ask. Status: <b>Approved</b> (or <b>Rejected</b> with reason).</li>
+      <li><b>Approve blind</b> — Admin/Triager submits the approved tier <b>encrypted</b>, without seeing the ask; the contract selects the cap homomorphically. The program does not approve and cannot decrypt the tier. Status: <b>Approved</b> (or <b>Rejected</b> with reason).</li>
       <li><b>Claim</b> — Researcher claims once from their wallet. Status: <b>Claimed</b>, amount stays encrypted.</li>
       <li><b>Audit</b> — A granted auditor may decrypt only the receipt/entitlement to verify payment.</li>
     </ol>
-    <p class="note"><b>Formula:</b> <code>claim = min(ask, cap)</code>. Example from the testnet proof: ask 400, tier-2 cap 500, claim <b>400</b>. Ask 900 with cap 500 would still claim 500 — the tier, not the ask, decides the class of payment. Honest incentive note: because the ask is only a ceiling, researchers may ask high; that is exactly why worthiness is judged by tier, impact and proof, never by the ask.</p>
+    <p class="note"><b>Formula:</b> <code>claim = min(ask, cap[tier])</code>, with on-chain caps <b>0 / 100 / 500 / 2000 / 10000</b> for tiers 0–4 (tier 0 or out-of-range selects cap 0). Testnet proof: ask 400, tier-2 cap 500, claim <b>400</b>. Ask 900 with cap 500 would still claim 500 — the tier, not the ask, decides the class of payment. <b>Version rule:</b> caps are set once in the vault constructor with no setter; changing caps means deploying a new vault version, announced before it takes effect — caps for existing reports never change silently, and old reports stay on the old vault's caps. Honest incentive note: because the ask is only a ceiling, researchers may ask high; that is exactly why worthiness is judged by tier, impact and proof, never by the ask.</p>
   </div>
 
   <div class="two" style="margin-top:14px">
@@ -185,7 +185,7 @@
       <li>Every tier or rejection needs a written reason in the report thread.</li>
       <li>The researcher may appeal once in chat with new evidence — not a new ask.</li>
       <li>A second reviewer (not the original triager) re-checks impact and proof.</li>
-      <li>The program makes the final call, still blind to the ask, and the decision is recorded in the thread.</li>
+      <li>The second reviewer's tier stands; the program cannot override it or decrypt the ask, and the decision is recorded in the thread.</li>
     </ul></div>
     <div class="box"><h3>Duplicates &amp; reputation</h3><ul>
       <li><b>First submit wins:</b> the earliest valid report of the same root cause is paid; later duplicates are marked duplicate with a pointer to the first.</li>
@@ -194,7 +194,7 @@
     </ul></div>
   </div>
 
-  <p class="note">⚠️ <b>Honest limits.</b> Amounts are private, metadata is not: wallet addresses, timing, status and report hash are public. Report chat in the web app is stored in the Supabase database protected by row-level security — it is <b>not</b> end-to-end encrypted, so never paste an ask amount or secrets into chat. This is a BSC <b>testnet</b> demo with a <b>mock token</b> (cUSDCMock), not audited, no real funds. Auditor grants on-chain cannot be revoked.</p>
+  <p class="note">⚠️ <b>Honest limits.</b> Amounts are private, metadata is not: wallet addresses, timing, status and report hash are public. Report title/summary and chat in the web app are stored as <b>plaintext</b> in the Supabase database, protected by row-level security — <b>not</b> end-to-end encrypted. Only the on-chain severity/ask/tier/claim handles are FHE-sealed, so never paste an ask amount or secrets into a report or chat. This is a BSC <b>testnet</b> demo with a <b>mock token</b> (cUSDCMock), not audited, no real funds. Auditor FHE ACL grants are permanent and cannot be revoked; the auditor is set by the program and must be disclosed before submit, so submitting is consent to that auditor decrypting the receipt/entitlement only; changing the auditor later does not revoke grants already given.</p>
 </section>
 
 <section>
@@ -205,6 +205,13 @@
     <div class="row"><span>Reports</span><b id="next">loading…</b></div>
     <div class="row"><span>Report 0</span><b id="reportStatus">loading…</b></div>
     <div class="row"><span>Caps</span><b id="caps">loading…</b></div>
+    <div class="row"><span>Deploy tx</span><b><a href="https://testnet.bscscan.com/tx/0x7d264c5cd63b29fb0f84724f763527f46850046698dbd72825cafc0d3ded6774">0x7d26…6774 ↗</a></b></div>
+    <div class="row"><span>Fund 500 tx</span><b><a href="https://testnet.bscscan.com/tx/0x7e548e9dd9f8d8e622f7ab22ba644a680ca6d4a2d55464cec0d85972297f6071">0x7e54…6071 ↗</a></b></div>
+    <div class="row"><span>Submit report 0 tx</span><b><a href="https://testnet.bscscan.com/tx/0xaa438b4d485d34b7963cbcc80b3183eea9f54579c6807a1a0ac99c5bd5741f5d">0xaa43…f5d ↗</a></b></div>
+    <div class="row"><span>Approve blind tx</span><b><a href="https://testnet.bscscan.com/tx/0xdd57474288fed5f4764341095c7014a77433eacd6183c176bc8fa8495759e1c7">0xdd57…e1c7 ↗</a></b></div>
+    <div class="row"><span>Claim 400 tx</span><b><a href="https://testnet.bscscan.com/tx/0x356a467995726e037b75bb8b21af7f748127a077cbdd066fe99e038d6c6f5985">0x356a…5985 ↗</a></b></div>
+    <div class="row"><span>Submit report 1 tx</span><b><a href="https://testnet.bscscan.com/tx/0xc4e8ffa22d6f720459e54027900a59260ed3e16774c91906f58659ae6ad508a3">0xc4e8…8a3 ↗</a></b></div>
+    <div class="row"><span>Mock token</span><b><a href="https://testnet.bscscan.com/address/0xbD875FBC6048461f703691793049Da082CeF9e78">cUSDCMock 0xbD87…9e78 ↗</a></b></div>
   </div>
   <p class="note"><a href="https://testnet.bscscan.com/address/0xe95eb427c9c3106177d86ab22858d791617e2c06">See vault on BscScan ↗</a> · <span id="status" role="status">Loading…</span> <button class="retry" id="retryProof" hidden>Retry</button></p>
   <div class="box">
@@ -223,10 +230,10 @@
   <div class="box">
     <div class="matrix-wrap"><table class="matrix">
       <tr><th>Role</th><th>Program info</th><th>Report &amp; chat</th><th>Ask / severity</th><th>Tier</th><th>Claim amount</th></tr>
-      <tr><td><b>Program</b></td><td>Publishes it</td><td>Reports in its program</td><td>🔒 Sealed</td><td>Approves blind</td><td>🔒 Sealed</td></tr>
-      <tr><td><b>Admin / Triager</b></td><td>Public</td><td>All reports, for triage</td><td>🔒 Sealed (•••)</td><td>Assigns it</td><td>🔒 Sealed</td></tr>
-      <tr><td><b>Researcher</b></td><td>Public</td><td>Own reports only</td><td>Own, decrypted</td><td>Sees outcome</td><td>Own, decrypted</td></tr>
-      <tr><td><b>Auditor</b> (granted)</td><td>Public</td><td>No</td><td>🔒 Denied</td><td>No</td><td>Receipt only, if granted</td></tr>
+      <tr><td><b>Program</b></td><td>Publishes it, funds vault</td><td>Reports in its program (web)</td><td>🔒 Denied</td><td>🔒 Denied — triager approves</td><td>🔒 Denied</td></tr>
+      <tr><td><b>Admin / Triager</b></td><td>Public</td><td>All reports, for triage</td><td>🔒 Denied (•••)</td><td>Assigns it, encrypted</td><td>🔒 Denied</td></tr>
+      <tr><td><b>Researcher</b></td><td>Public</td><td>Own reports only</td><td>Own severity 2 / ask 400 decrypted</td><td>🔒 Sealed — sees status only</td><td>Own entitlement/receipt 400 decrypted</td></tr>
+      <tr><td><b>Auditor</b> (set by program, disclosed pre-submit)</td><td>Public</td><td>No</td><td>🔒 Denied</td><td>🔒 Denied</td><td>Entitlement/receipt 400 only</td></tr>
       <tr><td><b>Public</b></td><td>Public</td><td>No</td><td>🔒 Sealed</td><td>🔒 Sealed</td><td>🔒 Sealed — status only</td></tr>
     </table></div>
   </div>
