@@ -83,3 +83,9 @@ input:disabled,select:disabled{opacity:.55;cursor:not-allowed}
 .sb-reports{display:grid;gap:8px;margin:10px 0}
 .sb-report{text-align:left;padding:12px 14px;font-size:14.5px}
 .sb-report.on{background:var(--soft);border-color:var(--green)}
+
+.pov .box p{margin:0;line-height:1.6;color:#3c392c;font-size:14.5px}
+.lifecycle{margin:0;padding-left:20px;line-height:1.7;color:#3c392c;font-size:14.5px}
+.matrix-wrap{overflow-x:auto}
+.matrix{min-width:560px}
+code{font-family:ui-monospace,Menlo,monospace;background:var(--soft);padding:1px 6px;border-radius:6px}

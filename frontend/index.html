@@ -153,6 +153,50 @@
   <button class="reset" id="reset">↺ Start again</button>
 </div>
 
+
+<section id="workflow">
+  <h2>Workflow — every point of view</h2>
+  <p class="note">Program information is public: scope, rules, tier caps and deadlines are open so any researcher knows what to test. What stays private is each report, its chat thread, and the reward numbers. <b>Honest status:</b> login, roles, realtime chat and wallet connect are live in this web app, and the vault lifecycle is proven on BSC testnet — but submitting a report in this web app does <b>not</b> yet send the vault transaction. The web report track and the on-chain proof track are shown together, not yet wired into one click.</p>
+
+  <div class="two pov">
+    <div class="box"><h3>🏛️ Program</h3><p>Publishes scope and caps, funds the vault up front, then approves blind. It cannot lowball after seeing the ask — but it also does not know the exact total owed until claim, so caps must be funded honestly.</p></div>
+    <div class="box"><h3>🔍 Researcher</h3><p>Reads the public scope, logs in, connects a wallet, submits the report with a sealed severity and ask, and chats per report. The ask stays hidden until the decision is made; the claim is still capped by the tier.</p></div>
+    <div class="box"><h3>🛡️ Admin / Triager</h3><p>Judges impact, exploitability, scope and proof quality — never the ask. Valid, duplicate or rejected must come with a written reason, because the tier this role assigns is what sets the money.</p></div>
+    <div class="box"><h3>🧾 Auditor</h3><p>Only if granted: decrypts the entitlement/receipt to verify the claim was paid correctly. Severity and ask stay sealed. Grants are permanent on-chain, so grant narrowly.</p></div>
+    <div class="box"><h3>👀 Public / Attacker</h3><p>Sees addresses, timing, status, report hash and cap policy — never amounts. Metadata can still be analysed, and the web app itself (login, chat, RLS) is part of the attack surface.</p></div>
+    <div class="box"><h3>⚖️ Judge / Business</h3><p>The value is verifiable trust: escrowed funds, blind approval, decrypt proof per role. It only sells if dispute handling, reputation and honest limits are explicit — not slogans.</p></div>
+  </div>
+
+  <div class="box" style="margin-top:14px">
+    <h3>Transaction lifecycle</h3>
+    <ol class="lifecycle">
+      <li><b>Fund</b> — Program locks encrypted funds in the vault; caps are fixed in the constructor, no setter.</li>
+      <li><b>Submit</b> — Researcher sends the report; severity and ask are sealed with FHE. Status: <b>Submitted</b>.</li>
+      <li><b>Triage</b> — Admin validates impact and proof, checks duplicates, assigns a tier with a written reason. Status: <b>Triaging</b>.</li>
+      <li><b>Approve blind</b> — Program approves the tier without seeing the ask. Status: <b>Approved</b> (or <b>Rejected</b> with reason).</li>
+      <li><b>Claim</b> — Researcher claims once from their wallet. Status: <b>Claimed</b>, amount stays encrypted.</li>
+      <li><b>Audit</b> — A granted auditor may decrypt only the receipt/entitlement to verify payment.</li>
+    </ol>
+    <p class="note"><b>Formula:</b> <code>claim = min(ask, cap)</code>. Example from the testnet proof: ask 400, tier-2 cap 500, claim <b>400</b>. Ask 900 with cap 500 would still claim 500 — the tier, not the ask, decides the class of payment. Honest incentive note: because the ask is only a ceiling, researchers may ask high; that is exactly why worthiness is judged by tier, impact and proof, never by the ask.</p>
+  </div>
+
+  <div class="two" style="margin-top:14px">
+    <div class="box"><h3>Tier dispute &amp; escalation</h3><ul>
+      <li>Every tier or rejection needs a written reason in the report thread.</li>
+      <li>The researcher may appeal once in chat with new evidence — not a new ask.</li>
+      <li>A second reviewer (not the original triager) re-checks impact and proof.</li>
+      <li>The program makes the final call, still blind to the ask, and the decision is recorded in the thread.</li>
+    </ul></div>
+    <div class="box"><h3>Duplicates &amp; reputation</h3><ul>
+      <li><b>First submit wins:</b> the earliest valid report of the same root cause is paid; later duplicates are marked duplicate with a pointer to the first.</li>
+      <li>Reputation is points, not money: valid reports, highest tier reached, accepted-vs-rejected ratio, and being first.</li>
+      <li>Claim amounts are never used to rank researchers — they stay private.</li>
+    </ul></div>
+  </div>
+
+  <p class="note">⚠️ <b>Honest limits.</b> Amounts are private, metadata is not: wallet addresses, timing, status and report hash are public. Report chat in the web app is stored in the Supabase database protected by row-level security — it is <b>not</b> end-to-end encrypted, so never paste an ask amount or secrets into chat. This is a BSC <b>testnet</b> demo with a <b>mock token</b> (cUSDCMock), not audited, no real funds. Auditor grants on-chain cannot be revoked.</p>
+</section>
+
 <section>
   <h2>Already done on testnet</h2>
   <p class="note">Real contract on BNB Smart Chain testnet, full lifecycle executed: funded <b>500</b> cUSDCMock (encrypted) → researcher asked <b>400</b> (encrypted, severity 2) → triager approved tier 2 blind, cap <b>500</b> → researcher claimed <b>400</b> = min(400, 500). A second report was then submitted only to prove the triager still cannot decrypt before approval. Read live from the chain:</p>
@@ -177,14 +221,14 @@
 <section>
   <h2>Who sees what</h2>
   <div class="box">
-    <table class="matrix">
-      <tr><th>Role</th><th>Can see / decrypt</th><th>Cannot see</th></tr>
-      <tr><td>Researcher</td><td>Own severity, ask, payout, receipt</td><td>Other reports</td></tr>
-      <tr><td>Triager</td><td>Report hash, status; picks the tier</td><td>Ask, severity, payout</td></tr>
-      <tr><td>Auditor (granted)</td><td>Entitlement / receipt only</td><td>Severity, ask</td></tr>
-      <tr><td>Program</td><td>Funding, cap policy, status</td><td>Ask, tier, payout</td></tr>
-      <tr><td>Public</td><td>Hash, addresses, timing, status, caps</td><td>All amounts</td></tr>
-    </table>
+    <div class="matrix-wrap"><table class="matrix">
+      <tr><th>Role</th><th>Program info</th><th>Report &amp; chat</th><th>Ask / severity</th><th>Tier</th><th>Claim amount</th></tr>
+      <tr><td><b>Program</b></td><td>Publishes it</td><td>Reports in its program</td><td>🔒 Sealed</td><td>Approves blind</td><td>🔒 Sealed</td></tr>
+      <tr><td><b>Admin / Triager</b></td><td>Public</td><td>All reports, for triage</td><td>🔒 Sealed (•••)</td><td>Assigns it</td><td>🔒 Sealed</td></tr>
+      <tr><td><b>Researcher</b></td><td>Public</td><td>Own reports only</td><td>Own, decrypted</td><td>Sees outcome</td><td>Own, decrypted</td></tr>
+      <tr><td><b>Auditor</b> (granted)</td><td>Public</td><td>No</td><td>🔒 Denied</td><td>No</td><td>Receipt only, if granted</td></tr>
+      <tr><td><b>Public</b></td><td>Public</td><td>No</td><td>🔒 Sealed</td><td>🔒 Sealed</td><td>🔒 Sealed — status only</td></tr>
+    </table></div>
   </div>
   <p class="note"><b>Why FHE?</b> The contract itself must compute min(ask, cap) while both numbers stay sealed — no trusted server, no reveal-then-pay step. A triager who could read the ask first could shade the tier against it; FHE removes that last-mover advantage, and caps committed in the constructor (no setter) stop the program moving the price after seeing an offer. Without FHE, the fairness property breaks.</p>
 </section>
