@@ -56,3 +56,25 @@ input:disabled,select:disabled{opacity:.55;cursor:not-allowed}
 .timeline li.now{color:var(--ink);border-top-color:var(--ink)}
 .proof a{color:var(--green)}
 .matrix{width:100%;border-collapse:collapse;font-size:14px;line-height:1.45}.matrix th,.matrix td{text-align:left;padding:8px 6px;border-bottom:1px solid var(--line);vertical-align:top}.matrix th{color:var(--muted);font-size:12.5px}
+
+.login-card{margin-bottom:22px}
+.login-roles{display:grid;gap:10px}
+@media(min-width:640px){.login-roles{grid-template-columns:repeat(3,1fr)}}
+.login-role{text-align:center}
+.login-role.on{background:var(--green);border-color:var(--green);color:#fff}
+.login-role.on small{color:#d7eadd}
+.dashboard{margin-top:16px;background:var(--soft);border-radius:12px;padding:14px 16px;font-size:14.5px;line-height:1.55}
+.dashboard h3{margin:0 0 6px;font-size:17px}
+.dashboard ul{margin:6px 0 0;padding-left:18px}
+.chat{margin-top:22px;border-top:1px solid var(--line);padding-top:16px}
+.chat h3{margin:0;font-size:19px}
+.chat-thread{display:grid;gap:10px;margin:14px 0;max-height:340px;overflow:auto}
+.msg{max-width:85%;border:1px solid var(--line);border-radius:14px;padding:10px 13px;background:#fff;font-size:14.5px;line-height:1.5;overflow-wrap:anywhere}
+.msg .who{display:block;font-size:12px;font-weight:800;color:var(--muted);margin-bottom:3px}
+.msg.mine{justify-self:end;background:var(--soft);border-color:var(--green)}
+.msg.triager{justify-self:start}.msg.program{justify-self:start}.msg.researcher{justify-self:start}
+.msg.mine.researcher,.msg.mine.triager,.msg.mine.program{justify-self:end}
+.chat-form{display:flex;gap:10px}
+.chat-form input{flex:1;min-width:0;padding:14px;border:1px solid var(--line);border-radius:12px;background:#fff;font-size:16px}
+.chat-form button{text-align:center;background:var(--green);border-color:var(--green);color:#fff}
+.chat-clear{margin-top:10px}

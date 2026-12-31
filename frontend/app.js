@@ -11,6 +11,76 @@ let askSnapshot = null;   // locked at Submit, like the sealed on-chain ask
 let tierSnapshot = null;  // locked at Approve, like the sealed on-chain tier
 let role = "researcher";
 
+// Demo login + local report chat. No wallet, no password, nothing leaves the browser.
+const roleNames = {
+  program: "Penyelenggara",
+  triager: "Admin Triager",
+  researcher: "User Researcher",
+};
+let currentRole = "researcher"; // who is "logged in" in the demo
+const CHAT_KEY = "sealedscope-demo-chat";
+const seedChat = [
+  { role: "researcher", text: "Hi, I submitted a sealed report. My ask stays encrypted — happy to add proof details here." },
+  { role: "triager", text: "Thanks, reviewing now. I can see the report hash and status, not your ask amount." },
+];
+let chatMessages = seedChat.slice();
+try {
+  const saved = JSON.parse(localStorage.getItem(CHAT_KEY) || "null");
+  if (Array.isArray(saved) && saved.length) chatMessages = saved;
+} catch (e) { /* storage unavailable: keep in-memory state */ }
+
+function saveChat() {
+  try { localStorage.setItem(CHAT_KEY, JSON.stringify(chatMessages)); } catch (e) {}
+}
+
+function renderChat() {
+  const thread = $("chatThread");
+  thread.textContent = "";
+  chatMessages.forEach(m => {
+    const div = document.createElement("div");
+    div.className = "msg " + m.role + (m.role === currentRole ? " mine" : "");
+    const who = document.createElement("span");
+    who.className = "who";
+    who.textContent = roleNames[m.role] || m.role;
+    div.appendChild(who);
+    div.appendChild(document.createTextNode(m.text));
+    thread.appendChild(div);
+  });
+  thread.scrollTop = thread.scrollHeight;
+  $("chatAs").textContent = roleNames[currentRole];
+}
+
+function renderDashboard() {
+  const askNow = askSnapshot ?? +$("ask").value;
+  const status = ["Not started", "Funded", "Submitted", "Approved", "Claimed"][step];
+  const panels = {
+    program: `<h3>🏛️ Penyelenggara dashboard</h3>
+      You fund the vault and set the cap policy.
+      <ul><li>Report status: <b>${status}</b></li>
+      <li>Cap policy: public (${caps.join(" / ")})</li>
+      <li>Researcher ask: <b>••• hidden</b> — never shown to you</li>
+      <li>Next: fund the vault (step 1), then watch status only</li></ul>`,
+    triager: `<h3>🛡️ Admin Triager dashboard</h3>
+      You review the report and pick the tier — blind.
+      <ul><li>Report status: <b>${status}</b></li>
+      <li>Report hash &amp; severity discussion: in the chat below</li>
+      <li>Researcher ask: <b>••• hidden</b> — you cannot see it, before or after approving</li>
+      <li>Next: approve a tier (step 3) without seeing the ask</li></ul>`,
+    researcher: `<h3>🔍 User Researcher dashboard</h3>
+      You submit the sealed report and claim once.
+      <ul><li>Report status: <b>${status}</b></li>
+      <li>Your ask: <b>${askNow}</b> — only you see this number</li>
+      <li>Payout = min(ask, cap), revealed to you at claim</li>
+      <li>Next: submit (step 2), then claim (step 4)</li></ul>`,
+  };
+  $("dashboard").innerHTML = panels[currentRole];
+  document.querySelectorAll(".login-role").forEach(x => {
+    const on = x.dataset.login === currentRole;
+    x.classList.toggle("on", on);
+    x.setAttribute("aria-pressed", on ? "true" : "false");
+  });
+}
+
 function render() {
   $("askVal").textContent = $("ask").value;
   // Once submitted/approved, the sealed values cannot change retroactively.
@@ -56,11 +126,14 @@ function render() {
       : `As <b>Auditor</b> you see public metadata only, unless the researcher grants you decrypt access to the receipt.`,
   };
   $("sees").innerHTML = views[role];
+  renderDashboard();
+  renderChat();
 }
 
 document.querySelectorAll(".role").forEach(b => {
   b.onclick = () => {
     role = b.dataset.role;
+    if (roleNames[role]) currentRole = role;
     document.querySelectorAll(".role").forEach(x => {
       x.classList.toggle("on", x === b);
       x.setAttribute("aria-pressed", x === b ? "true" : "false");
@@ -68,6 +141,37 @@ document.querySelectorAll(".role").forEach(b => {
     render();
   };
 });
+document.querySelectorAll(".login-role").forEach(b => {
+  b.onclick = () => {
+    currentRole = b.dataset.login;
+    role = currentRole; // keep the simulator "view as" in sync
+    document.querySelectorAll(".role").forEach(x => {
+      const on = x.dataset.role === role;
+      x.classList.toggle("on", on);
+      x.setAttribute("aria-pressed", on ? "true" : "false");
+    });
+    render();
+  };
+});
+
+function sendChat() {
+  const text = $("chatInput").value.trim();
+  if (!text) return;
+  chatMessages.push({ role: currentRole, text });
+  saveChat();
+  $("chatInput").value = "";
+  renderChat();
+}
+$("chatSend").onclick = sendChat;
+$("chatInput").addEventListener("keydown", e => {
+  if (e.key === "Enter") { e.preventDefault(); sendChat(); }
+});
+$("chatClear").onclick = () => {
+  chatMessages = seedChat.slice();
+  saveChat();
+  renderChat();
+};
+
 $("ask").oninput = render;
 $("tier").onchange = render;
 [$("b1"), $("b2"), $("b3"), $("b4")].forEach((b, i) => {
