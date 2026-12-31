@@ -228,6 +228,12 @@ create policy report_disputes_insert on public.report_disputes
 
 -- Claim sync also works after retest/resolved (fix verified before
 -- the Hunter collected): approved/retesting/resolved -> claimed.
+-- IDEMPOTENT: the on-chain claim is exactly-once, so a retry after a
+-- timeout / double-click / failed first sync must succeed as a no-op
+-- when the report is already claimed by its owner, never strand the
+-- web status at approved. The single UPDATE ... WHERE status IN (...)
+-- is the CAS: concurrent retries serialize on the row lock and the
+-- loser re-reads status='claimed' and returns cleanly.
 create or replace function public.mark_report_claimed(p_report_id uuid)
 returns void language plpgsql security definer set search_path = public as $$
 begin
@@ -235,18 +241,24 @@ begin
      set status = 'claimed'::public.report_status, updated_at = now()
    where id = p_report_id and researcher_id = auth.uid()
      and status::text in ('approved','retesting','resolved');
-  if not found then
-    raise exception 'only the report owner can mark an approved report claimed';
+  if found then return; end if;
+  if exists (select 1 from public.reports
+              where id = p_report_id and researcher_id = auth.uid()
+                and status::text = 'claimed') then
+    return; -- already claimed: idempotent retry, nothing to do
   end if;
+  raise exception 'only the report owner can mark an approved report claimed';
 end $$;
 revoke all on function public.mark_report_claimed(uuid) from public, anon;
 grant execute on function public.mark_report_claimed(uuid) to authenticated;
 
 -- Triage action (assigned Triager only). Approve/claim are NOT here:
 -- they stay on-chain so web status can never diverge from the vault.
+drop function if exists public.triage_report(uuid, text, text, uuid, text);
 create or replace function public.triage_report(
   p_report_id uuid, p_status text, p_reason text default '',
-  p_duplicate_of uuid default null, p_category text default null)
+  p_duplicate_of uuid default null, p_category text default null,
+  p_expected_status text default null)
 returns void language plpgsql security definer set search_path = public as $$
 declare
   r public.reports;
@@ -259,9 +271,21 @@ begin
   if r.project_id is null or not public.is_project_admin(r.project_id) then
     raise exception 'only a Triager assigned to this project can triage its reports';
   end if;
+  -- CAS: the caller states the status it saw; under the row lock a
+  -- mismatch means another Triager/Hunter moved first — fail stale
+  -- instead of silently overwriting that decision.
+  if p_expected_status is not null
+     and r.status::text is distinct from p_expected_status then
+    raise exception 'stale report: expected %, now % — refresh and retry',
+      p_expected_status, r.status::text;
+  end if;
+  -- Reopen alignment with guard_report_lifecycle: only approved /
+  -- resolved may reopen to triaging. Claimed (payout sent) and
+  -- retesting (fix check running) must not be triaged over.
   if r.status::text in ('approved','claimed','retesting','resolved')
-     and p_status <> 'triaging' then
-    raise exception 'report is %; reopen to triaging first (dispute/retest path)', r.status::text;
+     and not (p_status = 'triaging'
+              and r.status::text in ('approved','resolved')) then
+    raise exception 'report is %; only approved/resolved can reopen to triaging', r.status::text;
   end if;
   update public.reports set
     status = p_status::public.report_status,
@@ -277,9 +301,9 @@ begin
   values (p_report_id, auth.uid(), p_status, null,
           left(btrim(coalesce(p_reason, '')), 1000));
 end $$;
-revoke all on function public.triage_report(uuid, text, text, uuid, text)
+revoke all on function public.triage_report(uuid, text, text, uuid, text, text)
   from public, anon;
-grant execute on function public.triage_report(uuid, text, text, uuid, text)
+grant execute on function public.triage_report(uuid, text, text, uuid, text, text)
   to authenticated;
 
 -- Assign a report to a Triager of its project (queue ownership).
@@ -293,6 +317,9 @@ begin
   if not found then raise exception 'report not found'; end if;
   if r.project_id is null or not public.is_project_admin(r.project_id) then
     raise exception 'only a Triager assigned to this project can assign its reports';
+  end if;
+  if r.status::text not in ('submitted','triaging','needs_info','retesting') then
+    raise exception 'report is %; assignment is for the open queue only', r.status::text;
   end if;
   update public.reports
      set assigned_to = p_assigned_to, updated_at = now()

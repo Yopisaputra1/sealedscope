@@ -6,7 +6,13 @@
 <title>SealedScope — Private bug-bounty payouts</title>
 <meta name="description" content="Try SealedScope: a private bug-bounty payout demo on BNB Smart Chain testnet with Zama FHE.">
 <link rel="icon" href="logo.svg" type="image/svg+xml">
-<link rel="stylesheet" href="styles.css">
+<link rel="stylesheet" href="styles.css?v=20270101-signinfix">
+<script>/* Stamp the hash route before first paint: page blocks are
+   CSS-gated on it, so Sign in never renders inside Projects (or any
+   wrong page) while deferred scripts / CDNs are still loading. */
+(function(){var m=/^#\/([a-z]+)/.exec(location.hash||"");
+var ok={home:1,projects:1,login:1,program:1,admin:1,researcher:1,auditor:1};
+document.documentElement.dataset.route=(m&&ok[m[1]])?m[1]:"home";})();</script>
 </head>
 <body>
 <main class="wrap">
@@ -29,7 +35,7 @@
 <p class="formula">payout = <b>min(ask, cap)</b></p>
 </div>
 
-<section id="home-summary" aria-label="What SealedScope is and how it works">
+<section id="home-summary" style="display:none" aria-label="What SealedScope is and how it works">
   <div class="box">
     <h3>What is SealedScope?</h3>
     <p>A private bug-bounty payout rail: fund a vault, submit sealed, approve blind, claim once.</p>
@@ -121,7 +127,7 @@
   </details>
 </div>
 
-<div class="card login-card" id="real-app">
+<div class="card login-card" id="real-app" style="display:none">
   <h2 id="sbAppTitle">Sign in</h2>
   <p class="hint small" id="sbStatus" role="status">Checking session…</p>
   <p class="hint small" id="sbGateNote">Pick your role, then sign in — your role page appears after sign-in. Row-level security enforces access server-side.</p>
@@ -358,7 +364,7 @@
   </div>
 </div>
 
-<div class="card login-card" id="auditor-panel">
+<div class="card login-card" id="auditor-panel" style="display:none">
   <h2>Auditor <span class="simtag">Receipt-only</span></h2>
   <p class="hint">Read a vault/receipt on BSC testnet. Only the auditor wallet set at deploy can decrypt the receipt — never severity, ask or tier. Grants are permanent.</p>
   <label for="audVault">Vault address</label>
@@ -546,18 +552,18 @@
 </footer>
 </main>
 
-<script src="config.js"></script>
+<script src="config.js?v=20270101-signinfix"></script>
 <script src="https://cdn.jsdelivr.net/npm/ethers@6.18.0/dist/ethers.umd.min.js"></script>
-<script src="vault-artifact.js"></script>
-<script src="vault.js" defer></script>
-<script src="pages.js" defer></script>
-<script src="auditor.js" defer></script>
+<script src="vault-artifact.js?v=20270101-signinfix"></script>
+<script src="vault.js?v=20270101-signinfix" defer></script>
+<script src="pages.js?v=20270101-signinfix" defer></script>
+<script src="auditor.js?v=20270101-signinfix" defer></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="app.js" defer></script>
-<script src="profile.js" defer></script>
-<script src="auth-providers.js" defer></script>
-<script src="dashboard.js" defer></script>
-<script src="supabase-app.js" defer></script>
-<script src="wallet.js" defer></script>
+<script src="app.js?v=20270101-signinfix" defer></script>
+<script src="profile.js?v=20270101-signinfix" defer></script>
+<script src="auth-providers.js?v=20270101-signinfix" defer></script>
+<script src="dashboard.js?v=20270101-signinfix" defer></script>
+<script src="supabase-app.js?v=20270101-signinfix" defer></script>
+<script src="wallet.js?v=20270101-signinfix" defer></script>
 </body>
 </html>

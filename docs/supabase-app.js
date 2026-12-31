@@ -1387,8 +1387,14 @@
       const r = await V().approveOnchain(ref.vault, ref.reportId, tier, ocSay);
       await audit(activeReportRow.project_id, "approve", r.tx, null);
       await logDecision(activeReportRow.id, "approved", tier, $("sbDecisionReason")?.value.trim());
-      await sb.from("reports").update({ status: "approved", approved_tier: +tier }).eq("id", activeReportRow.id);
-      ocSay("Approved blind on-chain at tier " + tier + " ✓ Claim = min(ask, cap). Hunter can claim now.");
+      const syncA = await sb.from("reports")
+        .update({ status: "approved", approved_tier: +tier })
+        .eq("id", activeReportRow.id)
+        .in("status", ["submitted", "triaging", "needs_info"])
+        .select("id");
+      ocSay(syncA.error || !syncA.data?.length
+        ? "Approved blind on-chain at tier " + tier + ", but web status did not move (another action won the race) — refresh; the vault is the truth."
+        : "Approved blind on-chain at tier " + tier + " ✓ Claim = min(ask, cap). Hunter can claim now.");
       await loadReports(); renderOnchainPanel();
     } catch (e) { ocSay("Approve failed: " + V().friendlyError(e)); }
     finally { ocA.disabled = false; }
@@ -1403,8 +1409,14 @@
       const r = await V().rejectOnchain(ref.vault, ref.reportId, ocSay);
       await audit(activeReportRow.project_id, "reject", r.tx, null);
       await logDecision(activeReportRow.id, "rejected", 0, reason);
-      await sb.from("reports").update({ status: "rejected", approved_tier: 0 }).eq("id", activeReportRow.id);
-      ocSay("Rejected on-chain ✓ Write the reason in the report chat.");
+      const syncR = await sb.from("reports")
+        .update({ status: "rejected", approved_tier: 0 })
+        .eq("id", activeReportRow.id)
+        .in("status", ["submitted", "triaging", "needs_info"])
+        .select("id");
+      ocSay(syncR.error || !syncR.data?.length
+        ? "Rejected on-chain, but web status did not move (another action won the race) — refresh; the vault is the truth."
+        : "Rejected on-chain ✓ Write the reason in the report chat.");
       await loadReports(); renderOnchainPanel();
     } catch (e) { ocSay("Reject failed: " + V().friendlyError(e)); }
     finally { ocRej.disabled = false; }
@@ -1415,12 +1427,18 @@
     ocC.disabled = true;
     try {
       const r = await V().claimOnchain(ref.vault, ref.reportId, ocSay);
-      await audit(activeReportRow.project_id, "claim", r.tx, null);
-      // Sync web status (hunter cannot UPDATE reports directly;
-      // mark_report_claimed RPC only allows approved -> claimed for owner).
+      if (r.tx) await audit(activeReportRow.project_id, "claim", r.tx, null);
+      // Sync web status (hunter cannot UPDATE reports directly).
+      // mark_report_claimed is idempotent: already-claimed retries
+      // succeed, so this also repairs a previously failed sync.
       const sync = await sb.rpc("mark_report_claimed", { p_report_id: activeReportRow.id });
-      if (sync.error) ocSay("Claimed on-chain, but web status sync failed (" + sync.error.message + ") — run supabase/migration-audit-fixes.sql, then ask Triager to refresh.");
-      ocSay("Claimed ✓ Payout sent encrypted to your wallet (min(ask, cap)). Receipt handle is on-chain for you/auditor.");
+      if (sync.error) {
+        ocSay("Claimed on-chain, but web status sync failed (" + sync.error.message + ") — press Claim again to retry the sync; no second payout can happen.");
+      } else {
+        ocSay(r.alreadyClaimed
+          ? "Already claimed on-chain ✓ Web status synced — payout was sent exactly once, no second claim."
+          : "Claimed ✓ Payout sent encrypted to your wallet (min(ask, cap)). Receipt handle is on-chain for you/auditor.");
+      }
       await loadReports(); await ocRefresh();
       await loadMyProfile();
     } catch (e) { ocSay("Claim failed: " + V().friendlyError(e)); }
@@ -1754,13 +1772,17 @@
       p_report_id: activeReport, p_status: status, p_reason: reason,
       p_duplicate_of: status === "duplicate" ? dupOf : null,
       p_category: category || null,
+      // CAS: fail stale if someone moved the report since we loaded it.
+      p_expected_status: activeReportRow?.status || null,
     });
     if (error && /function|schema cache/i.test(error.message || "") &&
         ["submitted", "triaging", "rejected"].includes(status)) {
       // Pre-migration fallback: old direct update for the coarse states.
       const patch = { status, approved_tier: status === "rejected" ? 0 : null };
-      const upd = await sb.from("reports").update(patch).eq("id", activeReport);
+      const upd = await sb.from("reports").update(patch).eq("id", activeReport)
+        .eq("status", activeReportRow?.status || "").select("id");
       if (upd.error) { say("Update failed: " + upd.error.message); return; }
+      if (!upd.data?.length) { say("Stale report — someone moved it first. Refresh and retry."); await loadReports(); return; }
       await logDecision(activeReport, status, patch.approved_tier,
         (category ? "[" + category + "] " : "") + reason);
       say("Report updated (pre-migration path — run supabase/migration-triage-lifecycle.sql for needs-info/duplicate/retest).");

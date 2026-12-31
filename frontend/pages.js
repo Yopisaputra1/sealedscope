@@ -2,7 +2,7 @@
 // page title at the top of the app. Hash routes so GitHub Pages works:
 //   #/home  #/projects  #/login  #/program  #/admin  #/researcher  #/auditor
 // Before login only Home + Projects (the feed) are in the nav;
-// the login page (reached from Projects) holds the role
+// the login page (reached from the header Sign in) holds the role
 // picker. Role pages + Auditor appear after login, matched to the
 // signed-in role. Visibility here is presentation only — login + role
 // gating (supabase-app.js) and Supabase RLS still decide who actually
@@ -112,6 +112,7 @@
     var meta = PAGES[page];
     doc.title = meta.title;
     if (doc.body) doc.body.dataset.page = page;
+    if (doc.documentElement) doc.documentElement.dataset.route = page;
     var h = doc.getElementById("pageTitle");
     if (h) h.textContent = meta.heading;
     var sub = doc.getElementById("pageSub");

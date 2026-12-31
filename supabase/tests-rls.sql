@@ -304,3 +304,22 @@ rollback;
 -- 19h) Reputation: resolved report EXPECT still counts valid +
 --      points in my_profile()/hunter_leaderboard(); duplicate
 --      EXPECT +2 points, not counted valid, not in accepted ratio.
+
+-- T20 CAS guard + claim idempotency (migration-triage-lifecycle.sql).
+-- 20a) Stale triage: ADMIN-A triage_report(p_expected_status='submitted')
+--      after ADMIN-B already moved it to needs_info EXPECT ERROR
+--      'stale report'; with p_expected_status='needs_info' EXPECT ok.
+-- 20b) Reopen alignment: triage_report to 'triaging' from claimed or
+--      retesting EXPECT ERROR (payout sent / retest running); from
+--      approved or resolved EXPECT ok.
+-- 20c) assign_report on claimed/resolved/duplicate EXPECT ERROR
+--      (open queue only); on submitted/triaging/needs_info EXPECT ok.
+-- 20d) Claim idempotency: RESEARCHER owner mark_report_claimed on
+--      approved EXPECT ok -> claimed; second and third calls EXPECT
+--      ok no-op (still claimed, no error, no duplicate decision);
+--      non-owner mark_report_claimed EXPECT ERROR even when claimed;
+--      owner on submitted/triaging EXPECT ERROR.
+-- 20e) Concurrent claim sync (two sessions, same owner): both calls
+--      EXPECT ok, exactly one status change; on-chain second claim
+--      EXPECT BadStatus revert (exactly-once payout), UI retry
+--      EXPECT already-claimed success + web sync, no second tx.

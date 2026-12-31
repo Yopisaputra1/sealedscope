@@ -274,6 +274,10 @@
     if (rep[0].toLowerCase() !== w.address.toLowerCase()) {
       throw new Error("This wallet did not submit that report (" + rep[0] + "). Switch to the Hunter wallet that submitted it.");
     }
+    // Idempotent retry: payout already sent exactly once on-chain.
+    // Report success (no second tx) so the caller can re-run the web
+    // status sync instead of stranding the report at "approved".
+    if (Number(rep[7]) === 3) return { tx: null, alreadyClaimed: true };
     if (Number(rep[7]) !== 2) throw new Error("Report is " + STATUS[Number(rep[7])] + " on-chain, not Approved — nothing to claim yet.");
     var r = await waitTx("Claim payout (encrypted)", vault.claim(reportId), onStep);
     return { tx: r.tx.hash };
