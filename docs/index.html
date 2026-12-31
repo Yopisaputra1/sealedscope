@@ -17,12 +17,22 @@
 
 <p class="formula">payout = <b>min(ask, cap)</b></p>
 <div class="card" id="simulator">
-  <h2>Try it — 4 steps</h2>
-  <p class="hint">Demo only. No wallet, no real money. Preset: ask <b>80</b>, cap <b>50</b>, payout <b>50</b>.</p>
+  <h2>Try it — 4 steps <span class="simtag">Simulator</span></h2>
+  <p class="hint"><b>Local simulator</b> — runs in your browser, sends no transaction. No wallet, no real money. No wallet, no real money. Preset: ask <b>80</b>, cap <b>50</b>, payout <b>50</b>.</p>
 
-  <label>Researcher asks for <span><b id="askVal">80</b></span></label>
-  <input id="ask" type="range" min="1" max="300" value="80">
-  <label>Triager approves tier</label>
+  <div class="roles" role="group" aria-label="View as role">
+    <span>View as:</span>
+    <button type="button" class="role" data-role="program" aria-pressed="false">Program</button>
+    <button type="button" class="role on" data-role="researcher" aria-pressed="true">Researcher</button>
+    <button type="button" class="role" data-role="triager" aria-pressed="false">Triager</button>
+    <button type="button" class="role" data-role="auditor" aria-pressed="false">Auditor</button>
+  </div>
+  <div class="sees" id="sees" aria-live="polite"></div>
+
+  <label for="ask">Researcher asks for <span><b id="askVal">80</b></span></label>
+  <input id="ask" type="range" min="1" max="300" value="80" aria-describedby="askHint">
+  <p class="hint small" id="askHint">Set the ask before submitting. It locks once submitted, like on-chain.</p>
+  <label for="tier">Triager approves tier</label>
   <select id="tier">
     <option value="0">Reject — cap 0</option>
     <option value="1">Low — cap 10</option>
@@ -32,16 +42,19 @@
   </select>
 
   <div class="steps">
-    <button id="b1">1 · Fund<small>Program adds 100, amount hidden</small></button>
+    <button id="b1">1 · Fund<small>Program funds the vault, amount hidden</small></button>
     <button id="b2" disabled>2 · Submit<small>Researcher sends sealed report</small></button>
     <button id="b3" disabled>3 · Approve<small>Triager approves, cannot see ask</small></button>
     <button id="b4" disabled>4 · Claim<small>Researcher gets paid once</small></button>
   </div>
 
-  <div class="result">
+  <div class="result" aria-live="polite">
     <div class="row"><span>Status</span><b id="stStatus">Not started</b></div>
     <div class="row"><span>Ask</span><b id="stAsk">—</b></div>
     <div class="row"><span>Cap</span><b id="stCap">—</b></div>
+    <ol class="timeline" id="timeline" aria-label="Report timeline">
+      <li data-t="1">Funded</li><li data-t="2">Submitted</li><li data-t="3">Approved</li><li data-t="4">Claimed</li>
+    </ol>
     <div id="payoutBox" hidden><div class="payout" id="payoutVal"></div><div class="hint">Paid = min(ask, cap). Only the researcher sees this.</div></div>
   </div>
   <button class="reset" id="reset">↺ Start again</button>
@@ -51,12 +64,12 @@
   <h2>Already done on testnet</h2>
   <p class="note">Real contract on BNB Smart Chain testnet. Funded 100 → asked 80 → cap 50 → claimed. Read live from the chain:</p>
   <div class="box proof">
-    <div class="row"><span>Vault</span><b>0xC25B…4CeC</b></div>
+    <div class="row"><span>Vault</span><b><a href="https://testnet.bscscan.com/address/0xC25B396Ea70A20a53a8dECc84c3BaFAf18614CeC">0xC25B…4CeC ↗</a></b></div>
     <div class="row"><span>Reports</span><b id="next">loading…</b></div>
     <div class="row"><span>Report 0</span><b id="reportStatus">loading…</b></div>
     <div class="row"><span>Caps</span><b id="caps">loading…</b></div>
   </div>
-  <p class="note"><a href="https://testnet.bscscan.com/address/0xC25B396Ea70A20a53a8dECc84c3BaFAf18614CeC">See vault on BscScan ↗</a> · <span id="status">Loading…</span></p>
+  <p class="note"><a href="https://testnet.bscscan.com/address/0xC25B396Ea70A20a53a8dECc84c3BaFAf18614CeC">See vault on BscScan ↗</a> · <span id="status" role="status">Loading…</span> <button class="retry" id="retryProof" hidden>Retry</button></p>
 </section>
 
 <section>
@@ -65,7 +78,7 @@
     <div class="box"><h3>🔒 Hidden</h3><ul><li>Severity</li><li>Ask</li><li>Approved tier</li><li>Payout</li></ul></div>
     <div class="box"><h3>👀 Public</h3><ul><li>Report hash</li><li>Wallet addresses</li><li>Timing &amp; status</li><li>Cap policy</li></ul></div>
   </div>
-  <p class="note">Honest limit: amounts are private, people and timing are not. Testnet demo with mock tokens — not audited, no real funds.</p>
+  <p class="note">⚠️ Honest limit: amounts are private, but wallet addresses, timing, report hash and status are public metadata — an observer can still see <i>who</i> acted and <i>when</i>, just not <i>how much</i>. Testnet demo with mock tokens — not audited, no real funds.</p>
 </section>
 
 <footer>

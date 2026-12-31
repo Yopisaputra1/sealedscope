@@ -38,3 +38,20 @@ section h2{font-size:26px;margin:0 0 8px}
 .note{color:var(--muted);line-height:1.6;font-size:14.5px}
 footer{margin-top:40px;border-top:1px solid var(--line);padding-top:18px;color:var(--muted);font-size:14px;line-height:1.7}
 footer a{color:var(--green);font-weight:700}
+
+.hint.small{font-size:13px;margin:2px 0 0}
+:focus-visible{outline:3px solid var(--green);outline-offset:2px}
+input:disabled,select:disabled{opacity:.55;cursor:not-allowed}
+.retry{display:inline-block;padding:6px 12px;font-size:13px;border-radius:999px;text-align:center}
+@media(max-width:480px){.wrap{padding:16px 14px 40px}.card{padding:16px}.row{font-size:14px}button{padding:15px 14px}}
+
+.simtag{font-size:12px;background:var(--soft);color:var(--green);border:1px solid var(--green);border-radius:999px;padding:3px 10px;vertical-align:middle}
+.roles{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:14px 0 10px;font-size:13px;font-weight:700}
+.roles .role{padding:9px 14px;font-size:14px;border-radius:999px;text-align:center}
+.roles .role.on{background:var(--ink);color:#fff}
+.sees{background:var(--soft);border-radius:12px;padding:12px 14px;font-size:14.5px;line-height:1.55}
+.timeline{display:flex;gap:6px;list-style:none;padding:0;margin:14px 0 4px;flex-wrap:wrap}
+.timeline li{flex:1;min-width:70px;text-align:center;font-size:12px;font-weight:700;color:var(--muted);border-top:3px solid var(--line);padding-top:7px}
+.timeline li.done{color:var(--green);border-top-color:var(--green)}
+.timeline li.now{color:var(--ink);border-top-color:var(--ink)}
+.proof a{color:var(--green)}
