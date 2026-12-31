@@ -28,7 +28,7 @@ ok(P.BLOCK_PAGES["auditor-panel"].join() === "auditor", "auditor panel only on A
 ok(P.BLOCK_PAGES["wallet-card"].join() === "program,admin,researcher,auditor", "wallet card only after login (role/auditor)");
 
 // Role sub-panels stay with their role.
-ok(P.SUB_PAGES.sbNewReport.join() === "researcher", "submit report is Hunter-only");
+ok(!P.SUB_PAGES.sbNewReport, "submit form not gated to Hunter page (moved to project detail)");
 ok(P.SUB_PAGES.sbProgramProjects.join() === "program", "my projects is Project-Owner-only");
 ok(P.SUB_PAGES.sbProgramAdmins.join() === "program", "triager approval is Project-Owner-only");
 ok(P.SUB_PAGES.sbStaffTools.join() === "admin", "triage tools are Triager-only");
@@ -62,5 +62,32 @@ ok(html.indexOf('id="wallet-card"') > html.indexOf('id="auditor-panel"'),
    "wallet card below role/auditor main panels");
 ok(html.includes("Sign in with wallet") && html.includes("Save wallet address"),
    "wallet buttons labelled by actual function");
+
+
+// Auditor is its own wallet-only page, never on Hunter (Yopi 2027-01-01).
+ok(P.BLOCK_PAGES["simulator"].join() === "how", "simulator (View as Auditor) on How it works, not Hunter");
+ok(P.resolvePage("auditor") === "auditor", "auditor page needs no account login");
+const pagesJs = fs.readFileSync(path.join(__dirname, "../frontend/pages.js"), "utf8");
+ok(pagesJs.includes('page === "auditor"'), "auditor nav only on Auditor page itself");
+ok(!/navPage === "auditor"\s*\? !\(auth\.demo \|\| \(auth\.known/.test(pagesJs), "auditor nav not shown to every signed-in role");
+ok(html.includes('href="#/auditor">check a receipt'), "auditor entry from login page");
+ok(html.includes('href="#/auditor">Open the Auditor page'), "auditor entry from How it works");
+const css = fs.readFileSync(path.join(__dirname, "../frontend/styles.css"), "utf8");
+ok(css.includes(':not([data-route="how"]) #simulator'), "pre-paint gate: simulator only on How");
+
+// Submit lives on the project detail page, not Hunter (Yopi 2027-01-01).
+ok(html.indexOf('id="sbNewReport"') > html.indexOf('id="project-directory"') &&
+   html.indexOf('id="sbNewReport"') < html.indexOf('id="real-app"'),
+   "submit form parked inside Projects, outside Hunter app");
+ok(html.includes('id="sbHunterSubmitHint"'), "Hunter page points to Projects to submit");
+const sbJs = fs.readFileSync(path.join(__dirname, "../frontend/supabase-app.js"), "utf8");
+ok(sbJs.includes("sel.disabled=true"), "project preset locked in detail submit form");
+ok(sbJs.includes("parkHome.appendChild(parkForm)"), "form parked before detail wipe");
+ok(!sbJs.includes('location.hash="#/researcher"; say("Project selected'), "detail submit no longer bounces to Hunter");
+
+ok(P.BLOCK_PAGES["leaderboard-page"].join() === "leaderboard", "leaderboard own page");
+ok(html.indexOf('id="sbLeaderboard"') > html.indexOf('id="leaderboard-page"') &&
+   html.indexOf('id="sbLeaderboard"') < html.indexOf('id="how-page"'), "leaderboard block outside Home");
+ok(html.includes('data-nav-page="leaderboard">Leaderboard</a>'), "leaderboard nav public");
 
 console.log(`function-placement.test.js: ${n}/${n} PASS`);

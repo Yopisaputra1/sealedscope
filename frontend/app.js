@@ -249,7 +249,7 @@ async function loadProof() {
     $("status").textContent =
       "Could not read the chain right now (" +
       (e.name === "AbortError" ? "timed out" : e.message) +
-      "). The simulator on the Hunter page still works.";
+      "). The simulator above still works.";
     $("retryProof").hidden = false;
   }
 }

@@ -6,12 +6,12 @@
 <title>SealedScope — Private bug-bounty payouts</title>
 <meta name="description" content="Try SealedScope: a private bug-bounty payout demo on BNB Smart Chain testnet with Zama FHE.">
 <link rel="icon" href="logo.svg" type="image/svg+xml">
-<link rel="stylesheet" href="styles.css?v=20270101-confirmfix">
+<link rel="stylesheet" href="styles.css?v=20270101-placementfix">
 <script>/* Stamp the hash route before first paint: page blocks are
    CSS-gated on it, so Sign in never renders inside Projects (or any
    wrong page) while deferred scripts / CDNs are still loading. */
 (function(){var m=/^#\/([a-z]+)/.exec(location.hash||"");
-var ok={home:1,projects:1,how:1,login:1,program:1,admin:1,researcher:1,auditor:1};
+var ok={home:1,projects:1,how:1,leaderboard:1,login:1,program:1,admin:1,researcher:1,auditor:1};
 document.documentElement.dataset.route=(m&&ok[m[1]])?m[1]:"home";})();</script>
 </head>
 <body>
@@ -22,6 +22,7 @@ document.documentElement.dataset.route=(m&&ok[m[1]])?m[1]:"home";})();</script>
   <a href="#/home" data-nav-page="home">Home</a>
   <a href="#/projects" data-nav-page="projects">Projects</a>
   <a href="#/how" data-nav-page="how">How it works</a>
+  <a href="#/leaderboard" data-nav-page="leaderboard">Leaderboard</a>
   <a href="#/program" data-nav-page="program" hidden>Project Owner</a>
   <a href="#/admin" data-nav-page="admin" hidden>Triager</a>
   <a href="#/researcher" data-nav-page="researcher" hidden>Hunter</a>
@@ -63,7 +64,7 @@ document.documentElement.dataset.route=(m&&ok[m[1]])?m[1]:"home";})();</script>
     <div class="box feature"><h4>Sealed report submit</h4><p>Severity + ask are encrypted with Zama FHE. The amount is never stored in plain text.</p></div>
     <div class="box feature"><h4>Blind triage &amp; approve</h4><p>Full lifecycle — needs-info, duplicate-of, blind tier, retest, resolved — judged on impact and proof, never the ask.</p></div>
     <div class="box feature"><h4>Claim once</h4><p>The contract pays <b>min(ask, cap)</b> once, amount still encrypted.</p></div>
-    <div class="box feature"><h4>Auditor receipt-only</h4><p>A disclosed auditor can decrypt only the receipt. Severity, ask and tier stay sealed.</p></div>
+    <div class="box feature"><h4>Auditor receipt-only</h4><p>A disclosed auditor can decrypt only the receipt. Severity, ask and tier stay sealed. <a href="#/auditor">Open the Auditor page</a> (wallet only).</p></div>
     <div class="box feature"><h4>Pick your role, gated access</h4><p>Hunter starts now. Triager needs Project Owner approval, Project Owner needs SealedScope owner approval.</p></div>
     <div class="box feature"><h4>Project Owner adds Triagers</h4><p>Approve, reject or revoke Triagers for your projects. Revoke applies immediately.</p></div>
     <div class="box feature"><h4>Private report chat</h4><p>One realtime thread per report. Access-controlled, not end-to-end encrypted.</p></div>
@@ -86,9 +87,12 @@ document.documentElement.dataset.route=(m&&ok[m[1]])?m[1]:"home";})();</script>
     <p>Already executed on BNB Smart Chain testnet: funded <b>500</b> cUSDCMock (encrypted) → Hunter asked <b>400</b> (encrypted, severity 2) → Triager approved tier 2 blind, cap <b>500</b> → Hunter claimed <b>400</b> = min(400, 500). The Hunter decrypted their own receipt; the granted auditor decrypted only the receipt; the Triager, Project Owner and unrelated wallets were denied.</p>
     <p class="note"><a href="https://testnet.bscscan.com/address/0xe95eb427c9c3106177d86ab22858d791617e2c06">Vault on BscScan ↗</a> · <a href="https://testnet.bscscan.com/tx/0x356a467995726e037b75bb8b21af7f748127a077cbdd066fe99e038d6c6f5985">Claim tx ↗</a> · Caps 0 / 100 / 500 / 2000 / 10000</p>
   </div>
-  <h3>Hunter leaderboard</h3>
+</section>
+
+<section id="leaderboard-page" style="display:none" aria-label="Hunter leaderboard">
   <div class="box">
-    <p>Reputation points from valid reports — 10 per valid report plus 5 per tier level. Points, never money: ask and claim amounts are not shown and never rank anyone.</p>
+    <h3>Hunter reputation</h3>
+    <p>Reputation points from valid reports — 10 per valid report plus 5 per tier level, plus 2 per duplicate. Points, never money: ask and claim amounts are FHE-sealed and never rank anyone. Only Hunters with at least one valid report are ranked.</p>
     <div id="sbLeaderboard" class="sb-reports" aria-live="polite"><p class="hint small">Loading leaderboard…</p></div>
   </div>
 </section>
@@ -128,6 +132,34 @@ document.documentElement.dataset.route=(m&&ok[m[1]])?m[1]:"home";})();</script>
     <div id="sbProjects" class="project-feed"><p class="hint small">Loading projects…</p></div>
   </div>
   <div id="sbProjectDetail" class="project-detail" hidden></div>
+  <div id="sbSubmitHome" hidden>
+    <div id="sbNewReport" hidden>
+      <h3>Submit a sealed report to <span id="sbSubmitProjectName">this project</span></h3>
+      <label for="sbReportProject">Project</label>
+      <select id="sbReportProject"><option value="">Pick a project…</option></select>
+      <label for="sbTitle">New report title</label>
+      <input id="sbTitle" type="text" maxlength="200" placeholder="Short title (no amounts)">
+      <label for="sbAsset">Affected asset (contract / URL / function)</label>
+      <input id="sbAsset" type="text" maxlength="500" placeholder="e.g. Vault.withdraw() or https://app.example.com/login">
+      <label for="sbCategory">Category</label>
+      <select id="sbCategory"><option>Access control</option><option>Reentrancy</option><option>Price / oracle</option><option>Accounting / rounding</option><option>Authentication</option><option>Injection</option><option>Logic error</option><option>Denial of service</option><option>Other</option></select>
+      <label for="sbSummary">Summary</label>
+      <input id="sbSummary" type="text" maxlength="2000" placeholder="What is broken? Never write the ask amount here.">
+      <label for="sbImpact">Impact</label>
+      <input id="sbImpact" type="text" maxlength="2000" placeholder="Who loses what, how much at risk (no ask amount)">
+      <label for="sbSteps">Steps to reproduce / proof</label>
+      <textarea id="sbSteps" maxlength="5000" rows="4" placeholder="1. … 2. … 3. … (dummy/testnet proof only, never secrets)"></textarea>
+      <label for="sbSeverity">Claimed severity (sealed on-chain)</label>
+      <select id="sbSeverity"><option value="1">Low</option><option value="2" selected>Medium</option><option value="3">High</option><option value="4">Critical</option></select>
+      <label for="sbAsk">Ask amount in cUSDCMock (sealed on-chain, never stored in plain text)</label>
+      <input id="sbAsk" type="number" min="1" step="any" placeholder="e.g. 400">
+      <label for="sbReportFiles">Proof attachments (optional, private — uploaded after the report is saved)</label>
+      <input id="sbReportFiles" type="file" multiple accept=".png,.jpg,.jpeg,.gif,.webp,.pdf,.txt,.md,.log,.json,.zip">
+      <p class="hint small">One wallet tx seals severity + ask on-chain, then the report is saved here. Payout = min(ask, cap).</p>
+      <button type="button" class="btn-block" id="sbCreateReport">Submit sealed report (wallet tx)</button>
+      <p class="hint small" id="sbSubmitStatus" role="status"></p>
+    </div>
+  </div>
 </div>
 
 <div class="card login-card" id="real-app" style="display:none">
@@ -141,6 +173,8 @@ document.documentElement.dataset.route=(m&&ok[m[1]])?m[1]:"home";})();</script>
       <button type="button" class="login-role" data-requested-role="admin" role="radio" aria-checked="false">Triager</button>
       <button type="button" class="login-role on" data-requested-role="researcher" role="radio" aria-checked="true">Hunter</button>
     </div>
+    <label for="sbName">Name (display name, for new accounts)</label>
+    <input id="sbName" type="text" autocomplete="name" maxlength="60" placeholder="e.g. night-hunter">
     <label for="sbEmail">Email</label>
     <input id="sbEmail" type="email" autocomplete="email" placeholder="you@example.com">
     <label for="sbPassword">Password</label>
@@ -156,6 +190,7 @@ document.documentElement.dataset.route=(m&&ok[m[1]])?m[1]:"home";})();</script>
     <button type="button" class="reset" id="sbForgot">Forgot password?</button>
     <button type="button" class="reset" id="sbResend">Resend confirmation email</button>
     <p class="hint small" id="sbConfirmNote"></p>
+    <p class="hint small">Auditor? No account needed — <a href="#/auditor">check a receipt with your auditor wallet</a>.</p>
   </div>
   <div id="sbApp" hidden>
     <p class="hint"><b id="sbWho"></b> <button type="button" class="retry" id="sbSignOut">Sign out</button></p>
@@ -203,6 +238,7 @@ document.documentElement.dataset.route=(m&&ok[m[1]])?m[1]:"home";})();</script>
       <div id="sbProfileDetail" class="sb-reports"></div>
       <p class="hint small">Ask and claim amounts are never shown here or publicly — reputation is points from valid reports, tier and accepted ratio, never money.</p>
     </details>
+    <p class="hint" id="sbHunterSubmitHint" hidden>Found a bug? Open the project in <a href="#/projects">Projects</a> and submit the sealed report from its project page — scope, caps and rules are right there.</p>
     <div id="sbReportsBlock">
     <h3>Reports</h3>
     <label for="sbReportSearch">Search reports</label>
@@ -223,31 +259,6 @@ document.documentElement.dataset.route=(m&&ok[m[1]])?m[1]:"home";})();</script>
       <button type="button" class="btn-block" id="sbUploadAttachment">Upload attachment</button>
       <p class="hint small" id="sbAttachmentStatus" role="status"></p>
     </details>
-    <div id="sbNewReport" hidden>
-      <label for="sbReportProject">Project</label>
-      <select id="sbReportProject"><option value="">Pick a project…</option></select>
-      <label for="sbTitle">New report title</label>
-      <input id="sbTitle" type="text" maxlength="200" placeholder="Short title (no amounts)">
-      <label for="sbAsset">Affected asset (contract / URL / function)</label>
-      <input id="sbAsset" type="text" maxlength="500" placeholder="e.g. Vault.withdraw() or https://app.example.com/login">
-      <label for="sbCategory">Category</label>
-      <select id="sbCategory"><option>Access control</option><option>Reentrancy</option><option>Price / oracle</option><option>Accounting / rounding</option><option>Authentication</option><option>Injection</option><option>Logic error</option><option>Denial of service</option><option>Other</option></select>
-      <label for="sbSummary">Summary</label>
-      <input id="sbSummary" type="text" maxlength="2000" placeholder="What is broken? Never write the ask amount here.">
-      <label for="sbImpact">Impact</label>
-      <input id="sbImpact" type="text" maxlength="2000" placeholder="Who loses what, how much at risk (no ask amount)">
-      <label for="sbSteps">Steps to reproduce / proof</label>
-      <textarea id="sbSteps" maxlength="5000" rows="4" placeholder="1. … 2. … 3. … (dummy/testnet proof only, never secrets)"></textarea>
-      <label for="sbSeverity">Claimed severity (sealed on-chain)</label>
-      <select id="sbSeverity"><option value="1">Low</option><option value="2" selected>Medium</option><option value="3">High</option><option value="4">Critical</option></select>
-      <label for="sbAsk">Ask amount in cUSDCMock (sealed on-chain, never stored in plain text)</label>
-      <input id="sbAsk" type="number" min="1" step="any" placeholder="e.g. 400">
-      <label for="sbReportFiles">Proof attachments (optional, private — uploaded after the report is saved)</label>
-      <input id="sbReportFiles" type="file" multiple accept=".png,.jpg,.jpeg,.gif,.webp,.pdf,.txt,.md,.log,.json,.zip">
-      <p class="hint small">One wallet tx seals severity + ask on-chain, then the report is saved here. Payout = min(ask, cap).</p>
-      <button type="button" class="btn-block" id="sbCreateReport">Submit sealed report (wallet tx)</button>
-      <p class="hint small" id="sbSubmitStatus" role="status"></p>
-    </div>
     <p class="hint small" id="sbProgramNote" hidden>Project Owner view: your projects, reports and chat. Approving and decrypting asks is not possible from here — the Triager assigns the tier, blind.</p>
     <div id="sbProgramProjects" hidden>
       <h3>My projects</h3>
@@ -425,7 +436,7 @@ document.documentElement.dataset.route=(m&&ok[m[1]])?m[1]:"home";})();</script>
   </div>
 </div>
 
-<div class="card" id="simulator" hidden>
+<div class="card" id="simulator" style="display:none">
   <h2>Try it — 4 steps <span class="simtag">Simulator</span></h2>
   <p class="hint"><b>Simulator — no transaction, no wallet.</b> Same caps as the real vault. Preset matches the testnet proof: ask <b>400</b>, Medium cap <b>500</b>, payout <b>400</b>.</p>
 
@@ -478,7 +489,7 @@ document.documentElement.dataset.route=(m&&ok[m[1]])?m[1]:"home";})();</script>
     <div class="box"><h3>Project Owner</h3><p>Publishes scope and caps and funds the vault up front. It does not approve reports and cannot decrypt ask, severity, tier or claim — so it cannot lowball, but it also does not know the exact total owed until claim and must keep the vault funded.</p></div>
     <div class="box"><h3>Hunter</h3><p>Reads the public scope, logs in, connects a wallet, submits the report with a sealed severity and ask, and chats per report. The ask stays hidden until the decision is made; the claim is still capped by the tier.</p></div>
     <div class="box"><h3>Triager</h3><p>Judges impact, exploitability, scope and proof quality — never the ask. Valid, duplicate or rejected must come with a written reason, because the tier this role assigns is what sets the money.</p></div>
-    <div class="box"><h3>Auditor</h3><p>The auditor address is set by the Project Owner and must be shown before anyone submits — submitting is consent to that auditor decrypting only the entitlement/receipt. Changing the auditor later only affects future grants. Severity and ask stay sealed. FHE ACL grants are permanent and cannot be revoked, so the auditor must be chosen narrowly, up front.</p></div>
+    <div class="box"><h3>Auditor</h3><p><a href="#/auditor">Open the Auditor page</a> (wallet only, no account). The auditor address is set by the Project Owner and must be shown before anyone submits — submitting is consent to that auditor decrypting only the entitlement/receipt. Changing the auditor later only affects future grants. Severity and ask stay sealed. FHE ACL grants are permanent and cannot be revoked, so the auditor must be chosen narrowly, up front.</p></div>
     <div class="box"><h3>Public / Attacker</h3><p>Sees addresses, timing, status, report hash and cap policy — never amounts. Metadata can still be analysed, and the web app itself (login, chat, RLS) is part of the attack surface.</p></div>
     <div class="box"><h3>Judge / Business</h3><p>The value is verifiable trust: escrowed funds, blind approval, decrypt proof per role. It only sells if dispute handling, reputation and honest limits are explicit — not slogans.</p></div>
   </div>
@@ -575,14 +586,14 @@ document.documentElement.dataset.route=(m&&ok[m[1]])?m[1]:"home";})();</script>
 <script src="https://cdn.jsdelivr.net/npm/ethers@6.18.0/dist/ethers.umd.min.js"></script>
 <script src="vault-artifact.js?v=20270101-signinfix"></script>
 <script src="vault.js?v=20270101-signinfix" defer></script>
-<script src="pages.js?v=20270101-confirmfix" defer></script>
+<script src="pages.js?v=20270101-placementfix" defer></script>
 <script src="auditor.js?v=20270101-signinfix" defer></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="app.js?v=20270101-confirmfix" defer></script>
+<script src="app.js?v=20270101-placementfix" defer></script>
 <script src="profile.js?v=20270101-signinfix" defer></script>
 <script src="auth-providers.js?v=20270101-confirmfix" defer></script>
 <script src="dashboard.js?v=20270101-signinfix" defer></script>
-<script src="supabase-app.js?v=20270101-noexamples" defer></script>
+<script src="supabase-app.js?v=20270101-placementfix" defer></script>
 <script src="wallet.js?v=20270101-signinfix" defer></script>
 </body>
 </html>

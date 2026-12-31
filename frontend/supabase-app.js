@@ -135,12 +135,13 @@
         dashRole.textContent = "Open my " + (roleLabel[me.role] || me.role) + " page";
       }
     }
-    // Wallet + simulator unlock after login for every role. The demo role
+    // Wallet card unlocks after login for every role. The simulator is
+    // a no-wallet explanation on How it works, visible signed in or out.
+    // The demo role
     // switcher stays hidden once real login exists, so nobody can confuse
     // a demo role with their real profiles.role.
-    ["wallet-card", "simulator"].forEach(id => {
-      const el = $(id); if (el) el.hidden = !loggedIn;
-    });
+    const wc = $("wallet-card"); if (wc) wc.hidden = false; // page-gated to role/Auditor pages
+    const sim = $("simulator"); if (sim) sim.hidden = false;
     const demo = $("demo-login"); if (demo) demo.hidden = true;
     $("sbAuthForm").hidden = loggedIn;
     $("sbApp").hidden = !loggedIn;
@@ -157,6 +158,10 @@
       const ca = $("sbCurrentAdmins"); if (ca) ca.textContent = "";
       const mp = $("sbMyProjects"); if (mp) mp.textContent = "";
       const ps = $("sbProfileStats"); if (ps) ps.textContent = "";
+      // Sealed draft (incl. ask amount) must not survive logout.
+      ["sbTitle","sbSummary","sbAsset","sbImpact","sbSteps","sbAsk","sbReportFiles","sbSubmitStatus"].forEach(id => {
+        const el = $(id); if (el) { if ("value" in el) el.value = ""; el.textContent = ""; }
+      });
       ["sbDashStats", "sbDashHistory", "sbDashProjects", "sbOwnerStats", "sbOwnerProjects", "sbOwnerWorkload"].forEach(id => {
         const el = $(id); if (el) el.textContent = "";
       });
@@ -179,6 +184,7 @@
     // Role features: hunter creates own reports; admin triages
     // (status + blind tier); program reads/chats only — no approve tools.
     $("sbNewReport").hidden = !(me && me.role === "researcher");
+    const hh = $("sbHunterSubmitHint"); if (hh) hh.hidden = !(me && me.role === "researcher");
     $("sbStaffTools").hidden = !(me && me.role === "admin");
     const pn = $("sbProgramNote");
     if (pn) pn.hidden = !(me && me.role === "program");
@@ -608,6 +614,8 @@
   function projectAvatar(pr, cls) { const a=el("span","project-avatar"+(cls?" "+cls:""),initials(pr.name)); a.setAttribute("aria-hidden","true"); return a; }
   function hideProjectDetail() {
     const d=$("sbProjectDetail"), feed=$("sbProjectFeed");
+    const form=$("sbNewReport"), home=$("sbSubmitHome");
+    if(form&&home){form.hidden=true;home.appendChild(form);}
     if(d){d.hidden=true;d.textContent="";}
     if(feed)feed.hidden=false;
   }
@@ -621,6 +629,9 @@
     const d=$("sbProjectDetail"); if(!d)return;
     const feed=$("sbProjectFeed");
     if(feed)feed.hidden=true;
+    // Park the submit form before wiping the detail, or it is lost.
+    const parkForm=$("sbNewReport"), parkHome=$("sbSubmitHome");
+    if(parkForm&&parkHome)parkHome.appendChild(parkForm);
     d.hidden=false; d.textContent="";
     const back=el("a","project-back","← All projects"); back.href="#/projects";
     const head=el("div","project-detail-head");
@@ -644,9 +655,16 @@
      .forEach(sec=>{if(sec)d.appendChild(sec);});
     {
       if(me && me.role==="researcher") {
-        const b=el("button","btn-block","Submit a sealed report"); b.type="button";
-        b.onclick=()=>{const sel=$("sbReportProject"); if(sel)sel.value=pr.id; location.hash="#/researcher"; say("Project selected: "+pr.name);};
-        d.appendChild(b);
+        // Submit lives on the project page: scope/caps/rules above,
+        // sealed form below, project preset and locked.
+        const form=$("sbNewReport");
+        if(form){
+          const sel=$("sbReportProject");
+          if(sel){sel.value=pr.id;sel.disabled=true;}
+          const pn=$("sbSubmitProjectName"); if(pn)pn.textContent=pr.name;
+          form.hidden=false;
+          d.appendChild(form);
+        }
       } else if(!me) {
         d.appendChild(el("p","hint","Sign in from the header (top right) as a Hunter to submit a sealed report."));
       }
@@ -1550,14 +1568,28 @@
   async function auth(mode) {
     const email = $("sbEmail").value.trim();
     const password = $("sbPassword").value;
-    if (!email || !password) { say("Fill email and password first."); return; }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      say("Enter a valid email address first, then " +
+        (mode === "up" ? "Create account." : "Sign in."));
+      $("sbEmail").focus(); return;
+    }
+    const name = ($("sbName")?.value || "").trim();
+    if (mode === "up" && name.length < 2) {
+      say("Enter your name (display name, at least 2 characters) to create your account.");
+      $("sbName").focus(); return;
+    }
+    if (password.length < 6) {
+      say("Password needs at least 6 characters" +
+        (mode === "up" ? " to create your account." : "."));
+      $("sbPassword").focus(); return;
+    }
     const btns = [$("sbSignIn"), $("sbSignUp")].filter(Boolean);
     btns.forEach(b => b.disabled = true);
     try {
       say(mode === "up" ? "Creating account…" : "Signing in…");
       const fn = mode === "up" ? "signUp" : "signInWithPassword";
       const args = mode === "up"
-        ? { email, password, options: { data: { requested_role: pickedRole },
+        ? { email, password, options: { data: { requested_role: pickedRole, user_name: name },
             emailRedirectTo: emailRedirect() } }
         : { email, password };
       const { data, error } = await sb.auth[fn](args);
@@ -1577,6 +1609,12 @@
         return;
       }
       try {
+        // Live trigger may not read user_name yet (migration pending):
+        // save the chosen display name to the own profile row directly.
+        if (mode === "up" && name) {
+          await sb.from("profiles").update({ display_name: name })
+            .eq("id", data.session.user.id);
+        }
         await loadProfileOnce(data.session.user);
         say(mode === "up"
           ? "Account created and signed in — no confirmation email needed on this testnet demo."
@@ -1623,7 +1661,7 @@
     } finally { resendBtn.disabled = false; }
   };
   // Enter in email/password = sign in (no <form> to submit).
-  ["sbEmail", "sbPassword"].forEach(id => {
+  ["sbName", "sbEmail", "sbPassword"].forEach(id => {
     const el = $(id);
     if (el) el.addEventListener("keydown", e => {
       if (e.key === "Enter") { e.preventDefault(); auth("in"); }
@@ -1700,7 +1738,7 @@
       }
       if (files.length && !attachNote) attachNote = " " + files.length + " attachment(s) uploaded ✓";
       ["sbTitle","sbSummary","sbAsset","sbImpact","sbSteps","sbAsk","sbReportFiles"].forEach(id => { if ($(id)) $(id).value = ""; });
-      subSay("Sealed report submitted on-chain (#" + oc.reportId + ") and saved ✓" + attachNote + " Chat with the Triager below.");
+      subSay("Sealed report submitted on-chain (#" + oc.reportId + ") and saved ✓" + attachNote + " Track it and chat with the Triager on your Hunter page.");
       await loadReports();
       await openReport(data.id);
     } catch (e) { subSay("Submit failed: " + V().friendlyError(e)); }

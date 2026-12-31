@@ -367,6 +367,7 @@ details.card-fold>summary{font-size:17px}
    files are still loading. Presentation only; RLS is the real gate. */
 html[data-route]:not([data-route="home"]) #home-summary{display:none!important}
 html[data-route]:not([data-route="how"]) #how-page{display:none!important}
+html[data-route]:not([data-route="leaderboard"]) #leaderboard-page{display:none!important}
 html[data-route]:not([data-route="projects"]) #project-directory{display:none!important}
 html[data-route]:not([data-route="login"]):not([data-route="program"]):not([data-route="admin"]):not([data-route="researcher"]) #real-app{display:none!important}
 html[data-route]:not([data-route="auditor"]) #auditor-panel{display:none!important}
@@ -374,8 +375,9 @@ html[data-route]:not([data-route="how"]) #workflow,
 html[data-route]:not([data-route="how"]) #proof-section,
 html[data-route]:not([data-route="how"]) #matrix-section,
 html[data-route]:not([data-route="how"]) #hidden-section{display:none!important}
-html[data-route]:not([data-route="researcher"]) #demo-login,
-html[data-route]:not([data-route="researcher"]) #simulator{display:none!important}
+html[data-route]:not([data-route="researcher"]) #demo-login{display:none!important}
+html[data-route]:not([data-route="how"]) #simulator{display:none!important}
+#sbSubmitHome{display:none!important}
 /* Header Sign in stays top-right on every width, never in the nav row. */
 .topbar-actions{margin-left:auto}
 html[data-route]:not([data-route="program"]):not([data-route="admin"]):not([data-route="researcher"]):not([data-route="auditor"]) #wallet-card{display:none!important}

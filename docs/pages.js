@@ -1,10 +1,12 @@
 // SealedScope role pages: one page per character, simple top nav,
 // page title at the top of the app. Hash routes so GitHub Pages works:
-//   #/home  #/projects  #/how  #/login  #/program  #/admin  #/researcher  #/auditor
+//   #/home  #/projects  #/how  #/leaderboard  #/login  #/program  #/admin
+//   #/researcher  #/auditor
 // Before login only Home + Projects + How it works are in the nav;
 // the login page (reached from the header Sign in) holds the role
-// picker. Role pages + Auditor appear after login, matched to the
-// signed-in role. Visibility here is presentation only — login + role
+// picker. Role pages appear after login, matched to the signed-in
+// role. Auditor is its own wallet-only page (no account): it never
+// sits in the Hunter/Triager/Project Owner nav. Visibility here is presentation only — login + role
 // gating (supabase-app.js) and Supabase RLS still decide who actually
 // sees data/tools.
 (function (global) {
@@ -17,6 +19,8 @@
                   sub: "Browse open projects first — scope, caps and rules are public, reports and amounts stay sealed." },
     how:        { title: "How it works — SealedScope", heading: "How it works.",
                   sub: "Fund, submit sealed, approve blind, claim once — plus the questions clients and Hunters ask first." },
+    leaderboard:{ title: "Leaderboard — SealedScope", heading: "Leaderboard.",
+                  sub: "Hunter reputation points from valid reports — points, never money." },
     login:      { title: "Sign in — SealedScope", heading: "Sign in.",
                   sub: "Pick your role, then sign in. Your role page appears after sign-in." },
     program:    { title: "Project Owner — SealedScope", heading: "Project Owner.",
@@ -32,7 +36,7 @@
   // notifications/profile/chat sit below it. CSS makes #sbApp a flex
   // column; these orders only move blocks, never hide or gate them.
   var ORDER = {
-    researcher: { sbNewReport: 1, sbReportsBlock: 2, sbAttachments: 3, sbOnchain: 4, sbRetestTools: 5, sbDispute: 6 },
+    researcher: { sbReportsBlock: 1, sbAttachments: 2, sbOnchain: 3, sbRetestTools: 4, sbDispute: 5 },
     admin:      { sbReportsBlock: 1, sbStaffTools: 2, sbOnchain: 3, sbRetestTools: 4, sbAttachments: 5 },
     program:    { sbProgramProjects: 1, sbReportsBlock: 2, sbProgramAdmins: 3, sbOnchain: 4, sbRetestTools: 5, sbAttachments: 6 }
   };
@@ -44,12 +48,13 @@
   var BLOCK_PAGES = {
     "home-summary": ["home"],
     "how-page": ["how"],
+    "leaderboard-page": ["leaderboard"],
     "wallet-card": ["program", "admin", "researcher", "auditor"],
     "project-directory": ["projects"],
     "real-app": ["login", "program", "admin", "researcher"],
     "auditor-panel": ["auditor"],
     "demo-login": ["researcher"],
-    "simulator": ["researcher"],
+    "simulator": ["how"],
     "workflow": ["how"],
     "proof-section": ["how"],
     "matrix-section": ["how"],
@@ -58,7 +63,6 @@
   // Sub-panels inside the real app, per role page. Reports + chat are
   // shared by the three signed-in roles; tools stay role-gated as before.
   var SUB_PAGES = {
-    "sbNewReport": ["researcher"],
     "sbProgramNote": ["program"],
     "sbProgramProjects": ["program"],
     "sbProgramAdmins": ["program"],
@@ -69,7 +73,8 @@
   };
   var ROLE_PAGES = ["program", "admin", "researcher"];
   // Auth state fed by supabase-app.js (setAuth/setDemo). Until it is
-  // known, role/auditor routes render the login page — no role page
+  // known, role routes render the login page (Auditor is wallet-only
+  // and exempt) — no role page
   // ever flashes before login. Demo fallback (no Supabase config)
   // unlocks every role page for the local demo.
   var auth = { known: false, role: null, demo: false };
@@ -80,7 +85,6 @@
       if (!auth.known || !auth.role) return "login";
       return auth.role === page ? page : auth.role;
     }
-    if (page === "auditor" && !auth.demo && (!auth.known || !auth.role)) return "login";
     if (page === "login" && !auth.demo && auth.known && auth.role) return auth.role;
     return page;
   }
@@ -127,12 +131,14 @@
     });
     doc.querySelectorAll("[data-nav-page]").forEach(function (a) {
       var navPage = a.getAttribute("data-nav-page");
-      // Before login: Home + Projects + How it works. After login: + own role
-      // page + Auditor. Demo fallback: everything.
+      // Before login: Home + Projects + How it works. After login: + own
+      // role page only. Auditor shows in nav only on the Auditor page
+      // itself (entered from Sign in / How it works), never on Hunter.
+      // Demo fallback: everything.
       a.hidden = ROLE_PAGES.indexOf(navPage) !== -1
         ? !(auth.demo || (auth.known && auth.role === navPage))
         : navPage === "auditor"
-          ? !(auth.demo || (auth.known && auth.role))
+          ? !(auth.demo || page === "auditor")
           : false;
       var on = navPage === page;
       a.classList.toggle("on", on);
