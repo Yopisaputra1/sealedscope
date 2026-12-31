@@ -23,7 +23,7 @@ ok(buttons.every(b => refs.has(b) || js.includes('"' + b + '"')), "every button 
 ok(P.BLOCK_PAGES["home-summary"].join() === "home", "home explanation only on Home");
 ok(P.BLOCK_PAGES["project-directory"].join() === "projects", "project feed only on Projects");
 ok(P.BLOCK_PAGES["how-page"].join() === "how", "FAQ/how only on How it works");
-ok(P.BLOCK_PAGES["real-app"].join() === "login,signup,program,admin,researcher", "real app on login/signup + role pages, never Projects/Home");
+ok(P.BLOCK_PAGES["real-app"].join() === "login,signup,verify,program,admin,researcher", "real app on login/signup + role pages, never Projects/Home");
 ok(P.BLOCK_PAGES["auditor-panel"].join() === "auditor", "auditor panel only on Auditor");
 ok(P.BLOCK_PAGES["wallet-card"].join() === "program,admin,researcher,auditor", "wallet card only after login (role/auditor)");
 
@@ -41,8 +41,8 @@ ok(!/sbSignIn|sbSignUp|sbResend|Pick your role/.test(projectsBlock), "no sign-in
 const homeBlock = html.slice(html.indexOf('id="home-summary"'), html.indexOf('id="how-page"'));
 ok(!/id="sb(SignIn|SignUp|Resend|Email|Password)"/.test(homeBlock), "no sign-in form on Home");
 ok((html.match(/id="sbResend"/g) || []).length === 1, "exactly one resend button (login page)");
-ok(html.indexOf('id="sbResend"') > html.indexOf('id="real-app"') &&
-   html.indexOf('id="sbResend"') < html.indexOf('id="sbApp"'), "resend inside login auth form");
+ok(html.indexOf('id="sbResend"') > html.indexOf('id="sbVerifyForm"') &&
+   html.indexOf('id="sbResend"') < html.indexOf('id="sbApp"'), "resend inside verify page form");
 
 // Pre-login nav: Home/Projects/How visible, role+auditor hidden in HTML.
 for (const page of ["home", "projects", "how"])
@@ -106,6 +106,15 @@ ok(!signUpBlock.includes('id="sbForgot"') && !signUpBlock.includes('id="sbGoogle
    "no forgot/social inside create account form");
 ok(P.PAGES.signup && P.resolvePage("signup") === "signup", "signup own route");
 ok(css.includes(':not([data-route="signup"])'), "pre-paint gate knows signup route");
+const verifyBlock = html.slice(html.indexOf('id="sbVerifyForm"'), html.indexOf('id="sbApp"'));
+ok(verifyBlock.includes('id="sbVerifyEmail"') && verifyBlock.includes('href="#/login">Sign in'),
+   "verify page: email + sign-in link");
+ok(verifyBlock.indexOf('id="sbVerifyEmail"') < verifyBlock.indexOf('id="sbResend"') &&
+   verifyBlock.indexOf('Already verified?') < verifyBlock.indexOf('id="sbResend"'),
+   "resend button at the bottom of verify page");
+ok(!signInBlock.includes('id="sbResend"') && signInBlock.includes('href="#/verify">Verify your email'),
+   "sign-in links to verify page instead of hosting resend");
+ok(P.PAGES.verify && P.resolvePage("verify") === "verify", "verify own route");
 ok(P.BLOCK_PAGES["leaderboard-page"].join() === "leaderboard", "leaderboard own page");
 ok(html.indexOf('id="sbLeaderboard"') > html.indexOf('id="leaderboard-page"') &&
    html.indexOf('id="sbLeaderboard"') < html.indexOf('id="how-page"'), "leaderboard block outside Home");

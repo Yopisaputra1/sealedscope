@@ -132,7 +132,7 @@
       syncPickerFromHash();
     }
     const title = $("sbAppTitle");
-    if (title) title.textContent = loggedIn ? (roleLabel[me.role] || me.role) + " workspace" : (location.hash === "#/signup" ? "Create account" : "Sign in");
+    if (title) title.textContent = loggedIn ? (roleLabel[me.role] || me.role) + " workspace" : (location.hash === "#/signup" ? "Create account" : location.hash === "#/verify" ? "Verify your email" : "Sign in");
     const gateNote = $("sbGateNote");
     if (gateNote) gateNote.hidden = loggedIn;
     const dashIn = $("sbDashSignIn"), dashRole = $("sbDashRole");
@@ -1516,7 +1516,7 @@
     if (emailConfirmRequired === false) {
       note.textContent = "Email verification is required for email accounts, but verified email delivery isn't active on this demo yet — account creation is paused. Existing accounts can still sign in.";
     } else if (emailConfirmRequired === true) {
-      note.textContent = "Email verification is required: Create account sends a confirmation link to your email. Open it (check spam), then sign in — you can't use SealedScope until your email is verified. No link after a minute? Resend below.";
+      note.textContent = "Email verification is required: Create account sends a confirmation link to your email. Open it (check spam), then sign in — you can't use SealedScope until your email is verified. No link after a minute? Resend at the bottom of this page.";
     } else {
       note.textContent = "Email verification is required for email accounts. Checking whether verified email delivery is active…";
     }
@@ -1645,7 +1645,15 @@
             emailRedirectTo: emailRedirect() } }
         : { email, password };
       const { data, error } = await sb.auth[fn](args);
-      if (error) { say(friendlyAuthError(error)); return; }
+      if (error) {
+        say(friendlyAuthError(error));
+        if (mode === "in" && (error.code === "email_not_confirmed" ||
+            /email not confirmed/i.test(error.message || ""))) {
+          $("sbVerifyEmail").value = email;
+          location.hash = "#/verify";
+        }
+        return;
+      }
       // Confirm-email on + existing account: Supabase answers with a
       // user whose identities list is empty (anti-enumeration) and
       // sends nothing — say so instead of "check your inbox".
@@ -1653,15 +1661,16 @@
           data.user.identities.length === 0) {
         $("sbEmail").value = email;
         location.hash = "#/login";
-        say("That email already has an account — sign in instead. Not confirmed yet? Use Resend confirmation email below.");
+        say("That email already has an account — sign in instead. Not confirmed yet? Use Resend confirmation email on the Verify page.");
         return;
       }
       if (!data.session) {
         $("sbUpPassword").value = "";
         $("sbEmail").value = email;
-        location.hash = "#/login";
+        $("sbVerifyEmail").value = email;
+        location.hash = "#/verify";
         say(pickedRole === "researcher"
-          ? "Account created — verify your email to continue. We sent a confirmation link to your email. Open it (check spam), then sign in as Hunter. You can't use SealedScope until your email is verified. No link after a minute? Resend below."
+          ? "Account created — verify your email to continue. We sent a confirmation link to your email. Open it (check spam), then sign in as Hunter. You can't use SealedScope until your email is verified. No link after a minute? Resend at the bottom of this page."
           : `Account created — verify your email to continue. We sent a confirmation link to your email. Open it (check spam), then sign in — your ${roleLabel[pickedRole]} request will show as pending ${pickedRole === "admin" ? "Project Owner" : "SealedScope owner"} approval. You can't use SealedScope until your email is verified.`);
         return;
       }
@@ -1672,7 +1681,8 @@
         clearSession("Email verification is required before using SealedScope, so this new session was signed out. If a confirmation email arrives, open its link, then sign in. If none arrives, verified email delivery is not active yet.");
         $("sbUpPassword").value = "";
         $("sbEmail").value = email;
-        location.hash = "#/login";
+        $("sbVerifyEmail").value = email;
+        location.hash = "#/verify";
         return;
       }
       try {
@@ -1701,8 +1711,8 @@
   };
   const resendBtn = $("sbResend");
   if (resendBtn) resendBtn.onclick = async () => {
-    const email = $("sbEmail").value.trim();
-    if (!email) { say("Fill your email first, then Resend confirmation email."); return; }
+    const email = ($("sbVerifyEmail")?.value || $("sbEmail").value).trim();
+    if (!email) { say("Fill your email above, then Resend confirmation email."); return; }
     const required = await loadAuthSettings(true);
     if (required !== true) {
       say(required === false

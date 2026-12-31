@@ -18,7 +18,7 @@ for (const id of ["real-app", "auditor-panel", "home-summary", "project-director
   ok(tag.test(html), `#${id} default-hidden`);
 }
 // 3. CSS gates #real-app off every non-login/role page (incl. Projects).
-ok(/:not\(\[data-route="login"\]\):not\(\[data-route="signup"\]\):not\(\[data-route="program"\]\)[^{]*#real-app\{display:none!important\}/.test(css),
+ok(/:not\(\[data-route="login"\]\):not\(\[data-route="signup"\]\):not\(\[data-route="verify"\]\):not\(\[data-route="program"\]\)[^{]*#real-app\{display:none!important\}/.test(css),
    "CSS hides #real-app outside login/role pages");
 ok(/:not\(\[data-route="projects"\]\) #project-directory\{display:none!important\}/.test(css),
    "CSS hides #project-directory outside Projects");
@@ -61,7 +61,11 @@ ok(els["real-app"].style.display === "", "Create account shown on Signup");
 ok(els["sbSignUpForm"].hidden === false && els["sbSignInForm"].hidden === true,
    "signup page shows create-account form only");
 ok(P.apply("login") === "login" && els["sbSignInForm"].hidden === false &&
-   els["sbSignUpForm"].hidden === true, "login page shows sign-in form only");
+   els["sbSignUpForm"].hidden === true && els["sbVerifyForm"].hidden === true,
+   "login page shows sign-in form only");
+ok(P.apply("verify") === "verify" && els["sbVerifyForm"].hidden === false &&
+   els["sbSignInForm"].hidden === true && els["sbSignUpForm"].hidden === true,
+   "verify page shows verification form only");
 
 // Simulator login-only: locked signed-out/demo, unlocked signed-in on How.
 P.setAuth(null);

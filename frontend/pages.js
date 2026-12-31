@@ -25,6 +25,8 @@
                   sub: "Welcome back. Your role page appears after sign-in." },
     signup:     { title: "Create account — SealedScope", heading: "Create account.",
                   sub: "Pick your role, add name, email and password — then verify your email." },
+    verify:     { title: "Verify your email — SealedScope", heading: "Verify your email.",
+                  sub: "Open the confirmation link we sent, then sign in." },
     program:    { title: "Project Owner — SealedScope", heading: "Project Owner.",
                   sub: "Create a project, deploy its vault, fund it." },
     admin:      { title: "Triager — SealedScope", heading: "Triager.",
@@ -53,7 +55,7 @@
     "leaderboard-page": ["leaderboard"],
     "wallet-card": ["program", "admin", "researcher", "auditor"],
     "project-directory": ["projects"],
-    "real-app": ["login", "signup", "program", "admin", "researcher"],
+    "real-app": ["login", "signup", "verify", "program", "admin", "researcher"],
     "auditor-panel": ["auditor"],
     "demo-login": ["researcher"],
     "simulator": ["how"],
@@ -88,7 +90,7 @@
       if (!auth.known || !auth.role) return "login";
       return auth.role === page ? page : auth.role;
     }
-    if ((page === "login" || page === "signup") && !auth.demo && auth.known && auth.role) return auth.role;
+    if ((page === "login" || page === "signup" || page === "verify") && !auth.demo && auth.known && auth.role) return auth.role;
     return page;
   }
   function setAuth(role) {
@@ -160,9 +162,11 @@
     // Sign in and Create account are separate pages/forms: name + role
     // picker live only on signup, forgot/resend/social only on sign-in.
     var signInForm = doc.getElementById("sbSignInForm");
-    if (signInForm) signInForm.hidden = page === "signup";
+    if (signInForm) signInForm.hidden = page !== "login";
     var signUpForm = doc.getElementById("sbSignUpForm");
     if (signUpForm) signUpForm.hidden = page !== "signup";
+    var verifyForm = doc.getElementById("sbVerifyForm");
+    if (verifyForm) verifyForm.hidden = page !== "verify";
     var locked = doc.getElementById("simulator-locked");
     if (locked) locked.style.display = page === "how" && !signedIn ? "" : "none";
     Object.keys(SUB_PAGES).forEach(function (id) {

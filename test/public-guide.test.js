@@ -33,7 +33,7 @@ ok("projects: reward formula explained", projects.includes("min(ask, cap)"));
 ok("projects: client explanation", projects.includes("For project teams") && projects.includes("public promise"));
 ok("projects: guide has no sign-in control", !projects.split('id="sbProjectDetail"')[0].includes('href="#/login"'));
 ok("guide css present", css.includes(".guide-grid"));
-ok("cache-bust bumped", html.includes("styles.css?v=20270101-simulatorfix"));
+ok("cache-bust bumped", html.includes("styles.css?v=20270101-verifyfix"));
 ok("how: nav link present", html.includes('href="#/how" data-nav-page="how"'));
 ok("how: 4 steps moved", how.includes("1 · Fund the vault") && how.includes("4 · Claim once"));
 ok("how: FAQ moved", how.includes("<h3>FAQ</h3>") && how.includes("Who can see my ask?"));

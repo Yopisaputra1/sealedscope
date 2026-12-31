@@ -6,12 +6,12 @@
 <title>SealedScope — Private bug-bounty payouts</title>
 <meta name="description" content="Try SealedScope: a private bug-bounty payout demo on BNB Smart Chain testnet with Zama FHE.">
 <link rel="icon" href="logo.svg" type="image/svg+xml">
-<link rel="stylesheet" href="styles.css?v=20270101-simulatorfix">
+<link rel="stylesheet" href="styles.css?v=20270101-verifyfix">
 <script>/* Stamp the hash route before first paint: page blocks are
    CSS-gated on it, so Sign in never renders inside Projects (or any
    wrong page) while deferred scripts / CDNs are still loading. */
 (function(){var m=/^#\/([a-z]+)/.exec(location.hash||"");
-var ok={home:1,projects:1,how:1,leaderboard:1,login:1,signup:1,program:1,admin:1,researcher:1,auditor:1};
+var ok={home:1,projects:1,how:1,leaderboard:1,login:1,signup:1,verify:1,program:1,admin:1,researcher:1,auditor:1};
 document.documentElement.dataset.route=(m&&ok[m[1]])?m[1]:"home";})();</script>
 </head>
 <body>
@@ -181,7 +181,7 @@ document.documentElement.dataset.route=(m&&ok[m[1]])?m[1]:"home";})();</script>
         <button type="button" class="social-btn" id="sbWalletSignIn">Sign in with wallet</button>
       </div>
       <p class="hint small">Google uses Google’s verified email identity; wallet accounts have no email. Wallet sign-in signs a message only — no transaction, no gas, no token approval. A brand-new Google/wallet account starts as Hunter; pick another role on Create account first if you need one (approval still applies).</p>
-      <button type="button" class="reset" id="sbResend">Resend confirmation email</button>
+      <p class="hint small">Not verified yet? <a href="#/verify">Verify your email</a></p>
     </div>
     <div id="sbSignUpForm" hidden>
       <p class="hint small"><b>Pick your role.</b> Hunter starts after email verification · Triager needs Project Owner approval · Project Owner needs SealedScope owner approval.</p>
@@ -199,6 +199,14 @@ document.documentElement.dataset.route=(m&&ok[m[1]])?m[1]:"home";})();</script>
       <button type="button" class="btn-block" id="sbSignUp">Create account</button>
       <p class="hint small" id="sbConfirmNote">Email accounts must verify their email before use. Checking whether verified email delivery is active…</p>
       <p class="hint">Already have an account? <a href="#/login">Sign in</a></p>
+    </div>
+    <div id="sbVerifyForm" hidden>
+      <p class="hint">We sent a confirmation link to your email. Open it (check spam), then sign in — you can't use SealedScope until your email is verified.</p>
+      <label for="sbVerifyEmail">Email</label>
+      <input id="sbVerifyEmail" type="email" autocomplete="email" placeholder="you@example.com">
+      <p class="hint small" id="sbVerifyNote">No link after a minute? Resend it below. Wait 60 seconds between resends.</p>
+      <p class="hint">Already verified? <a href="#/login">Sign in</a></p>
+      <button type="button" class="btn-block" id="sbResend">Resend confirmation email</button>
     </div>
     <p class="hint small">Auditor? No account needed — <a href="#/auditor">check a receipt with your auditor wallet</a>.</p>
   </div>
@@ -625,15 +633,15 @@ document.documentElement.dataset.route=(m&&ok[m[1]])?m[1]:"home";})();</script>
 <script src="https://cdn.jsdelivr.net/npm/ethers@6.18.0/dist/ethers.umd.min.js"></script>
 <script src="vault-artifact.js?v=20270101-signinfix"></script>
 <script src="vault.js?v=20270101-signinfix" defer></script>
-<script src="pages.js?v=20270101-simulatorfix" defer></script>
+<script src="pages.js?v=20270101-verifyfix" defer></script>
 <script src="auditor.js?v=20270101-signinfix" defer></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="simulator.js?v=20270101-simulatorfix" defer></script>
-<script src="app.js?v=20270101-simulatorfix" defer></script>
+<script src="simulator.js?v=20270101-verifyfix" defer></script>
+<script src="app.js?v=20270101-verifyfix" defer></script>
 <script src="profile.js?v=20270101-signinfix" defer></script>
 <script src="auth-providers.js?v=20270101-emailverify" defer></script>
 <script src="dashboard.js?v=20270101-signinfix" defer></script>
-<script src="supabase-app.js?v=20270101-simulatorfix" defer></script>
+<script src="supabase-app.js?v=20270101-verifyfix" defer></script>
 <script src="wallet.js?v=20270101-signinfix" defer></script>
 </body>
 </html>
