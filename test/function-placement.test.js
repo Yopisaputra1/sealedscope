@@ -125,6 +125,26 @@ ok(verifyBlock.indexOf('id="sbVerifyEmail"') < verifyBlock.indexOf('id="sbResend
    "resend button at the bottom of verify page");
 ok(!signInBlock.includes('id="sbResend"') && signInBlock.includes('href="#/verify">Verify your email'),
    "sign-in links to verify page instead of hosting resend");
+ok(signUpBlock.includes('id="sbSignUpStatus"') && signInBlock.includes('id="sbSignInStatus"'),
+   "inline auth status under both primary buttons (click never looks silent)");
+ok(sbJs.includes('sayAuth(mode, up ? "Creating account…"') &&
+   sbJs.includes("Create account failed: ") && sbJs.includes("scrollIntoView"),
+   "create click gives immediate visible feedback, thrown errors shown");
+ok(sbJs.includes('location.hash = "#/verify"') && sbJs.includes("No confirmation email has been sent yet"),
+   "blocked create lands on Verify with honest paused state, no fake sent email");
+ok(sbJs.includes('error.code === "user_already_exists"') &&
+   sbJs.includes("data.user.identities.length === 0") &&
+   sbJs.includes("That email already has an account"),
+   "registered email detected via error + empty identities, routed to sign in");
+ok(html.includes("If a confirmation link was sent to your email") &&
+   !html.includes('id="sbVerifyIntro">We sent'),
+   "verify page default copy never claims an email was sent");
+ok(sbJs.includes('paintVerify("sent")') && sbJs.includes('paintVerify("neutral")') &&
+   sbJs.includes('gate.state === "unknown" ? "unknown" : "paused"'),
+   "verify intro/note reset per entry path, unknown vs paused distinguished");
+ok(sbJs.includes("if (authBusy) return;") && sbJs.includes("Forgot password failed: ") &&
+   sbJs.includes("Resend failed: "),
+   "double-click guarded before gate await; forgot/resend throws shown");
 ok(P.PAGES.verify && P.resolvePage("verify") === "verify", "verify own route");
 ok(P.BLOCK_PAGES["leaderboard-page"].join() === "leaderboard", "leaderboard own page");
 ok(html.indexOf('id="sbLeaderboard"') > html.indexOf('id="leaderboard-page"') &&

@@ -174,6 +174,7 @@ document.documentElement.dataset.route=(m&&ok[m[1]])?m[1]:"home";})();</script>
       <input id="sbPassword" type="password" autocomplete="current-password" placeholder="Password">
       <p class="hint"><a href="#/login" id="sbForgot">Forgot password?</a></p>
       <button type="button" class="btn-block" id="sbSignIn">Login with email</button>
+      <p class="hint small" id="sbSignInStatus" role="status" aria-live="polite"></p>
       <p class="hint">New here? <a href="#/signup">Create account</a></p>
       <div class="auth-divider"><span>or</span></div>
       <div class="social-grid">
@@ -197,14 +198,15 @@ document.documentElement.dataset.route=(m&&ok[m[1]])?m[1]:"home";})();</script>
       <label for="sbUpPassword">Password</label>
       <input id="sbUpPassword" type="password" autocomplete="new-password" placeholder="At least 6 characters">
       <button type="button" class="btn-block" id="sbSignUp">Create account</button>
+      <p class="hint small" id="sbSignUpStatus" role="status" aria-live="polite"></p>
       <p class="hint small" id="sbConfirmNote">Email accounts must verify their email before use. Checking whether verified email delivery is active…</p>
       <p class="hint">Already have an account? <a href="#/login">Sign in</a></p>
     </div>
     <div id="sbVerifyForm" hidden>
-      <p class="hint">We sent a confirmation link to your email. Open it (check spam), then sign in — you can't use SealedScope until your email is verified.</p>
+      <p class="hint" id="sbVerifyIntro">If a confirmation link was sent to your email, open it (check spam), then sign in — you can't use SealedScope until your email is verified.</p>
       <label for="sbVerifyEmail">Email</label>
       <input id="sbVerifyEmail" type="email" autocomplete="email" placeholder="you@example.com">
-      <p class="hint small" id="sbVerifyNote">No link after a minute? Resend it below. Wait 60 seconds between resends.</p>
+      <p class="hint small" id="sbVerifyNote">No link after a minute? Resend it below if verified email delivery is active. Wait 60 seconds between resends.</p>
       <p class="hint">Already verified? <a href="#/login">Sign in</a></p>
       <button type="button" class="btn-block" id="sbResend">Resend confirmation email</button>
     </div>
@@ -632,7 +634,7 @@ document.documentElement.dataset.route=(m&&ok[m[1]])?m[1]:"home";})();</script>
 <script src="https://cdn.jsdelivr.net/npm/ethers@6.18.0/dist/ethers.umd.min.js"></script>
 <script src="vault-artifact.js?v=20270101-signinfix"></script>
 <script src="vault.js?v=20270101-signinfix" defer></script>
-<script src="pages.js?v=20270101-forgotlink" defer></script>
+<script src="pages.js?v=20270101-createfix" defer></script>
 <script src="auditor.js?v=20270101-signinfix" defer></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="simulator.js?v=20270101-verifyfix" defer></script>
@@ -640,7 +642,7 @@ document.documentElement.dataset.route=(m&&ok[m[1]])?m[1]:"home";})();</script>
 <script src="profile.js?v=20270101-signinfix" defer></script>
 <script src="auth-providers.js?v=20270101-emailverify" defer></script>
 <script src="dashboard.js?v=20270101-signinfix" defer></script>
-<script src="supabase-app.js?v=20270101-forgotlink" defer></script>
+<script src="supabase-app.js?v=20270101-createfix" defer></script>
 <script src="wallet.js?v=20270101-signinfix" defer></script>
 </body>
 </html>

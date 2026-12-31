@@ -26,7 +26,7 @@
     signup:     { title: "Create account — SealedScope", heading: "Create account.",
                   sub: "Pick your role, add name, email and password — then verify your email." },
     verify:     { title: "Verify your email — SealedScope", heading: "Verify your email.",
-                  sub: "Open the confirmation link we sent, then sign in." },
+                  sub: "If a confirmation link was sent to your email, open it, then sign in." },
     program:    { title: "Project Owner — SealedScope", heading: "Project Owner.",
                   sub: "Create a project, deploy its vault, fund it." },
     admin:      { title: "Triager — SealedScope", heading: "Triager.",

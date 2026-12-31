@@ -1605,24 +1605,55 @@
     }
   }
 
+  function paintVerify(state, gateMessage) {
+    const vi = $("sbVerifyIntro"), vn = $("sbVerifyNote");
+    if (state === "sent") {
+      if (vi) vi.textContent = "We sent a confirmation link to your email. Open it (check spam), then sign in — you can't use SealedScope until your email is verified.";
+      if (vn) vn.textContent = "No link after a minute? Resend it below. Wait 60 seconds between resends.";
+    } else if (state === "paused") {
+      if (vi) vi.textContent = "Verify your email to continue. No confirmation email has been sent yet — verified email delivery is not active on this demo, so account creation is paused and no account was created. We also can't check yet whether this email is already registered.";
+      if (vn) vn.textContent = (gateMessage || "") + " Already registered? Sign in instead.";
+    } else if (state === "unknown") {
+      if (vi) vi.textContent = "Verify your email to continue. SealedScope could not verify the auth settings, so no confirmation email was sent and no account was created. Check your connection and try Create account again.";
+      if (vn) vn.textContent = (gateMessage || "") + " Already registered? Sign in instead.";
+    } else {
+      if (vi) vi.textContent = "If a confirmation link was sent to your email, open it (check spam), then sign in — you can't use SealedScope until your email is verified.";
+      if (vn) vn.textContent = "No link after a minute? Resend it below if verified email delivery is active. Wait 60 seconds between resends.";
+    }
+  }
+  let authBusy = false;
+  function sayAuth(mode, text) {
+    say(text);
+    const el = $(mode === "up" ? "sbSignUpStatus" : "sbSignInStatus");
+    if (el) {
+      el.textContent = text;
+      el.scrollIntoView({ block: "nearest", behavior: "smooth" });
+    }
+  }
   async function auth(mode) {
+   if (authBusy) return;
+   authBusy = true;
+   const authBtns = [$("sbSignIn"), $("sbSignUp")].filter(Boolean);
+   authBtns.forEach(b => b.disabled = true);
+   try {
     const up = mode === "up";
+    sayAuth(mode, up ? "Creating account…" : "Signing in…");
     const emailEl = $(up ? "sbUpEmail" : "sbEmail");
     const passwordEl = $(up ? "sbUpPassword" : "sbPassword");
     const email = emailEl.value.trim();
     const password = passwordEl.value;
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-      say("Enter a valid email address first, then " +
+      sayAuth(mode, "Enter a valid email address first, then " +
         (up ? "Create account." : "Sign in."));
       emailEl.focus(); return;
     }
     const name = ($("sbUpName")?.value || "").trim();
     if (up && name.length < 2) {
-      say("Enter your name (at least 2 characters) to create your account.");
+      sayAuth(mode, "Enter your name (at least 2 characters) to create your account.");
       $("sbUpName").focus(); return;
     }
     if (password.length < 6) {
-      say("Password needs at least 6 characters" +
+      sayAuth(mode, "Password needs at least 6 characters" +
         (up ? " to create your account." : "."));
       passwordEl.focus(); return;
     }
@@ -1633,12 +1664,18 @@
       const gate = A() && A().emailSignupGate
         ? A().emailSignupGate(await loadAuthSettings(true))
         : { allowed: false, message: "Email verification is required, but the auth module failed to load — account creation is paused. No account was created. Reload and try again." };
-      if (!gate.allowed) { say(gate.message); return; }
+      if (!gate.allowed) {
+        // Never silent, never fake a sent email: land on Verify with
+        // the honest paused state and the email prefilled.
+        $("sbVerifyEmail").value = email;
+        $("sbEmail").value = email;
+        paintVerify(gate.state === "unknown" ? "unknown" : "paused", gate.message);
+        location.hash = "#/verify";
+        say(gate.message);
+        return;
+      }
     }
-    const btns = [$("sbSignIn"), $("sbSignUp")].filter(Boolean);
-    btns.forEach(b => b.disabled = true);
-    try {
-      say(mode === "up" ? "Creating account…" : "Signing in…");
+    sayAuth(mode, mode === "up" ? "Creating account…" : "Signing in…");
       const fn = mode === "up" ? "signUp" : "signInWithPassword";
       const args = mode === "up"
         ? { email, password, options: { data: { requested_role: pickedRole, user_name: name },
@@ -1646,10 +1683,19 @@
         : { email, password };
       const { data, error } = await sb.auth[fn](args);
       if (error) {
-        say(friendlyAuthError(error));
+        const already = mode === "up" && (error.code === "user_already_exists" ||
+          /already registered|already exists/i.test(error.message || ""));
+        if (already) {
+          $("sbEmail").value = email;
+          location.hash = "#/login";
+          sayAuth("in", "That email already has an account — sign in instead, or use Forgot password.");
+          return;
+        }
+        sayAuth(mode, friendlyAuthError(error));
         if (mode === "in" && (error.code === "email_not_confirmed" ||
             /email not confirmed/i.test(error.message || ""))) {
           $("sbVerifyEmail").value = email;
+          paintVerify("neutral");
           location.hash = "#/verify";
         }
         return;
@@ -1661,13 +1707,14 @@
           data.user.identities.length === 0) {
         $("sbEmail").value = email;
         location.hash = "#/login";
-        say("That email already has an account — sign in instead. Not confirmed yet? Use Resend confirmation email on the Verify page.");
+        sayAuth("in", "That email already has an account — sign in instead. Not confirmed yet? Use Resend confirmation email on the Verify page.");
         return;
       }
       if (!data.session) {
         $("sbUpPassword").value = "";
         $("sbEmail").value = email;
         $("sbVerifyEmail").value = email;
+        paintVerify("sent");
         location.hash = "#/verify";
         say(pickedRole === "researcher"
           ? "Account created — verify your email to continue. We sent a confirmation link to your email. Open it (check spam), then sign in as Hunter. You can't use SealedScope until your email is verified. No link after a minute? Resend at the bottom of this page."
@@ -1682,13 +1729,21 @@
         $("sbUpPassword").value = "";
         $("sbEmail").value = email;
         $("sbVerifyEmail").value = email;
+        paintVerify("neutral");
         location.hash = "#/verify";
         return;
       }
       try {
         if (await loadProfileOnce(data.session.user)) say("Signed in.");
       } catch (e) { clearSession("Signed in, but profile failed: " + e.message); }
-    } finally { btns.forEach(b => b.disabled = false); }
+   } catch (e) {
+     // A thrown auth error must never look like a dead button.
+     sayAuth(mode, (mode === "up" ? "Create account failed: " : "Sign in failed: ") +
+       ((e && e.message) || "network error — check your connection and try again."));
+   } finally {
+     authBusy = false;
+     authBtns.forEach(b => b.disabled = false);
+   }
   }
 
   const refreshAdmins = $("sbRefreshAdmins");
@@ -1707,15 +1762,18 @@
     try {
       const { error } = await sb.auth.resetPasswordForEmail(email,
         { redirectTo: emailRedirect() });
-      say(error ? friendlyAuthError(error)
+      sayAuth("in", error ? friendlyAuthError(error)
         : "If that email has an account, a password-reset link is on its way — check inbox/spam. Wait 60 seconds before asking again.");
+    } catch (e) {
+      sayAuth("in", "Forgot password failed: " + ((e && e.message) || "network error — check your connection and try again."));
     } finally { forgotBtn.removeAttribute("aria-disabled"); }
   };
   const resendBtn = $("sbResend");
   if (resendBtn) resendBtn.onclick = async () => {
     const email = ($("sbVerifyEmail")?.value || $("sbEmail").value).trim();
     if (!email) { say("Fill your email above, then Resend confirmation email."); return; }
-    const required = await loadAuthSettings(true);
+    resendBtn.disabled = true;
+    const required = await loadAuthSettings(true).finally(() => { resendBtn.disabled = false; });
     if (required !== true) {
       say(required === false
         ? "Email verification is required, but verified email delivery isn't active on this demo yet — there is no confirmation email to resend. Existing accounts can still sign in."
@@ -1731,6 +1789,8 @@
       // (anti-enumeration), so never promise delivery.
       say(error ? friendlyAuthError(error)
         : "If that email has an unconfirmed account, a new confirmation link is on its way — check inbox/spam, it returns here to sign in. Already confirmed? Just sign in. Wait 60 seconds before resending.");
+    } catch (e) {
+      say("Resend failed: " + ((e && e.message) || "network error — check your connection and try again."));
     } finally { resendBtn.disabled = false; }
   };
   // Enter submits the form you are actually on (no <form> element).
