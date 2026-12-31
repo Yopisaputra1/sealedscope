@@ -26,10 +26,6 @@
 <div class="eyebrow"><span>Zama FHE</span><span>BSC testnet</span><span>Testnet demo</span></div>
 <h1 id="pageTitle">Private bug-bounty payouts.</h1>
 <p class="sub" id="pageSub">The researcher asks in secret, the triager approves in secret, and the contract pays the smaller number — revealing neither.</p>
-<div class="hero-cta" id="heroCta">
-  <a class="btn primary" href="#/researcher">Sign in &amp; pick your role</a>
-  <a class="btn" href="#/auditor">See the proof</a>
-</div>
 <p class="formula">payout = <b>min(ask, cap)</b></p>
 </div>
 
@@ -42,13 +38,28 @@
     <div class="box"><h3>1 · Fund &amp; submit sealed</h3><p>The Program funds its vault. The Researcher submits severity + ask encrypted with Zama FHE — the amount is never stored in plain text.</p></div>
     <div class="box"><h3>2 · Approve blind, claim once</h3><p>The Admin assigns a tier without seeing the ask. The contract pays <b>min(ask, cap)</b> once, amount still encrypted.</p></div>
   </div>
+  <h3>Features</h3>
+  <div class="features">
+    <div class="box feature"><h4>Multi-project directory</h4><p>Many programs can list side by side — Project A, Project B and more. The public sees each project's name, scope, tier caps and status; reports and asks never appear there. Use the Projects tab above to browse them.</p></div>
+    <div class="box feature"><h4>Auto-vault deploy &amp; fund</h4><p>When a client registers a project and adds funds, their own wallet deploys a fresh vault from the locked template on BSC testnet, the address saves itself, and funding wraps into encrypted cUSDCMock. No server key, no automatic signing — the wallet confirms every step.</p></div>
+    <div class="box feature"><h4>Sealed report submit</h4><p>The Researcher picks a project and submits severity + ask encrypted with Zama FHE in one wallet transaction. The ask is never stored in plain text, in the database or on-chain.</p></div>
+    <div class="box feature"><h4>Blind triage &amp; approve</h4><p>The Admin judges impact, exploitability, scope and proof quality — never the ask — then assigns a tier, also encrypted. Rejecting or marking a duplicate needs a written reason in the report thread.</p></div>
+    <div class="box feature"><h4>Claim once</h4><p>The contract itself computes <b>min(ask, cap)</b> while both numbers stay sealed, and pays the Researcher once from the wallet that submitted. Nobody reveals the amount to settle it.</p></div>
+    <div class="box feature"><h4>Auditor receipt-only</h4><p>An auditor set at deploy — and disclosed before anyone submits — can decrypt only the entitlement/receipt to verify payment. Severity, ask and tier stay sealed; FHE grants are permanent, so the auditor is chosen narrowly, up front.</p></div>
+    <div class="box feature"><h4>Pick your role, gated access</h4><p>Everyone chooses a role before sign-in. Researcher starts immediately, Admin needs Program approval, Program needs owner approval — and tools only appear after login, matched to the approved role. Row-level security enforces it server-side, not just the screen.</p></div>
+    <div class="box feature"><h4>Program adds Admins</h4><p>An approved Program approves, rejects or revokes Admin requests for its own projects, with an audit log. Revoking takes effect immediately, even for a session that is already signed in.</p></div>
+    <div class="box feature"><h4>Private report chat</h4><p>Each report has its own realtime thread between the Researcher and the project's Program/Admins, so questions, reasons and one evidence-based appeal stay attached to the report. Chat is access-controlled, not end-to-end encrypted — never paste amounts or secrets.</p></div>
+    <div class="box feature"><h4>Connect wallet</h4><p>MetaMask or any injected wallet on BSC testnet (chain 97). Connecting only shares the address; every deploy, fund, submit, approve and claim is confirmed in the user's own wallet.</p></div>
+    <div class="box feature"><h4>Simulator &amp; testnet proof</h4><p>A no-wallet simulator replays fund → submit → approve blind → claim with the real caps, and the Auditor page shows the executed testnet proof: funded 500, ask 400, tier-2 cap 500, claimed 400 — plus who could decrypt what, per role.</p></div>
+    <div class="box feature"><h4>Honest limits</h4><p>Amounts are private, metadata is not: addresses, timing, status and report hash are public. This is a BSC testnet demo with a mock token — not audited, no real funds.</p></div>
+  </div>
   <h3>Who does what</h3>
-  <nav class="role-links" aria-label="Role pages">
-    <a href="#/program"><b>Program</b><span>Funds the vault, adds Admins — never sees the ask</span></a>
-    <a href="#/admin"><b>Admin</b><span>Triages blind and assigns the tier</span></a>
-    <a href="#/researcher"><b>Researcher</b><span>Submits sealed, claims once</span></a>
-    <a href="#/auditor"><b>Auditor</b><span>Checks receipts only — workflow &amp; proof</span></a>
-  </nav>
+  <div class="role-links">
+    <div class="box"><b>Program</b><span>Funds the vault, adds Admins — never sees the ask</span></div>
+    <div class="box"><b>Admin</b><span>Triages blind and assigns the tier</span></div>
+    <div class="box"><b>Researcher</b><span>Submits sealed, claims once</span></div>
+    <div class="box"><b>Auditor</b><span>Checks receipts only — workflow &amp; proof</span></div>
+  </div>
   <p class="note">BSC testnet demo with a mock token — not audited, no real funds. Amounts stay sealed; addresses, timing and status are public.</p>
 </section>
 

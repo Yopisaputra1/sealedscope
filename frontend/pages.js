@@ -14,7 +14,8 @@
     auditor:    { title: "Auditor — SealedScope", heading: "Auditor." }
   };
   // Which top-level blocks belong to which page.
-  // Home stays light: hero + short summary + role links only. Everything
+  // Home is explanation only: hero + feature explanations, no page
+  // buttons (the top nav is the only way between pages). Everything
   // with its own page lives on that page, not duplicated on Home.
   var BLOCK_PAGES = {
     "home-summary": ["home"],
@@ -57,8 +58,6 @@
     if (h) h.textContent = meta.heading;
     var sub = doc.getElementById("pageSub");
     if (sub) sub.hidden = page !== "home";
-    var cta = doc.getElementById("heroCta");
-    if (cta) cta.hidden = page !== "home";
     doc.querySelectorAll("[data-nav-page]").forEach(function (a) {
       var on = a.getAttribute("data-nav-page") === page;
       a.classList.toggle("on", on);
