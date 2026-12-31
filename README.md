@@ -54,6 +54,27 @@ entitlement/receipt (severity/ask denied); the triager was denied
 everything, including before approval on report 1; program and unrelated
 wallets were denied.
 
+## Run it end to end (web app, testnet)
+
+1. **Program** (approved) creates a project (scope + tier caps), sets the
+   Admin/Triager wallet, clicks **Deploy vault** — their own wallet deploys
+   the locked vault template on BSC testnet; the address is saved to the
+   project automatically — then **Fund vault** (mint/wrap cUSDCMock, fund
+   encrypted).
+2. **Researcher** picks the project, writes the report, enters severity +
+   ask, and submits from their wallet (both sealed with Zama FHE; the ask
+   is never stored in plain text).
+3. **Admin/Triager** approves a tier blind from the Triager wallet (or
+   rejects with a written reason in chat).
+4. **Researcher** claims once: `min(ask, cap[tier])`, amount encrypted.
+5. **Auditor** (if set at deploy, disclosed in the directory) can decrypt
+   only the entitlement/receipt. **Public** sees scope, caps, vault,
+   status and timing — never amounts.
+
+Every transaction is confirmed in the user's own wallet. No server key,
+no custody, no automatic signing. BSC **testnet** with a **mock token** —
+not audited, no real funds.
+
 ## What stays encrypted, and who can decrypt
 
 | Value | Encrypted | Can decrypt |

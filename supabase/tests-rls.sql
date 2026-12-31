@@ -175,3 +175,14 @@ rollback;
 --      assign a researcher/pending admin, assign to Project B, or
 --      ADMIN-A self-assigning EXPECT RLS ERROR. After delete of the
 --      assignment, that Admin reads 0 reports of A immediately.
+
+-- T14 auto-vault negative tests (impersonation scenarios, run manually):
+-- 14a) PROGRAM-B (not owner) update vault_address/program_wallet on
+--     Project A EXPECT RLS/trigger ERROR; anon update EXPECT ERROR.
+-- 14b) Owner sets vault_address once EXPECT ok; owner then tries to swap
+--     vault_address or program_wallet EXPECT trigger ERROR (locked).
+-- 14c) Researcher/Admin/pending-Program insert vault_events with
+--     actor_id <> auth.uid() EXPECT RLS ERROR (no forged audit rows).
+-- 14d) PROGRAM-B / unassigned Admin / anon select vault_events of
+--     Project A EXPECT 0 rows; owner + assigned Admin EXPECT rows.
+-- 14e) Update/delete on vault_events EXPECT permission ERROR (append-only).

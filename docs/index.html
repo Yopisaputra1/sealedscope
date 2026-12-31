@@ -80,12 +80,18 @@
       <input id="sbTitle" type="text" maxlength="200" placeholder="Short title (no amounts)">
       <label for="sbSummary">Summary</label>
       <input id="sbSummary" type="text" maxlength="5000" placeholder="What is broken? Never write the ask amount here.">
-      <button type="button" id="sbCreateReport" style="margin-top:12px">Submit sealed report</button>
+      <label for="sbSeverity">Claimed severity (sealed on-chain)</label>
+      <select id="sbSeverity"><option value="1">Low</option><option value="2" selected>Medium</option><option value="3">High</option><option value="4">Critical</option></select>
+      <label for="sbAsk">Ask amount in cUSDCMock (sealed on-chain, never stored in plain text)</label>
+      <input id="sbAsk" type="number" min="1" step="any" placeholder="e.g. 400">
+      <p class="hint small">Submitting sends one wallet transaction to the project vault (severity + ask encrypted with Zama FHE), then saves the report here. Payout = min(ask, cap[tier]).</p>
+      <button type="button" id="sbCreateReport" style="margin-top:12px">Submit sealed report (wallet tx)</button>
+      <p class="hint small" id="sbSubmitStatus" role="status"></p>
     </div>
     <p class="hint small" id="sbProgramNote" hidden>Program view: read reports and chat for your own projects, and manage projects and Admins below. You cannot approve reports, set the tier, or decrypt the ask, severity or claim — only the Admin/Triager assigns the tier, blind.</p>
     <div id="sbProgramProjects" hidden>
       <h3>My projects</h3>
-      <p class="hint small">Create Project A, Project B, and more. Active projects appear in the public directory. Creating a project does <b>not</b> deploy a vault automatically — record the vault address after a real deploy.</p>
+      <p class="hint small">Create Project A, Project B, and more. Active projects appear in the public directory. Then click <b>Deploy vault</b> on your project: your own wallet deploys the locked SealedScope template on BSC testnet with these caps, and the vault address is saved here automatically. Testnet + mock token (cUSDCMock) — no real funds.</p>
       <div id="sbMyProjects" class="sb-reports"></div>
       <label for="sbProjName">Project name</label>
       <input id="sbProjName" type="text" maxlength="120" placeholder="Project A">
@@ -97,8 +103,12 @@
       <input id="sbProjScope" type="text" maxlength="5000" placeholder="In scope: … Out of scope: …">
       <label for="sbProjCaps">Tier caps — reject, low, medium, high, critical</label>
       <input id="sbProjCaps" type="text" value="0,100,500,2000,10000">
-      <label for="sbProjVault">Vault address (optional, after deploy)</label>
-      <input id="sbProjVault" type="text" placeholder="0x…">
+      <label for="sbProjTriager">Admin / Triager wallet (approves blind — required to deploy)</label>
+      <input id="sbProjTriager" type="text" placeholder="0x…">
+      <label for="sbProjAuditor">Auditor wallet (optional, receipt-only decrypt, disclosed to researchers)</label>
+      <input id="sbProjAuditor" type="text" placeholder="0x… (empty = no auditor)">
+      <label for="sbProjVault">Vault address (filled automatically after Deploy vault)</label>
+      <input id="sbProjVault" type="text" placeholder="0x…" readonly>
       <label for="sbProjStatus">Status</label>
       <select id="sbProjStatus"><option value="draft">Draft</option><option value="active">Active</option><option value="paused">Paused</option><option value="closed">Closed</option></select>
       <div class="chat-form" style="margin-top:12px">
@@ -137,6 +147,17 @@
         <option value="3">High</option><option value="4">Critical</option>
       </select>
       <button type="button" id="sbApplyStatus" style="margin-top:12px">Apply status / tier</button>
+    </div>
+    <div id="sbOnchain" hidden>
+      <h3>On-chain vault <span class="simtag">BSC testnet</span></h3>
+      <p class="hint small" id="sbOnchainStatus" role="status">Pick a report to see its on-chain status.</p>
+      <div class="chat-form" style="margin-top:8px">
+        <button type="button" id="sbOcRefresh">Refresh on-chain status</button>
+        <button type="button" id="sbOcApprove" hidden>Approve blind on-chain (Admin wallet)</button>
+        <button type="button" id="sbOcReject" hidden>Reject on-chain</button>
+        <button type="button" id="sbOcClaim" hidden>Claim payout (Researcher wallet)</button>
+      </div>
+      <p class="hint small">Admin approve uses the tier picked above, encrypted — the ask is never shown. Claim pays min(ask, cap) once, amount encrypted. Every step needs your wallet confirmation; nothing signs automatically.</p>
     </div>
     <div class="chat">
       <h3>Report chat <span class="simtag">Realtime</span></h3>
@@ -220,7 +241,7 @@
 
 <section id="workflow">
   <h2>Workflow — every point of view</h2>
-  <p class="note">Program information is public: scope, rules, tier caps and deadlines are open so any researcher knows what to test. What stays private is each report, its chat thread, and the reward numbers. <b>Honest status:</b> login, roles, realtime chat and wallet connect are live in this web app, and the vault lifecycle is proven on BSC testnet — but submitting a report in this web app does <b>not</b> yet send the vault transaction. The web report track and the on-chain proof track are shown together, not yet wired into one click.</p>
+  <p class="note">Program information is public: scope, rules, tier caps and deadlines are open so any researcher knows what to test. What stays private is each report, its chat thread, and the reward numbers. <b>Honest status:</b> login, roles, realtime chat and wallet connect are live in this web app, and the vault lifecycle is proven on BSC testnet — and the full loop now runs from this web app on testnet: a Program deploys a vault per project from their own wallet and funds it, a Researcher submits severity + ask sealed on-chain, the Admin approves a tier blind, and the Researcher claims once. Every transaction is confirmed in the user's own wallet — no server key, no automatic signing.</p>
 
   <div class="two pov">
     <div class="box"><h3>🏛️ Program</h3><p>Publishes scope and caps and funds the vault up front. It does not approve reports and cannot decrypt ask, severity, tier or claim — so it cannot lowball, but it also does not know the exact total owed until claim and must keep the vault funded.</p></div>
@@ -320,6 +341,9 @@
 </main>
 
 <script src="config.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/ethers@6.18.0/dist/ethers.umd.min.js"></script>
+<script src="vault-artifact.js"></script>
+<script src="vault.js" defer></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="app.js" defer></script>
 <script src="supabase-app.js" defer></script>

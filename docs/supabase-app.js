@@ -31,6 +31,10 @@
   let activeReport = null;
   let channel = null;
   let projects = []; let myProjects = []; let adminsList = []; let editingProject = null;
+  let activeReportRow = null; const V = () => window.SealedScopeVault;
+  async function audit(projectId, action, tx, wallet) {
+    try { await sb.from('vault_events').insert({ project_id: projectId, actor_id: me.id, action, tx_hash: tx || null, wallet: wallet || null }); } catch (e) { /* audit table may need migration; on-chain tx is the proof */ }
+  }
 
   const say = t => { statusEl.textContent = t; };
   const esc = t => String(t ?? "");
@@ -223,7 +227,7 @@
     body.textContent = example
       ? "Example made by the SealedScope team. Not an official program and not open for reports. Scope: " + pr.scope + " · Tier caps: " + capsText(pr.tier_caps)
       : (pr.description || "") + " Scope: " + (pr.scope || "—") + " · Tier caps: " + capsText(pr.tier_caps) +
-        " · Status: " + pr.status + (pr.vault_address ? " · Vault: " + pr.vault_address : " · Vault: not deployed/recorded yet (no auto-deploy)");
+        " · Status: " + pr.status + (pr.vault_address ? " · Vault: " + pr.vault_address + " (BSC testnet)" : " · Vault: not deployed yet — reports open after the Program deploys + funds it") + (pr.auditor_address ? " · Auditor: " + pr.auditor_address + " (receipt-only decrypt)" : " · No auditor");
     d.append(h, body);
     if (!example && me && me.role === "researcher") {
       const b = document.createElement("button"); b.type = "button";
@@ -263,7 +267,7 @@
   }
   async function loadProjects() {
     const { data, error } = await sb.from("projects")
-      .select("id,slug,name,description,scope,tier_caps,status,vault_address")
+      .select("id,slug,name,description,scope,tier_caps,status,vault_address,triager_address,auditor_address,program_wallet")
       .eq("status", "active").order("created_at", { ascending: false });
     if (error) {
       const list = $("sbProjects");
@@ -277,7 +281,7 @@
 
   async function loadMyProjects() {
     const { data, error } = await sb.from("projects")
-      .select("id,slug,name,description,scope,tier_caps,status,vault_address")
+      .select("id,slug,name,description,scope,tier_caps,status,vault_address,triager_address,auditor_address,program_wallet,vault_deploy_tx")
       .eq("owner_id", me.id).order("created_at", { ascending: false });
     const list = $("sbMyProjects"); if (!list) return;
     if (error) { list.textContent = "My projects unavailable — run supabase/migration-multi-project.sql once."; return; }
@@ -286,14 +290,33 @@
     data.forEach(pr => {
       const row = document.createElement("div"); row.className = "sb-admin-row";
       const label = document.createElement("span");
-      label.textContent = `${pr.name} · ${pr.status} · /${pr.slug}`;
+      label.textContent = `${pr.name} · ${pr.status} · /${pr.slug}` + (pr.vault_address ? ` · vault ${pr.vault_address.slice(0,6)}…${pr.vault_address.slice(-4)}` : " · no vault yet");
       const acts = document.createElement("span"); acts.className = "acts";
+      if (!pr.vault_address) {
+        const dep = document.createElement("button"); dep.type = "button";
+        dep.textContent = "Deploy vault (wallet)";
+        dep.onclick = () => deployProjectVault(pr, dep);
+        acts.appendChild(dep);
+      } else {
+        const fundAmt = document.createElement("input");
+        fundAmt.type = "number"; fundAmt.min = "1"; fundAmt.placeholder = "Fund amount";
+        fundAmt.style.width = "110px"; fundAmt.setAttribute("aria-label", "Fund amount for " + pr.name);
+        const fund = document.createElement("button"); fund.type = "button";
+        fund.textContent = "Fund vault";
+        fund.onclick = () => fundProjectVault(pr, fundAmt.value, fund);
+        const link = document.createElement("a");
+        link.href = "https://testnet.bscscan.com/address/" + pr.vault_address;
+        link.target = "_blank"; link.rel = "noopener"; link.textContent = "Vault ↗";
+        acts.append(fundAmt, fund, link);
+      }
       const e = document.createElement("button"); e.type = "button"; e.textContent = "Edit";
       e.onclick = () => { editingProject = pr.id;
         $("sbProjName").value = pr.name; $("sbProjSlug").value = pr.slug;
         $("sbProjDesc").value = pr.description || ""; $("sbProjScope").value = pr.scope || "";
         $("sbProjCaps").value = capsText(pr.tier_caps).replaceAll("/", ",");
         $("sbProjVault").value = pr.vault_address || ""; $("sbProjStatus").value = pr.status;
+        if ($("sbProjTriager")) $("sbProjTriager").value = pr.triager_address || "";
+        if ($("sbProjAuditor")) $("sbProjAuditor").value = pr.auditor_address || "";
         $("sbSaveProject").textContent = "Save project"; };
       acts.appendChild(e); row.append(label, acts); list.appendChild(row);
     });
@@ -325,6 +348,38 @@
       acts.appendChild(rm); row.append(label, acts); el.appendChild(row);
     });
   }
+  async function deployProjectVault(pr, btn) {
+    if (!V()) { say("Vault module failed to load — reload the page."); return; }
+    const triager = ($("sbProjTriager")?.value || pr.triager_address || "").trim();
+    const auditor = ($("sbProjAuditor")?.value || pr.auditor_address || "").trim();
+    if (!V().isAddress(triager)) { say("Set the Admin/Triager wallet address first (Edit project), then Deploy vault."); return; }
+    btn.disabled = true;
+    try {
+      const r = await V().deployVault({ caps: pr.tier_caps, triager, auditor },
+        m => say(pr.name + " — " + m));
+      const { error } = await sb.from("projects").update({
+        vault_address: r.vault, vault_deploy_tx: r.tx, program_wallet: r.program,
+        triager_address: r.triager,
+        auditor_address: r.auditor === "0x0000000000000000000000000000000000000000" ? null : r.auditor
+      }).eq("id", pr.id).eq("owner_id", me.id);
+      if (error) { say("Vault deployed (" + r.vault + ") but saving it failed: " + error.message + " — run supabase/migration-auto-vault.sql, then paste the address via Edit."); return; }
+      await audit(pr.id, "deploy", r.tx, r.program);
+      say("Vault deployed and saved for " + pr.name + ": " + r.vault + ". Next: Fund vault.");
+      await loadMyProjects(); await loadProjects();
+    } catch (e) { say("Deploy failed: " + V().friendlyError(e)); }
+    finally { btn.disabled = false; }
+  }
+  async function fundProjectVault(pr, amount, btn) {
+    if (!V()) { say("Vault module failed to load — reload the page."); return; }
+    if (!amount || Number(amount) <= 0) { say("Enter a fund amount first (cUSDCMock, testnet)."); return; }
+    btn.disabled = true;
+    try {
+      const r = await V().fundVault(pr.vault_address, amount, m => say(pr.name + " — " + m));
+      await audit(pr.id, "fund", r.tx, pr.program_wallet);
+      say("Vault funded with " + amount + " cUSDCMock (encrypted) for " + pr.name + ". Researchers can submit now.");
+    } catch (e) { say("Fund failed: " + V().friendlyError(e)); }
+    finally { btn.disabled = false; }
+  }
   const saveBtn = $("sbSaveProject");
   if (saveBtn) saveBtn.onclick = async () => {
     const caps = $("sbProjCaps").value.split(",").map(x=>Number(x.trim()));
@@ -332,20 +387,23 @@
     const row = { owner_id: me.id, name: $("sbProjName").value.trim(),
       slug: $("sbProjSlug").value.trim().toLowerCase(),
       description: $("sbProjDesc").value.trim(), scope: $("sbProjScope").value.trim(),
-      tier_caps: caps, vault_address: $("sbProjVault").value.trim() || null,
-      status: $("sbProjStatus").value };
+      tier_caps: caps, status: $("sbProjStatus").value,
+      triager_address: $("sbProjTriager")?.value.trim() || null,
+      auditor_address: $("sbProjAuditor")?.value.trim() || null };
+    const vaultVal = $("sbProjVault").value.trim();
+    if (vaultVal) row.vault_address = vaultVal;
     const q = editingProject
       ? sb.from("projects").update(row).eq("id", editingProject)
       : sb.from("projects").insert(row);
     const { error } = await q;
     if (error) { say("Project save failed: " + error.message); return; }
-    say(editingProject ? "Project saved." : "Project created. No vault was deployed automatically.");
+    say(editingProject ? "Project saved." : "Project created. Next: set it Active, then Deploy vault from your wallet.");
     editingProject = null; saveBtn.textContent = "Create project";
     await loadMyProjects(); await loadProjects();
   };
   const newBtn = $("sbNewProjectForm");
   if (newBtn) newBtn.onclick = () => { editingProject = null;
-    ["sbProjName","sbProjSlug","sbProjDesc","sbProjScope","sbProjVault"].forEach(id=>{ $(id).value=""; });
+    ["sbProjName","sbProjSlug","sbProjDesc","sbProjScope","sbProjVault","sbProjTriager","sbProjAuditor"].forEach(id=>{ $(id).value=""; });
     $("sbProjCaps").value = "0,100,500,2000,10000"; $("sbProjStatus").value = "draft";
     if (saveBtn) saveBtn.textContent = "Create project"; };
   const assignBtn = $("sbAssignBtn");
@@ -377,7 +435,7 @@
 
   async function loadReports() {
     const { data, error } = await sb.from("reports")
-      .select("id,title,status,approved_tier,created_at,researcher_id,project_id,projects(name)")
+      .select("id,title,status,approved_tier,created_at,researcher_id,project_id,sealed_ask_ref,projects(name,vault_address)")
       .order("created_at", { ascending: false });
     if (error) { say("Could not load reports: " + error.message); return; }
     reports = data;
@@ -431,6 +489,8 @@
 
   async function openReport(id) {
     activeReport = id;
+    activeReportRow = reports.find(r => r.id === id) || null;
+    renderOnchainPanel();
     await loadReports();
     await loadMessages();
     if (channel) sb.removeChannel(channel);
@@ -446,6 +506,72 @@
         () => loadReports())
       .subscribe();
   }
+
+  function ocSay(t) { const el = $("sbOnchainStatus"); if (el) el.textContent = t; }
+  function renderOnchainPanel() {
+    const panel = $("sbOnchain"); if (!panel) return;
+    const ref = V() && activeReportRow ? V().parseSealedRef(activeReportRow.sealed_ask_ref) : null;
+    panel.hidden = !activeReportRow;
+    if (!activeReportRow) return;
+    if (!ref) { ocSay("This report has no on-chain vault submission yet."); }
+    else ocSay("Vault " + ref.vault + " · on-chain report #" + ref.reportId + " · submit tx " + ref.tx);
+    const isAdmin = me && me.role === "admin";
+    const isResearcher = me && me.role === "researcher";
+    if ($("sbOcApprove")) $("sbOcApprove").hidden = !(ref && isAdmin);
+    if ($("sbOcReject")) $("sbOcReject").hidden = !(ref && isAdmin);
+    if ($("sbOcClaim")) $("sbOcClaim").hidden = !(ref && isResearcher);
+  }
+  async function ocRefresh() {
+    const ref = V()?.parseSealedRef(activeReportRow?.sealed_ask_ref);
+    if (!ref) { ocSay("No on-chain submission for this report."); return; }
+    try {
+      const [v, r] = await Promise.all([V().readVault(ref.vault), V().readReport(ref.vault, ref.reportId)]);
+      ocSay("On-chain: " + r.status + " · researcher " + r.researcher + " · caps " + v.caps.join("/") +
+        " · triager " + v.triager + (v.auditor && !/^0x0+$/.test(v.auditor) ? " · auditor " + v.auditor + " (receipt-only)" : " · no auditor") +
+        " · receipt handle " + String(r.receiptHandle).slice(0, 18) + "… (amount sealed)");
+    } catch (e) { ocSay("On-chain read failed: " + V().friendlyError(e)); }
+  }
+  const ocR = $("sbOcRefresh"); if (ocR) ocR.onclick = ocRefresh;
+  const ocA = $("sbOcApprove"); if (ocA) ocA.onclick = async () => {
+    const ref = V()?.parseSealedRef(activeReportRow?.sealed_ask_ref);
+    if (!ref) return;
+    const tier = $("sbTierSelect").value;
+    if (tier === "") { ocSay("Pick the approved tier above first (blind — ask stays sealed)."); return; }
+    ocA.disabled = true;
+    try {
+      const r = await V().approveOnchain(ref.vault, ref.reportId, tier, ocSay);
+      await audit(activeReportRow.project_id, "approve", r.tx, null);
+      await sb.from("reports").update({ status: "approved", approved_tier: +tier }).eq("id", activeReportRow.id);
+      ocSay("Approved blind on-chain at tier " + tier + " ✓ Claim = min(ask, cap). Researcher can claim now.");
+      await loadReports(); renderOnchainPanel();
+    } catch (e) { ocSay("Approve failed: " + V().friendlyError(e)); }
+    finally { ocA.disabled = false; }
+  };
+  const ocRej = $("sbOcReject"); if (ocRej) ocRej.onclick = async () => {
+    const ref = V()?.parseSealedRef(activeReportRow?.sealed_ask_ref);
+    if (!ref) return;
+    ocRej.disabled = true;
+    try {
+      const r = await V().rejectOnchain(ref.vault, ref.reportId, ocSay);
+      await audit(activeReportRow.project_id, "reject", r.tx, null);
+      await sb.from("reports").update({ status: "rejected", approved_tier: 0 }).eq("id", activeReportRow.id);
+      ocSay("Rejected on-chain ✓ Write the reason in the report chat.");
+      await loadReports(); renderOnchainPanel();
+    } catch (e) { ocSay("Reject failed: " + V().friendlyError(e)); }
+    finally { ocRej.disabled = false; }
+  };
+  const ocC = $("sbOcClaim"); if (ocC) ocC.onclick = async () => {
+    const ref = V()?.parseSealedRef(activeReportRow?.sealed_ask_ref);
+    if (!ref) return;
+    ocC.disabled = true;
+    try {
+      const r = await V().claimOnchain(ref.vault, ref.reportId, ocSay);
+      await audit(activeReportRow.project_id, "claim", r.tx, null);
+      ocSay("Claimed ✓ Payout sent encrypted to your wallet (min(ask, cap)). Receipt handle is on-chain for you/auditor.");
+      await ocRefresh();
+    } catch (e) { ocSay("Claim failed: " + V().friendlyError(e)); }
+    finally { ocC.disabled = false; }
+  };
 
   async function auth(mode) {
     const email = $("sbEmail").value.trim();
@@ -480,17 +606,39 @@
   $("sbCreateReport").onclick = async () => {
     const title = $("sbTitle").value.trim();
     const summary = $("sbSummary").value.trim();
-    if (title.length < 3) { say("Report title needs at least 3 characters."); return; }
+    const subSay = t => { const el = $("sbSubmitStatus"); if (el) el.textContent = t; say(t); };
+    if (title.length < 3) { subSay("Report title needs at least 3 characters."); return; }
     const projectId = $("sbReportProject")?.value;
-    if (!projectId) { say("Pick a project first — reports are bound to one project."); return; }
-    // No plain ask/severity is sent or stored — sealed on-chain only.
-    const { data, error } = await sb.from("reports")
-      .insert({ researcher_id: me.id, project_id: projectId, title, summary })
-      .select("id").single();
-    if (error) { say("Could not create report: " + error.message); return; }
-    $("sbTitle").value = ""; $("sbSummary").value = "";
-    say("Report created.");
-    await openReport(data.id);
+    if (!projectId) { subSay("Pick a project first — reports are bound to one project."); return; }
+    const project = projects.find(pr => pr.id === projectId);
+    if (!project) { subSay("Project not found — refresh the directory."); return; }
+    if (!project.vault_address) { subSay("This project has no vault yet. The Program must Deploy vault + Fund first — pick another project."); return; }
+    if (!V()) { subSay("Vault module failed to load — reload the page."); return; }
+    const ask = $("sbAsk")?.value, severity = $("sbSeverity")?.value;
+    if (!ask || Number(ask) <= 0) { subSay("Enter your ask amount (sealed on-chain, never stored in plain text)."); return; }
+    const btn = $("sbCreateReport"); btn.disabled = true;
+    try {
+      // 1) On-chain first: severity + ask encrypted; only the hash is public.
+      const accounts = await window.ethereum?.request({ method: "eth_accounts" }).catch(() => []);
+      const hash = V().reportHashFor(projectId, title, summary, accounts?.[0] || me.id);
+      const oc = await V().submitOnchain(project.vault_address, hash, severity, ask, subSay);
+      const sealedRef = V().makeSealedRef(project.vault_address, oc.reportId, oc.tx);
+      // 2) Then the web report, bound to the on-chain id. No plain ask stored.
+      const { data, error } = await sb.from("reports")
+        .insert({ researcher_id: me.id, project_id: projectId, title, summary, sealed_ask_ref: sealedRef })
+        .select("id").single();
+      if (error) {
+        subSay("On-chain report #" + oc.reportId + " submitted (" + oc.tx + ") but saving the web report failed: " +
+          error.message + " — keep this reference and tell the Program: " + sealedRef);
+        return;
+      }
+      await audit(projectId, "submit", oc.tx, oc.researcher);
+      $("sbTitle").value = ""; $("sbSummary").value = ""; if ($("sbAsk")) $("sbAsk").value = "";
+      subSay("Sealed report submitted on-chain (#" + oc.reportId + ") and saved ✓ Chat with the Admin below.");
+      await loadReports();
+      await openReport(data.id);
+    } catch (e) { subSay("Submit failed: " + V().friendlyError(e)); }
+    finally { btn.disabled = false; }
   };
 
   $("sbSend").onclick = async () => {

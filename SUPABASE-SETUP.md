@@ -65,7 +65,9 @@ project — nobody creates an account in someone else's name.
    `supabase/migration-program-adds-admin.sql` (Program-approves-Admin
    RPCs, audit log, expiry, revoke), then
    `supabase/migration-multi-project.sql` (projects directory,
-   project-bound reports, per-project Admins).
+   project-bound reports, per-project Admins), then
+   `supabase/migration-auto-vault.sql` (per-project vault deploy/fund
+   from the Program's own wallet, locked vault binding, audit log).
 
 8. **Many projects**: an approved Program signs in → **My projects** →
    create Project A, Project B, … (name, slug, description, public scope,
@@ -77,8 +79,18 @@ project — nobody creates an account in someone else's name.
    picks a project when submitting; the report is bound to that project.
    Only that project's Program owner and its assigned Admins can read or
    triage it — cross-project access is denied by RLS, including direct
-   API calls. Creating a project does **not** deploy a vault automatically;
-   record `vault_address` manually after a real deploy.
+   API calls.
+8b. **Vault per project (testnet, mock token)**: set the Admin/Triager
+   wallet (and optional Auditor wallet) on the project, then click
+   **Deploy vault (wallet)** — the Program's own wallet deploys the locked
+   `SealedScopeVault` template on BSC testnet (chain 97) with the project
+   caps; `vault_address`, deploy tx and Program wallet are saved
+   automatically (owner-only RLS, locked once set). Click **Fund vault**
+   to mint/wrap cUSDCMock and fund encrypted. A Researcher then submits
+   severity + ask sealed on-chain from their wallet, the Admin approves a
+   tier blind from the Triager wallet, and the Researcher claims once.
+   Every step is an explicit wallet confirmation — no server key, no
+   automatic signing. Steps are audit-logged in `vault_events`.
 9. Test the flow: sign in as the researcher → pick a project → create a
    report → send a chat message. Sign in as an Admin assigned to that
    project in another browser/phone → the same report is visible → reply

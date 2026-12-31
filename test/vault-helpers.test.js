@@ -1,0 +1,38 @@
+// Unit tests for frontend/vault.js pure helpers + error states.
+// Run: node test/vault-helpers.test.js
+const assert = require("node:assert/strict");
+global.window = globalThis;
+const V = require("../frontend/vault.js");
+
+let n = 0;
+const ok = (cond, label) => { assert.ok(cond, label); n++; console.log("PASS", label); };
+const throws = (fn, label) => { assert.throws(fn); n++; console.log("PASS", label); };
+
+ok(V.isAddress("0x" + "a".repeat(40)), "valid address");
+ok(!V.isAddress("0x123"), "short address rejected");
+ok(!V.isAddress(""), "empty address rejected");
+assert.deepEqual(V.capsToBaseUnits([0, 100, 500, 2000, 10000]),
+  [0n, 100000000n, 500000000n, 2000000000n, 10000000000n]); n++; console.log("PASS caps scaled 6 decimals");
+throws(() => V.capsToBaseUnits([0, 100]), "caps need 5 values");
+throws(() => V.capsToBaseUnits([0, -1, 2, 3, 4]), "negative cap rejected");
+ok(V.amountToBaseUnits(400) === 400000000n, "ask 400 -> base units");
+throws(() => V.amountToBaseUnits(0), "zero amount rejected");
+throws(() => V.amountToBaseUnits("abc"), "non-number amount rejected");
+
+const vault = "0x" + "b".repeat(40), tx = "0x" + "c".repeat(64);
+const ref = V.makeSealedRef(vault, 3, tx);
+assert.deepEqual(V.parseSealedRef(ref), { vault, reportId: 3, tx }); n++; console.log("PASS sealed ref roundtrip");
+ok(V.parseSealedRef("garbage") === null, "bad sealed ref -> null");
+ok(V.parseSealedRef(null) === null, "null sealed ref -> null");
+
+// Error states are clear and role-specific (every step, every POV).
+ok(/Rejected in wallet/.test(V.friendlyError({ code: 4001 })), "wallet rejection message");
+ok(/tBNB/.test(V.friendlyError(new Error("insufficient funds for gas"))), "gas message");
+ok(/Program wallet/.test(V.friendlyError(new Error("execution reverted: NotProgram"))), "NotProgram message");
+ok(/Triager wallet/.test(V.friendlyError(new Error("NotTriager"))), "NotTriager message");
+ok(/did not submit/.test(V.friendlyError(new Error("NotResearcher"))), "NotResearcher message");
+ok(/already approved/.test(V.friendlyError(new Error("BadStatus"))), "BadStatus message");
+ok(/replay guard/.test(V.friendlyError(new Error("ReportHashReplay"))), "replay message");
+ok(V.STATUS.join() === "None,Submitted,Approved,Claimed,Rejected", "status names match contract enum");
+
+console.log(`\n${n}/${n} PASS`);
