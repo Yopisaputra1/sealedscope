@@ -52,6 +52,7 @@
     if (!doc) return page;
     var meta = PAGES[page];
     doc.title = meta.title;
+    if (doc.body) doc.body.dataset.page = page;
     var h = doc.getElementById("pageTitle");
     if (h) h.textContent = meta.heading;
     var sub = doc.getElementById("pageSub");

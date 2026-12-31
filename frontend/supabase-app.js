@@ -221,7 +221,7 @@
       const row = document.createElement("div");
       row.className = "sb-admin-row";
       const label = document.createElement("span");
-      label.textContent = `🛡️ ${r.email} · Admin`;
+      label.textContent = `${r.email} · Admin`;
       const acts = document.createElement("span");
       acts.className = "acts";
       const rv = document.createElement("button");
@@ -283,7 +283,7 @@
     shown.forEach(pr => {
       const row = document.createElement("div"); row.className = "sb-admin-row";
       const label = document.createElement("span");
-      label.textContent = `🏛️ ${pr.name} · ${pr.status} · caps ${capsText(pr.tier_caps)}`;
+      label.textContent = `${pr.name} · ${pr.status} · caps ${capsText(pr.tier_caps)}`;
       const acts = document.createElement("span"); acts.className = "acts";
       const v = document.createElement("button"); v.type = "button"; v.textContent = "View";
       v.onclick = () => showProjectDetail(pr, false);
@@ -370,7 +370,7 @@
       const ad = adminsList.find(a=>a.id===r.admin_id);
       const row = document.createElement("div"); row.className = "sb-admin-row";
       const label = document.createElement("span");
-      label.textContent = `🛡️ ${ad ? ad.email : r.admin_id} → ${pr ? pr.name : r.project_id}`;
+      label.textContent = `${ad ? ad.email : r.admin_id} → ${pr ? pr.name : r.project_id}`;
       const acts = document.createElement("span"); acts.className = "acts";
       const rm = document.createElement("button"); rm.type="button"; rm.textContent="Remove";
       rm.onclick = async () => {

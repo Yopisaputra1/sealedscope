@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" role="img" aria-label="SealedScope logo">
+  <defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
+    <stop offset="0" stop-color="#22d3c5"/><stop offset="1" stop-color="#a3e635"/>
+  </linearGradient></defs>
+  <rect width="48" height="48" rx="11" fill="#0e1420"/>
+  <circle cx="24" cy="24" r="14.5" fill="none" stroke="url(#g)" stroke-width="4.5"/>
+  <path d="M24 9.5 31 21.5M38.5 24 27 31M24 38.5 17 26.5M9.5 24 21 17" stroke="#eef3f8" stroke-width="3.4" stroke-linecap="round"/>
+  <circle cx="24" cy="24" r="4" fill="#a3e635"/>
+</svg>
