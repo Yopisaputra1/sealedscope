@@ -130,10 +130,14 @@ drop policy if exists reports_insert on public.reports;
 create policy reports_insert on public.reports for insert to authenticated
   with check (researcher_id = auth.uid() and public.current_role() = 'researcher');
 
--- Staff update status/tier (blind approve). Researchers cannot edit status.
+-- Admin-only update status/tier (blind approve). The program reads and
+-- chats but must NOT approve or set the tier; researchers cannot edit
+-- status either. UI hiding is not security — this policy is.
 drop policy if exists reports_update_staff on public.reports;
-create policy reports_update_staff on public.reports for update to authenticated
-  using (public.is_staff()) with check (public.is_staff());
+drop policy if exists reports_update_admin on public.reports;
+create policy reports_update_admin on public.reports for update to authenticated
+  using (public.current_role() = 'admin')
+  with check (public.current_role() = 'admin');
 
 -- messages: only people who can access the report; sender must be yourself.
 -- No update/delete policies: chat history is append-only.

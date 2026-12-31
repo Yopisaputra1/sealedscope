@@ -49,6 +49,12 @@ select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-000000000003
 select 'T7 admin reads report' as test, count(*) as rows_visible, 'expect 1' as expected
 from public.reports where id = '00000000-0000-0000-0000-0000000000aa';
 
+-- 7b) Program CAN read/chat but cannot approve or set tier (admin-only).
+--    EXPECT: UPDATE 0.
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-000000000004', true); -- PROGRAM
+update public.reports set status = 'approved', approved_tier = 4
+where id = '00000000-0000-0000-0000-0000000000aa';
+
 -- 8) Anonymous (no login) sees nothing.
 set local role anon;
 select 'T8 anon reads reports' as test, count(*) as rows_visible, 'expect 0' as expected

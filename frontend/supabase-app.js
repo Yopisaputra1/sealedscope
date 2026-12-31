@@ -11,6 +11,11 @@
   const configured = /^https:\/\/.+\.supabase\.co$/.test(cfg.url || "") &&
     typeof cfg.anonKey === "string" && cfg.anonKey.length > 20;
   if (!configured || !window.supabase) {
+    // No real auth available: fall back to the clearly-labelled local demo.
+    ["wallet-card", "demo-login", "simulator"].forEach(id => {
+      const el = $(id); if (el) el.hidden = false;
+    });
+    const auth = $("sbAuthForm"); if (auth) auth.hidden = true;
     statusEl.textContent =
       "Demo fallback active — Supabase config is empty, so the local demo above is used. " +
       "See SUPABASE-SETUP.md to switch on real login + chat.";
@@ -27,13 +32,48 @@
   const say = t => { statusEl.textContent = t; };
   const esc = t => String(t ?? "");
 
+  // UI gate: app features stay hidden until a session AND profile role are
+  // loaded. This is presentation only, NOT the security boundary — RLS in
+  // supabase/schema.sql (default-deny, per-row policies) is the real guard
+  // against anon/direct-API access and client-side tampering.
+  function applyGate() {
+    const loggedIn = !!me;
+    // Wallet + simulator unlock after login for every role. The demo role
+    // switcher stays hidden once real login exists, so nobody can confuse
+    // a demo role with their real profiles.role.
+    ["wallet-card", "simulator"].forEach(id => {
+      const el = $(id); if (el) el.hidden = !loggedIn;
+    });
+    const demo = $("demo-login"); if (demo) demo.hidden = true;
+    $("sbAuthForm").hidden = loggedIn;
+    $("sbApp").hidden = !loggedIn;
+    if (!loggedIn) {
+      // Never leave a previous user's data in the DOM after logout/expiry.
+      $("sbReports").textContent = "";
+      $("sbThread").textContent = "";
+      $("sbWho").textContent = "";
+    }
+    // Role features: researcher creates own reports; admin triages
+    // (status + blind tier); program reads/chats only — no approve tools.
+    $("sbNewReport").hidden = !(me && me.role === "researcher");
+    $("sbStaffTools").hidden = !(me && me.role === "admin");
+    const pn = $("sbProgramNote");
+    if (pn) pn.hidden = !(me && me.role === "program");
+  }
+
   function renderAuth() {
-    $("sbAuthForm").hidden = !!me;
-    $("sbApp").hidden = !me;
+    applyGate();
     if (me) {
       $("sbWho").textContent =
         `${me.email} · ${roleLabel[me.role] || me.role}`;
     }
+  }
+
+  function clearSession(message) {
+    if (channel) { sb.removeChannel(channel); channel = null; }
+    me = null; reports = []; activeReport = null;
+    renderAuth();
+    if (message) say(message);
   }
 
   async function loadProfile(user) {
@@ -67,8 +107,7 @@
       b.onclick = () => openReport(r.id);
       list.appendChild(b);
     });
-    $("sbNewReport").hidden = me.role !== "researcher";
-    $("sbStaffTools").hidden = !(me.role === "admin" || me.role === "program");
+    applyGate(); // role tools follow profiles.role, refreshed on every load
   }
 
   async function loadMessages() {
@@ -131,16 +170,14 @@
       return;
     }
     try { await loadProfile(data.session.user); say("Signed in."); }
-    catch (e) { say("Signed in, but profile failed: " + e.message); }
+    catch (e) { clearSession("Signed in, but profile failed: " + e.message); }
   }
 
   $("sbSignIn").onclick = () => auth("in");
   $("sbSignUp").onclick = () => auth("up");
   $("sbSignOut").onclick = async () => {
-    if (channel) sb.removeChannel(channel);
     await sb.auth.signOut();
-    me = null; activeReport = null;
-    renderAuth(); say("Signed out.");
+    clearSession("Signed out. App features are hidden again.");
   };
 
   $("sbCreateReport").onclick = async () => {
@@ -181,11 +218,21 @@
     await loadReports();
   };
 
-  // Restore an existing session on page load.
+  // Session expiry or sign-out in another tab: hide features and drop
+  // any loaded report/chat data right away.
+  sb.auth.onAuthStateChange((event) => {
+    if (event === "SIGNED_OUT" && me) {
+      clearSession("Session ended. Sign in again to use the app.");
+    }
+  });
+
+  // Restore an existing session on page load. Features stay hidden while
+  // this is loading, and stay hidden if it errors — no data leak on error.
+  applyGate();
   sb.auth.getSession().then(async ({ data }) => {
     if (data.session) {
       try { await loadProfile(data.session.user); say("Signed in."); }
-      catch (e) { say("Session found, profile failed: " + e.message); }
+      catch (e) { clearSession("Session found, profile failed: " + e.message); }
     } else {
       renderAuth();
       say("Real app ready — sign in or create an account.");
