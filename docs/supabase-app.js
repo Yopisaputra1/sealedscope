@@ -494,7 +494,11 @@
     body.textContent = example
       ? "Layout example made by our team — not a real program, not open for reports."
       : (pr.description || "") + " Scope: " + (pr.scope || "—") + " · Tier caps: " + capsText(pr.tier_caps) +
-        " · Status: " + pr.status + (pr.vault_address ? " · Vault: " + pr.vault_address + " (BSC testnet)" : " · Vault: not deployed yet — reports open after the Program deploys + funds it") + (pr.auditor_address ? " · Auditor: " + pr.auditor_address + " (receipt-only decrypt)" : " · No auditor");
+        " · Status: " + pr.status + (pr.vault_address ? " · Vault: " + pr.vault_address + " (BSC testnet)" : " · Vault: not deployed yet — reports open after the Program deploys + funds it") + (pr.auditor_address ? " · Auditor: " + pr.auditor_address + " (receipt-only decrypt)" : " · No auditor") +
+        (pr.out_of_scope ? " · Out of scope: " + pr.out_of_scope : "") +
+        (pr.safe_harbor ? " · Safe harbor: " + pr.safe_harbor : "") +
+        (pr.disclosure_policy ? " · Disclosure: " + pr.disclosure_policy : "") +
+        (pr.sla_days ? " · Triage SLA: " + pr.sla_days + " days" : "");
     d.append(h, body);
     if (!example && me && me.role === "researcher") {
       const b = document.createElement("button"); b.type = "button";
@@ -538,6 +542,9 @@
     let data, error;
     try {
       ({ data, error } = await withTimeout(sb.from("projects")
+        .select("id,slug,name,description,scope,tier_caps,status,vault_address,triager_address,auditor_address,program_wallet,out_of_scope,safe_harbor,disclosure_policy,sla_days")
+        .eq("status", "active").order("created_at", { ascending: false })));
+      if (error) ({ data, error } = await withTimeout(sb.from("projects")
         .select("id,slug,name,description,scope,tier_caps,status,vault_address,triager_address,auditor_address,program_wallet")
         .eq("status", "active").order("created_at", { ascending: false })));
     } catch (e) { error = e; }
@@ -549,11 +556,17 @@
   }
   const searchEl = $("sbProjectSearch");
   if (searchEl) searchEl.addEventListener("input", renderProjects);
+  ["sbReportSearch", "sbReportFilter"].forEach(id => {
+    const el = $(id); if (el) el.addEventListener("input", () => loadReports());
+  });
 
   async function loadMyProjects() {
-    const { data, error } = await sb.from("projects")
-      .select("id,slug,name,description,scope,tier_caps,status,vault_address,triager_address,auditor_address,program_wallet,vault_deploy_tx")
+    let { data, error } = await sb.from("projects")
+      .select("id,slug,name,description,scope,tier_caps,status,vault_address,triager_address,auditor_address,program_wallet,vault_deploy_tx,out_of_scope,safe_harbor,disclosure_policy,sla_days")
       .eq("owner_id", me.id).order("created_at", { ascending: false });
+    if (error) ({ data, error } = await sb.from("projects")
+      .select("id,slug,name,description,scope,tier_caps,status,vault_address,triager_address,auditor_address,program_wallet,vault_deploy_tx")
+      .eq("owner_id", me.id).order("created_at", { ascending: false }));
     const list = $("sbMyProjects"); if (!list) return;
     if (error) { list.textContent = "My projects unavailable — run supabase/migration-multi-project.sql once."; return; }
     myProjects = data; list.textContent = "";
@@ -588,6 +601,10 @@
         $("sbProjVault").value = pr.vault_address || ""; $("sbProjStatus").value = pr.status;
         if ($("sbProjTriager")) $("sbProjTriager").value = pr.triager_address || "";
         if ($("sbProjAuditor")) $("sbProjAuditor").value = pr.auditor_address || "";
+        if ($("sbProjOutScope")) $("sbProjOutScope").value = pr.out_of_scope || "";
+        if ($("sbProjSafeHarbor")) $("sbProjSafeHarbor").value = pr.safe_harbor || "";
+        if ($("sbProjDisclosure")) $("sbProjDisclosure").value = pr.disclosure_policy || "";
+        if ($("sbProjSla")) $("sbProjSla").value = pr.sla_days || 7;
         $("sbSaveProject").textContent = "Save project"; };
       acts.appendChild(e); row.append(label, acts); list.appendChild(row);
     });
@@ -660,13 +677,25 @@
       description: $("sbProjDesc").value.trim(), scope: $("sbProjScope").value.trim(),
       tier_caps: caps, status: $("sbProjStatus").value,
       triager_address: $("sbProjTriager")?.value.trim() || null,
-      auditor_address: $("sbProjAuditor")?.value.trim() || null };
+      auditor_address: $("sbProjAuditor")?.value.trim() || null,
+      out_of_scope: $("sbProjOutScope")?.value.trim() || "",
+      safe_harbor: $("sbProjSafeHarbor")?.value.trim() || "",
+      disclosure_policy: $("sbProjDisclosure")?.value.trim() || "",
+      sla_days: Math.min(90, Math.max(1, Number($("sbProjSla")?.value) || 7)) };
     const vaultVal = $("sbProjVault").value.trim();
     if (vaultVal) row.vault_address = vaultVal;
     const q = editingProject
       ? sb.from("projects").update(row).eq("id", editingProject)
       : sb.from("projects").insert(row);
-    const { error } = await q;
+    let { error } = await q;
+    if (error && /out_of_scope|safe_harbor|disclosure_policy|sla_days/.test(error.message)) {
+      ["out_of_scope","safe_harbor","disclosure_policy","sla_days"].forEach(k => delete row[k]);
+      const retry = editingProject
+        ? sb.from("projects").update(row).eq("id", editingProject)
+        : sb.from("projects").insert(row);
+      ({ error } = await retry);
+      if (!error) say("Project saved (policy fields need supabase/migration-platform-gaps.sql).");
+    }
     if (error) { say("Project save failed: " + error.message); return; }
     say(editingProject ? "Project saved." : "Project created. Next: set it Active, then Deploy vault from your wallet.");
     editingProject = null; saveBtn.textContent = "Create project";
@@ -710,7 +739,7 @@
     let data, error;
     try {
       ({ data, error } = await withTimeout(sb.from("reports")
-        .select("id,title,status,approved_tier,created_at,researcher_id,project_id,sealed_ask_ref,projects(name,vault_address)")
+        .select("id,title,summary,status,created_at,researcher_id,project_id,sealed_ask_ref,projects(name,vault_address)")
         .order("created_at", { ascending: false })));
     } catch (e) { error = e; }
     if (error) {
@@ -726,12 +755,17 @@
         ? "No reports yet — create your first sealed report below."
         : "No reports yet.";
     }
-    reports.forEach(r => {
+    const q = ($("sbReportSearch")?.value || "").toLowerCase();
+    const f = $("sbReportFilter")?.value || "";
+    reports.filter(r => (!f || r.status === f) &&
+      (!q || (r.title + " " + (r.projects?.name || "")).toLowerCase().includes(q)))
+    .forEach(r => {
       const b = document.createElement("button");
       b.type = "button";
       b.className = "sb-report" + (activeReport === r.id ? " on" : "");
-      b.textContent = `${r.projects?.name ? r.projects.name + " · " : ""}${r.title} · ${r.status}` +
-        (r.approved_tier != null ? ` · tier ${r.approved_tier}` : "");
+      // Approved tier is never shown: it stays sealed (see AUDIT.md).
+      const ageD = Math.max(0, Math.floor((Date.now() - new Date(r.created_at)) / 864e5));
+      b.textContent = `${r.projects?.name ? r.projects.name + " · " : ""}${r.title} · ${r.status} · ${ageD}d old`;
       b.onclick = () => openReport(r.id);
       list.appendChild(b);
     });
@@ -770,6 +804,16 @@
   async function openReport(id) {
     activeReport = id;
     activeReportRow = reports.find(r => r.id === id) || null;
+    const det = $("sbReportDetail");
+    if (det && activeReportRow) {
+      det.hidden = false; det.textContent = "";
+      const h = document.createElement("h3"); h.textContent = activeReportRow.title;
+      const body = document.createElement("p"); body.className = "hint";
+      body.textContent = (activeReportRow.summary || "(no summary)") +
+        " · Status: " + activeReportRow.status + " · Submitted: " +
+        new Date(activeReportRow.created_at).toLocaleString();
+      det.append(h, body);
+    }
     renderOnchainPanel();
     await loadReports();
     await loadMessages();
@@ -851,8 +895,12 @@
     try {
       const r = await V().claimOnchain(ref.vault, ref.reportId, ocSay);
       await audit(activeReportRow.project_id, "claim", r.tx, null);
+      // Sync web status (researcher cannot UPDATE reports directly;
+      // mark_report_claimed RPC only allows approved -> claimed for owner).
+      const sync = await sb.rpc("mark_report_claimed", { p_report_id: activeReportRow.id });
+      if (sync.error) ocSay("Claimed on-chain, but web status sync failed (" + sync.error.message + ") — run supabase/migration-audit-fixes.sql, then ask Admin to refresh.");
       ocSay("Claimed ✓ Payout sent encrypted to your wallet (min(ask, cap)). Receipt handle is on-chain for you/auditor.");
-      await ocRefresh();
+      await loadReports(); await ocRefresh();
       await loadMyProfile();
     } catch (e) { ocSay("Claim failed: " + V().friendlyError(e)); }
     finally { ocC.disabled = false; }
@@ -883,6 +931,15 @@
   if (refreshAdmins) refreshAdmins.onclick = () => loadAdmins();
   $("sbSignIn").onclick = () => auth("in");
   $("sbSignUp").onclick = () => auth("up");
+  const forgotBtn = $("sbForgot");
+  if (forgotBtn) forgotBtn.onclick = async () => {
+    const email = $("sbEmail").value.trim();
+    if (!email) { say("Fill your email first, then Forgot password."); return; }
+    const { error } = await sb.auth.resetPasswordForEmail(email,
+      { redirectTo: location.origin + location.pathname });
+    say(error ? "Reset failed: " + error.message
+              : "Password reset email sent — check your inbox.");
+  };
   $("sbSignOut").onclick = async () => {
     await sb.auth.signOut();
     clearSession("Signed out. App features are hidden again.");
@@ -890,9 +947,18 @@
 
   $("sbCreateReport").onclick = async () => {
     const title = $("sbTitle").value.trim();
-    const summary = $("sbSummary").value.trim();
+    const asset = $("sbAsset")?.value.trim() || "";
+    const category = $("sbCategory")?.value || "";
+    const impact = $("sbImpact")?.value.trim() || "";
+    const steps = $("sbSteps")?.value.trim() || "";
+    const summary = [$("sbSummary").value.trim(),
+      asset && "Asset: " + asset, category && "Category: " + category,
+      impact && "Impact: " + impact, steps && "Steps/proof: " + steps]
+      .filter(Boolean).join("\n").slice(0, 5000);
     const subSay = t => { const el = $("sbSubmitStatus"); if (el) el.textContent = t; say(t); };
     if (title.length < 3) { subSay("Report title needs at least 3 characters."); return; }
+    if (!asset) { subSay("Affected asset is required (contract / URL / function)."); return; }
+    if (steps.length < 10) { subSay("Steps to reproduce / proof are required (at least 10 characters)."); return; }
     const projectId = $("sbReportProject")?.value;
     if (!projectId) { subSay("Pick a project first — reports are bound to one project."); return; }
     const project = projects.find(pr => pr.id === projectId);
@@ -909,16 +975,22 @@
       const oc = await V().submitOnchain(project.vault_address, hash, severity, ask, subSay);
       const sealedRef = V().makeSealedRef(project.vault_address, oc.reportId, oc.tx);
       // 2) Then the web report, bound to the on-chain id. No plain ask stored.
-      const { data, error } = await sb.from("reports")
-        .insert({ researcher_id: me.id, project_id: projectId, title, summary, sealed_ask_ref: sealedRef })
+      let ins = await sb.from("reports")
+        .insert({ researcher_id: me.id, project_id: projectId, title, summary,
+                  asset, category, impact, steps, sealed_ask_ref: sealedRef })
         .select("id").single();
+      if (ins.error && /asset|category|impact|steps/.test(ins.error.message))
+        ins = await sb.from("reports")
+          .insert({ researcher_id: me.id, project_id: projectId, title, summary, sealed_ask_ref: sealedRef })
+          .select("id").single();
+      const { data, error } = ins;
       if (error) {
         subSay("On-chain report #" + oc.reportId + " submitted (" + oc.tx + ") but saving the web report failed: " +
           error.message + " — keep this reference and tell the Program: " + sealedRef);
         return;
       }
       await audit(projectId, "submit", oc.tx, oc.researcher);
-      $("sbTitle").value = ""; $("sbSummary").value = ""; if ($("sbAsk")) $("sbAsk").value = "";
+      ["sbTitle","sbSummary","sbAsset","sbImpact","sbSteps","sbAsk"].forEach(id => { if ($(id)) $(id).value = ""; });
       subSay("Sealed report submitted on-chain (#" + oc.reportId + ") and saved ✓ Chat with the Admin below.");
       await loadReports();
       await openReport(data.id);
@@ -943,10 +1015,22 @@
     if (!activeReport) { say("Pick a report first."); return; }
     const status = $("sbStatusSelect").value;
     const tierRaw = $("sbTierSelect").value;
-    const reason = $("sbDecisionReason")?.value.trim() || "";
+    const cat = $("sbDecisionCategory")?.value || "";
+    const reason = (cat ? "[" + cat + "] " : "") + ($("sbDecisionReason")?.value.trim() || "");
+    if (cat === "needs-info" && status !== "triaging") {
+      say("Needs-info keeps the report in Triaging — ask in chat, then Apply."); return;
+    }
     if (status === "rejected" && reason.length < 3) {
       say("Write the rejection reason first — every rejection needs a written reason.");
       return;
+    }
+    // Web status must never diverge from chain: approve/claim only via
+    // the on-chain buttons; reject on-chain when a vault report exists.
+    if (status === "approved" || status === "claimed") {
+      say("Use the on-chain Approve/Claim buttons — web-only " + status + " would diverge from the vault."); return;
+    }
+    if (status === "rejected" && activeReportRow?.sealed_ask_ref) {
+      say("Use Reject on-chain — this report exists in the vault."); return;
     }
     const patch = { status, approved_tier: tierRaw === "" ? null : +tierRaw };
     const { error } = await sb.from("reports").update(patch).eq("id", activeReport);

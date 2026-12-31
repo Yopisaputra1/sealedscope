@@ -113,6 +113,7 @@
     <input id="sbPassword" type="password" autocomplete="current-password" placeholder="Password">
     <button type="button" class="btn-block" id="sbSignIn">Sign in</button>
     <button type="button" class="reset" id="sbSignUp">New here? Create account</button>
+    <button type="button" class="reset" id="sbForgot">Forgot password?</button>
   </div>
   <div id="sbApp" hidden>
     <p class="hint"><b id="sbWho"></b> <button type="button" class="retry" id="sbSignOut">Sign out</button></p>
@@ -132,14 +133,27 @@
       <p class="hint small">Ask and claim amounts are never shown here or publicly — reputation is points from valid reports, tier and accepted ratio, never money.</p>
     </div>
     <h3>Reports</h3>
+    <label for="sbReportSearch">Search reports</label>
+    <input id="sbReportSearch" type="text" placeholder="Search title or project…">
+    <label for="sbReportFilter">Filter by status</label>
+    <select id="sbReportFilter"><option value="">All statuses</option><option value="submitted">Submitted</option><option value="triaging">Triaging</option><option value="approved">Approved</option><option value="rejected">Rejected</option><option value="claimed">Claimed</option></select>
     <div id="sbReports" class="sb-reports"></div>
+    <div id="sbReportDetail" class="sb-project-detail" hidden></div>
     <div id="sbNewReport" hidden>
       <label for="sbReportProject">Project</label>
       <select id="sbReportProject"><option value="">Pick a project…</option></select>
       <label for="sbTitle">New report title</label>
       <input id="sbTitle" type="text" maxlength="200" placeholder="Short title (no amounts)">
+      <label for="sbAsset">Affected asset (contract / URL / function)</label>
+      <input id="sbAsset" type="text" maxlength="500" placeholder="e.g. Vault.withdraw() or https://app.example.com/login">
+      <label for="sbCategory">Category</label>
+      <select id="sbCategory"><option>Access control</option><option>Reentrancy</option><option>Price / oracle</option><option>Accounting / rounding</option><option>Authentication</option><option>Injection</option><option>Logic error</option><option>Denial of service</option><option>Other</option></select>
       <label for="sbSummary">Summary</label>
-      <input id="sbSummary" type="text" maxlength="5000" placeholder="What is broken? Never write the ask amount here.">
+      <input id="sbSummary" type="text" maxlength="2000" placeholder="What is broken? Never write the ask amount here.">
+      <label for="sbImpact">Impact</label>
+      <input id="sbImpact" type="text" maxlength="2000" placeholder="Who loses what, how much at risk (no ask amount)">
+      <label for="sbSteps">Steps to reproduce / proof</label>
+      <textarea id="sbSteps" maxlength="5000" rows="4" placeholder="1. … 2. … 3. … (dummy/testnet proof only, never secrets)"></textarea>
       <label for="sbSeverity">Claimed severity (sealed on-chain)</label>
       <select id="sbSeverity"><option value="1">Low</option><option value="2" selected>Medium</option><option value="3">High</option><option value="4">Critical</option></select>
       <label for="sbAsk">Ask amount in cUSDCMock (sealed on-chain, never stored in plain text)</label>
@@ -161,6 +175,14 @@
       <input id="sbProjDesc" type="text" maxlength="2000" placeholder="What is this project?">
       <label for="sbProjScope">Scope (public)</label>
       <input id="sbProjScope" type="text" maxlength="5000" placeholder="In scope: … Out of scope: …">
+      <label for="sbProjOutScope">Out of scope</label>
+      <input id="sbProjOutScope" type="text" maxlength="2000" placeholder="e.g. third-party services, social engineering, DoS">
+      <label for="sbProjSafeHarbor">Safe harbor</label>
+      <input id="sbProjSafeHarbor" type="text" maxlength="2000" placeholder="Good-faith testing within scope will not be pursued legally…">
+      <label for="sbProjDisclosure">Disclosure policy</label>
+      <input id="sbProjDisclosure" type="text" maxlength="2000" placeholder="e.g. coordinated disclosure after fix or 90 days">
+      <label for="sbProjSla">Triage SLA (days)</label>
+      <input id="sbProjSla" type="number" min="1" max="90" value="7">
       <label for="sbProjCaps">Tier caps — reject, low, medium, high, critical</label>
       <input id="sbProjCaps" type="text" value="0,100,500,2000,10000">
       <label for="sbProjTriager">Admin / Triager wallet (approves blind — required to deploy)</label>
@@ -192,13 +214,11 @@
       <button type="button" class="retry" id="sbRefreshAdmins">Refresh Admin list</button>
     </div>
     <div id="sbStaffTools" hidden>
-      <label for="sbStatusSelect">Staff: set status</label>
+      <label for="sbStatusSelect">Staff: set status (approve/claim are on-chain only)</label>
       <select id="sbStatusSelect">
         <option value="submitted">Submitted</option>
         <option value="triaging">Triaging</option>
-        <option value="approved">Approved</option>
         <option value="rejected">Rejected</option>
-        <option value="claimed">Claimed</option>
       </select>
       <label for="sbTierSelect">Staff: approved tier (blind)</label>
       <select id="sbTierSelect">
@@ -206,6 +226,8 @@
         <option value="1">Low</option><option value="2">Medium</option>
         <option value="3">High</option><option value="4">Critical</option>
       </select>
+      <label for="sbDecisionCategory">Decision category</label>
+      <select id="sbDecisionCategory"><option value="">—</option><option value="valid">Valid</option><option value="duplicate">Duplicate</option><option value="not-applicable">Not applicable / out of scope</option><option value="needs-info">Needs more info</option><option value="informative">Informative</option></select>
       <label for="sbDecisionReason">Decision reason (written — required to reject)</label>
       <input id="sbDecisionReason" type="text" maxlength="1000" placeholder="Impact, proof, duplicate of… (never the ask)">
       <button type="button" class="btn-block" id="sbApplyStatus">Apply status / tier</button>
