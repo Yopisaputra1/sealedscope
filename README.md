@@ -35,17 +35,24 @@ why FHE is essential here, not decorative.
 | Item | Value |
 |---|---|
 | Network | BNB Smart Chain testnet (chain 97) |
-| Vault | `0xC25B396Ea70A20a53a8dECc84c3BaFAf18614CeC` |
+| Vault | `0xe95eb427c9c3106177d86ab22858d791617e2c06` |
 | Confidential token | cUSDCMock `0xbD875FBC6048461f703691793049Da082CeF9e78` |
 | Underlying | USDCMock `0xF468c93b4F9c5Fc72698d0674B7C5c61ceD124DC` |
-| Explorer | https://testnet.bscscan.com/address/0xC25B396Ea70A20a53a8dECc84c3BaFAf18614CeC |
+| Explorer | https://testnet.bscscan.com/address/0xe95eb427c9c3106177d86ab22858d791617e2c06 |
 
-End-to-end flow already executed on testnet (9 transactions): deploy, mint
-USDCMock, approve, wrap into cUSDCMock, set operator, fund encrypted 100,
-submit encrypted report (severity 2, requested 80), approve encrypted tier 2
-(cap 50), claim. Report 0 status is `3 = Claimed` and `nextReportId = 1`,
-verified by direct RPC reads. The payout was clamped homomorphically to
-`min(80, 50)`.
+End-to-end flow already executed on testnet: deploy, mint USDCMock, wrap
+into cUSDCMock, fund encrypted 500, submit encrypted report (severity 2,
+requested 400), approve encrypted tier 2 blind (cap 500), claim, grant
+auditor. Report 0 status is `3 = Claimed`, caps read live as
+`0 / 100 / 500 / 2000 / 10000`, and `nextReportId = 2` — the second report
+stays `Submitted` as the pre-approval blind-triage test. All verified by
+direct RPC reads; payout = `min(400, 500) = 400` cUSDCMock.
+
+Decrypt proof per role (testnet): the researcher decrypted own severity 2,
+ask 400, entitlement and receipt 400; the granted auditor decrypted only
+entitlement/receipt (severity/ask denied); the triager was denied
+everything, including before approval on report 1; program and unrelated
+wallets were denied.
 
 ## What stays encrypted, and who can decrypt
 

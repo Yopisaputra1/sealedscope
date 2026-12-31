@@ -18,7 +18,7 @@
 <p class="formula">payout = <b>min(ask, cap)</b></p>
 <div class="card" id="simulator">
   <h2>Try it — 4 steps <span class="simtag">Simulator</span></h2>
-  <p class="hint"><b>Local simulator</b> — runs in your browser, sends no transaction. No wallet, no real money. Preset: ask <b>80</b>, cap <b>50</b>, payout <b>50</b>.</p>
+  <p class="hint"><b>Local simulator — example numbers only.</b> Runs in your browser, sends no transaction. No wallet, no real money. Example preset: ask <b>80</b>, cap <b>50</b>, payout <b>50</b>. The real testnet proof below uses different amounts.</p>
 
   <div class="roles" role="group" aria-label="View as role">
     <span>View as:</span>
@@ -62,14 +62,38 @@
 
 <section>
   <h2>Already done on testnet</h2>
-  <p class="note">Real contract on BNB Smart Chain testnet. Funded 100 → asked 80 → cap 50 → claimed. Read live from the chain:</p>
+  <p class="note">Real contract on BNB Smart Chain testnet, full lifecycle executed: funded <b>500</b> cUSDCMock (encrypted) → researcher asked <b>400</b> (encrypted, severity 2) → triager approved tier 2 blind, cap <b>500</b> → researcher claimed <b>400</b> = min(400, 500). A second report was then submitted only to prove the triager still cannot decrypt before approval. Read live from the chain:</p>
   <div class="box proof">
-    <div class="row"><span>Vault</span><b><a href="https://testnet.bscscan.com/address/0xC25B396Ea70A20a53a8dECc84c3BaFAf18614CeC">0xC25B…4CeC ↗</a></b></div>
+    <div class="row"><span>Vault</span><b><a href="https://testnet.bscscan.com/address/0xe95eb427c9c3106177d86ab22858d791617e2c06">0xe95e…2c06 ↗</a></b></div>
     <div class="row"><span>Reports</span><b id="next">loading…</b></div>
     <div class="row"><span>Report 0</span><b id="reportStatus">loading…</b></div>
     <div class="row"><span>Caps</span><b id="caps">loading…</b></div>
   </div>
-  <p class="note"><a href="https://testnet.bscscan.com/address/0xC25B396Ea70A20a53a8dECc84c3BaFAf18614CeC">See vault on BscScan ↗</a> · <span id="status" role="status">Loading…</span> <button class="retry" id="retryProof" hidden>Retry</button></p>
+  <p class="note"><a href="https://testnet.bscscan.com/address/0xe95eb427c9c3106177d86ab22858d791617e2c06">See vault on BscScan ↗</a> · <span id="status" role="status">Loading…</span> <button class="retry" id="retryProof" hidden>Retry</button></p>
+  <div class="box">
+    <h3>Decrypt proof (per role, on testnet)</h3>
+    <ul>
+      <li><b>Researcher</b> decrypted own severity 2, ask 400, entitlement and receipt <b>400 cUSDCMock</b>.</li>
+      <li><b>Auditor</b> (granted) decrypted only entitlement/receipt 400 — severity and ask were denied.</li>
+      <li><b>Triager</b> was denied everything, including before approval on the second report — blind triage, proven not claimed.</li>
+      <li><b>Program / unrelated wallets</b> were denied too.</li>
+    </ul>
+  </div>
+</section>
+
+<section>
+  <h2>Who sees what</h2>
+  <div class="box">
+    <table class="matrix">
+      <tr><th>Role</th><th>Can see / decrypt</th><th>Cannot see</th></tr>
+      <tr><td>Researcher</td><td>Own severity, ask, payout, receipt</td><td>Other reports</td></tr>
+      <tr><td>Triager</td><td>Report hash, status; picks the tier</td><td>Ask, severity, payout</td></tr>
+      <tr><td>Auditor (granted)</td><td>Entitlement / receipt only</td><td>Severity, ask</td></tr>
+      <tr><td>Program</td><td>Funding, cap policy, status</td><td>Ask, tier, payout</td></tr>
+      <tr><td>Public</td><td>Hash, addresses, timing, status, caps</td><td>All amounts</td></tr>
+    </table>
+  </div>
+  <p class="note"><b>Why FHE?</b> The contract itself must compute min(ask, cap) while both numbers stay sealed — no trusted server, no reveal-then-pay step. A triager who could read the ask first could shade the tier against it; FHE removes that last-mover advantage, and caps committed in the constructor (no setter) stop the program moving the price after seeing an offer. Without FHE, the fairness property breaks.</p>
 </section>
 
 <section>

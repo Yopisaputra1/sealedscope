@@ -55,3 +55,4 @@ input:disabled,select:disabled{opacity:.55;cursor:not-allowed}
 .timeline li.done{color:var(--green);border-top-color:var(--green)}
 .timeline li.now{color:var(--ink);border-top-color:var(--ink)}
 .proof a{color:var(--green)}
+.matrix{width:100%;border-collapse:collapse;font-size:14px;line-height:1.45}.matrix th,.matrix td{text-align:left;padding:8px 6px;border-bottom:1px solid var(--line);vertical-align:top}.matrix th{color:var(--muted);font-size:12.5px}

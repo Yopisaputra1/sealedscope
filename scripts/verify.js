@@ -2,7 +2,7 @@
 const { ethers } = require("ethers");
 const ABI = ["function token() view returns (address)","function program() view returns (address)","function triager() view returns (address)","function severityCaps(uint256) view returns (uint64)","function nextReportId() view returns (uint256)","function getReport(uint256) view returns (address,bytes32,bytes32,bytes32,bytes32,bytes32,uint64,uint8)"];
 async function main() {
-  const vaultAddr = process.env.VAULT_ADDRESS || "0xC25B396Ea70A20a53a8dECc84c3BaFAf18614CeC";
+  const vaultAddr = process.env.VAULT_ADDRESS || "0xe95eb427c9c3106177d86ab22858d791617e2c06";
   const provider = new ethers.JsonRpcProvider(process.env.RPC_URL || "https://bsc-testnet-dataseed.bnbchain.org", 97);
   const v = new ethers.Contract(vaultAddr, ABI, provider);
   const caps = await Promise.all([0,1,2,3,4].map(i => v.severityCaps(i)));

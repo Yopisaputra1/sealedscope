@@ -91,7 +91,7 @@ render();
 
 // Live, read-only proof from BSC testnet.
 const RPC = "https://bsc-testnet-dataseed.bnbchain.org";
-const VAULT = "0xC25B396Ea70A20a53a8dECc84c3BaFAf18614CeC";
+const VAULT = "0xe95eb427c9c3106177d86ab22858d791617e2c06";
 const pad = n => BigInt(n).toString(16).padStart(64, "0");
 const word = (h, i) => h.slice(2 + i * 64, 2 + (i + 1) * 64);
 const asInt = (h, i) => BigInt("0x" + word(h, i));
@@ -126,7 +126,7 @@ async function loadProof() {
   try {
     const [next, report, ...capWords] = await Promise.all([
       call("0x6e79bbf6"),                 // nextReportId()
-      call("0x4e7f9b19" + pad(0)),        // reports(0)
+      call("0x4e7f9b19" + pad(0)),        // getReport(0)
       ...caps.map((_, i) => call("0xb4a38335" + pad(i))), // capByTier(i)
     ]);
     $("next").textContent = asInt(next, 0).toString();
