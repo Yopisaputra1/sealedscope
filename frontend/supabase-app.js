@@ -607,10 +607,9 @@
   function el(tag, cls, text) { const n=document.createElement(tag); if(cls)n.className=cls; if(text!=null)n.textContent=text; return n; }
   function projectAvatar(pr, cls) { const a=el("span","project-avatar"+(cls?" "+cls:""),initials(pr.name)); a.setAttribute("aria-hidden","true"); return a; }
   function hideProjectDetail() {
-    const d=$("sbProjectDetail"), feed=$("sbProjectFeed"), ex=$("sbProjectExamples");
+    const d=$("sbProjectDetail"), feed=$("sbProjectFeed");
     if(d){d.hidden=true;d.textContent="";}
     if(feed)feed.hidden=false;
-    if(ex)ex.hidden=false;
   }
   function detailSection(title, text) {
     if(!text) return null;
@@ -618,21 +617,19 @@
     sec.append(el("h3",null,title), el("p",null,text));
     return sec;
   }
-  function showProjectDetail(pr, example) {
+  function showProjectDetail(pr) {
     const d=$("sbProjectDetail"); if(!d)return;
-    const feed=$("sbProjectFeed"), ex=$("sbProjectExamples");
+    const feed=$("sbProjectFeed");
     if(feed)feed.hidden=true;
-    if(ex)ex.hidden=true;
     d.hidden=false; d.textContent="";
     const back=el("a","project-back","← All projects"); back.href="#/projects";
     const head=el("div","project-detail-head");
     const titleWrap=el("div");
-    titleWrap.append(el("h2",null,pr.name+(example?" — layout example only":"")),
-      el("p","project-meta",(example?"Layout example":pr.status||"active")+" · /"+(pr.slug||"project")));
+    titleWrap.append(el("h2",null,pr.name),
+      el("p","project-meta",(pr.status||"active")+" · /"+(pr.slug||"project")));
     head.append(projectAvatar(pr,"large"),titleWrap);
     d.append(back,head);
     if(pr.description) d.appendChild(el("p","project-description",pr.description));
-    if(example) d.appendChild(el("p","hint","Layout example made by our team — not a real project, not open for reports."));
     const facts=el("div","project-facts");
     [["Highest reward cap",String(maxCap(pr))+" cUSDCMock"],["Tier caps",capsText(pr.tier_caps)],
      ["Vault",pr.vault_address?"Deployed · BSC testnet":"Not deployed yet"],
@@ -645,7 +642,7 @@
      detailSection("Vault address",pr.vault_address?pr.vault_address+" (BSC testnet)":null),
      detailSection("Auditor",pr.auditor_address?pr.auditor_address+" — receipt-only decrypt":"No auditor disclosed")]
      .forEach(sec=>{if(sec)d.appendChild(sec);});
-    if(!example) {
+    {
       if(me && me.role==="researcher") {
         const b=el("button","btn-block","Submit a sealed report"); b.type="button";
         b.onclick=()=>{const sel=$("sbReportProject"); if(sel)sel.value=pr.id; location.hash="#/researcher"; say("Project selected: "+pr.name);};
@@ -658,26 +655,17 @@
   }
   function openProject(pr) {
     const target="#/projects/"+encodeURIComponent(pr.slug||pr.id);
-    if(location.hash===target) showProjectDetail(pr,false); else location.hash=target;
+    if(location.hash===target) showProjectDetail(pr); else location.hash=target;
   }
   function syncProjectRoute() {
     const m=/^#\/projects\/(.+)$/.exec(location.hash||"");
     if(m) {
       const key=decodeURIComponent(m[1]);
       const pr=projects.find(x=>x.slug===key||String(x.id)===key);
-      if(pr) showProjectDetail(pr,false);
+      if(pr) showProjectDetail(pr);
     } else if((location.hash||"")==="#/projects") hideProjectDetail();
   }
   window.addEventListener("hashchange",syncProjectRoute);
-  document.querySelectorAll("[data-example-project]").forEach(btn => {
-    btn.onclick = () => showProjectDetail({
-      name: btn.dataset.exampleProject,
-      slug: btn.dataset.exampleProject.toLowerCase().replace(/\s+/g,"-"),
-      description: "Example project card showing how a listing looks in the feed.",
-      scope: btn.dataset.exampleProject.startsWith("Solana") ? "example programs & wallets" : "example nodes & wallets",
-      tier_caps: [0,100,500,2000,10000], status:"example"
-    }, true);
-  });
   function renderProjects() {
     const q=($("sbProjectSearch")?.value||"").toLowerCase();
     const list=$("sbProjects"); if(!list)return;
@@ -1660,7 +1648,7 @@
     const summary = [$("sbSummary").value.trim(),
       asset && "Asset: " + asset, category && "Category: " + category,
       impact && "Impact: " + impact, steps && "Steps/proof: " + steps]
-      .filter(Boolean).join("\n").slice(0, 5000);
+      .filter(Boolean).join("\n");
     const subSay = t => { const el = $("sbSubmitStatus"); if (el) el.textContent = t; say(t); };
     if (title.length < 3) { subSay("Report title needs at least 3 characters."); return; }
     if (!asset) { subSay("Affected asset is required (contract / URL / function)."); return; }
@@ -1673,6 +1661,12 @@
     if (!V()) { subSay("Vault module failed to load — reload the page."); return; }
     const ask = $("sbAsk")?.value, severity = $("sbSeverity")?.value;
     if (!ask || Number(ask) <= 0) { subSay("Enter your ask amount (sealed on-chain, never stored in plain text)."); return; }
+    // Limits checked BEFORE the wallet transaction, never silently:
+    if (summary.length > 5000) { subSay("Report text is " + summary.length + "/5000 characters combined — shorten summary/impact/steps before submitting."); return; }
+    const pickedFiles = [...($("sbReportFiles")?.files || [])];
+    if (pickedFiles.length > 10) { subSay("Maximum 10 proof files per report — you picked " + pickedFiles.length + ". Remove some before submitting."); return; }
+    const tooBig = pickedFiles.find(f => f.size > 10485760);
+    if (tooBig) { subSay("Proof file " + tooBig.name + " is over the 10 MB limit — remove or shrink it before submitting."); return; }
     const btn = $("sbCreateReport"); btn.disabled = true;
     try {
       // 1) On-chain first: severity + ask encrypted; only the hash is public.
@@ -1698,7 +1692,7 @@
       await audit(projectId, "submit", oc.tx, oc.researcher);
       // Optional proof files: uploaded to the private bucket now that
       // the report row exists. A failed file never loses the report.
-      const files = [...($("sbReportFiles")?.files || [])].slice(0, 10);
+      const files = pickedFiles;
       let attachNote = "";
       for (const f of files) {
         try { await uploadAttachment(data.id, f); }
