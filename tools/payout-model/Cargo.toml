@@ -1,0 +1,6 @@
+[package]
+name = "payout-model"
+version = "0.1.0"
+edition = "2021"
+description = "SealedScope payout model: payout = min(ask, cap[tier])"
+license = "MIT"

@@ -5,48 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>SealedScope — Private bug-bounty payouts</title>
 <meta name="description" content="Try SealedScope: a private bug-bounty payout demo on BNB Smart Chain testnet with Zama FHE.">
-<style>
-:root{--bg:#f7f5ef;--card:#fffdf8;--ink:#17160f;--muted:#6f6a5c;--line:#ddd7c8;--green:#17573b;--soft:#e6efe8}
-*{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,Arial,sans-serif;-webkit-font-smoothing:antialiased}
-.wrap{max-width:760px;margin:0 auto;padding:20px 18px 48px}
-nav{display:flex;justify-content:space-between;align-items:center;padding:6px 0 18px}
-.logo{font-weight:800;font-size:20px}
-nav a{color:var(--green);font-weight:700;text-decoration:none;font-size:14px}
-h1{font-size:clamp(34px,9vw,54px);line-height:1.05;letter-spacing:-.03em;margin:10px 0}
-h1 em{color:var(--green)}
-.badges{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 18px}.badges span{border:1px solid var(--line);background:#fff;border-radius:999px;padding:7px 12px;font-size:12.5px;font-weight:700}.formula{font-family:ui-monospace,Menlo,monospace;font-size:clamp(18px,5vw,26px);font-weight:800;margin:0 0 20px}.formula b{color:var(--green)}.blur{filter:blur(5px);user-select:none}.sub{font-size:17px;line-height:1.55;color:#3c392c;margin:0 0 22px}
-.card{background:var(--card);border:1px solid var(--ink);border-radius:18px;padding:20px;box-shadow:6px 6px 0 rgba(23,22,15,.08)}
-.card h2{margin:0;font-size:24px}
-.hint{color:var(--muted);line-height:1.5;margin:8px 0 18px;font-size:15px}
-label{display:flex;justify-content:space-between;font-size:13px;font-weight:700;margin:18px 0 6px}
-input[type=range]{width:100%;height:40px;accent-color:var(--green)}
-select{width:100%;padding:14px;border:1px solid var(--line);border-radius:12px;background:#fff;font-size:16px}
-.steps{display:grid;gap:10px;margin-top:22px}
-@media(min-width:640px){.steps{grid-template-columns:1fr 1fr}}
-button{border:1px solid var(--ink);border-radius:14px;padding:16px;font-size:16px;font-weight:800;background:#fff;cursor:pointer;text-align:left}
-button small{display:block;font-weight:500;color:var(--muted);margin-top:3px;font-size:13px}
-button.next{background:var(--green);border-color:var(--green);color:#fff}
-button.next small{color:#d7eadd}
-button.done{background:var(--soft);border-color:var(--green);color:var(--green)}
-button:disabled{opacity:.45;cursor:not-allowed}
-.result{margin-top:20px;border-top:1px solid var(--line);padding-top:16px}
-.row{display:flex;justify-content:space-between;gap:16px;padding:9px 0;border-bottom:1px solid var(--line);font-size:15px}
-.row span{color:var(--muted)} .row b{text-align:right}
-.payout{font-size:40px;font-weight:900;color:var(--green);margin:14px 0 2px}
-.reset{width:100%;text-align:center;margin-top:14px;padding:12px;font-size:14px}
-section{margin-top:34px}
-section h2{font-size:26px;margin:0 0 8px}
-.proof{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13.5px}
-.proof b{word-break:break-all}
-.two{display:grid;gap:14px}
-@media(min-width:640px){.two{grid-template-columns:1fr 1fr}}
-.box{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px}
-.box h3{margin:0 0 10px}.box ul{margin:0;padding-left:18px;line-height:1.7;color:#3c392c}
-.note{color:var(--muted);line-height:1.6;font-size:14.5px}
-footer{margin-top:40px;border-top:1px solid var(--line);padding-top:18px;color:var(--muted);font-size:14px;line-height:1.7}
-footer a{color:var(--green);font-weight:700}
-</style>
+<link rel="stylesheet" href="styles.css">
 </head>
 <body>
 <main class="wrap">
@@ -115,36 +74,6 @@ footer a{color:var(--green);font-weight:700}
 </footer>
 </main>
 
-<script>
-const caps=[0,10,50,100,250];let step=0;
-const $=id=>document.getElementById(id);
-function render(){
-  $('askVal').textContent=$('ask').value;
-  const btns=[$('b1'),$('b2'),$('b3'),$('b4')];
-  btns.forEach((b,i)=>{b.disabled=i!==step;b.className=i<step?'done':(i===step?'next':'');if(i<step)b.querySelector('small').textContent='✓ Done';});
-  $('stStatus').textContent=['Not started','Funded','Submitted','Approved','Claimed'][step];
-  $('stAsk').innerHTML=step>=2?(step>=4?$('ask').value:'<span class=blur>80</span> hidden'):'—';
-  $('stCap').innerHTML=step>=3?(step>=4?caps[$('tier').value]:'<span class=blur>80</span> hidden'):'—';
-  $('payoutBox').hidden=step<4;
-  if(step>=4)$('payoutVal').textContent=Math.min(+$('ask').value,caps[$('tier').value])+' paid';
-}
-$('ask').oninput=render;$('tier').onchange=render;
-[$('b1'),$('b2'),$('b3'),$('b4')].forEach(b=>b.onclick=()=>{step++;render()});
-$('reset').onclick=()=>location.reload();
-render();
-
-const RPC="https://bsc-testnet-dataseed.bnbchain.org",VAULT="0xC25B396Ea70A20a53a8dECc84c3BaFAf18614CeC";
-const pad=n=>BigInt(n).toString(16).padStart(64,"0");
-async function call(data){const r=await fetch(RPC,{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({jsonrpc:"2.0",id:1,method:"eth_call",params:[{to:VAULT,data},"latest"]})});const j=await r.json();if(j.error)throw new Error(j.error.message);return j.result}
-const word=(h,i)=>h.slice(2+i*64,2+(i+1)*64),asInt=(h,i)=>BigInt("0x"+word(h,i));
-(async()=>{try{
-  $('next').textContent=asInt(await call("0x6e79bbf6"),0).toString();
-  const c=[];for(let i=0;i<5;i++)c.push(Number(asInt(await call("0xb4a38335"+pad(i)),0))/1e6);
-  $('caps').textContent=c.join(" / ");
-  const s=Number(asInt(await call("0x4e7f9b19"+pad(0)),7));
-  $('reportStatus').textContent=["None","Submitted","Approved","Claimed","Rejected"][s]||s;
-  $('status').textContent="Live, read-only.";
-}catch(e){$('status').textContent="Chain read failed: "+e.message}})();
-</script>
+<script src="app.js" defer></script>
 </body>
 </html>

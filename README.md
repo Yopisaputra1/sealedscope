@@ -77,8 +77,11 @@ verified by direct RPC reads. The payout was clamped homomorphically to
 ## Repository layout
 
 - `contracts/SealedScopeVault.sol` — vault contract (Zama FHE, ERC-7984)
-- `frontend/index.html` — static read-only demo page; reads live vault state
-  from BSC testnet JSON-RPC, no wallet or signature required
+- `frontend/` + `docs/` — demo site (`index.html` + `styles.css` + `app.js`):
+  4-step simulator plus live vault state from BSC testnet JSON-RPC,
+  no wallet or signature required (`docs/` is the GitHub Pages copy)
+- `tools/payout-model/` — Rust CLI mirroring the payout clamp
+  `min(ask, cap[tier])` with tests (`cargo run -- 80 2`, `cargo test`)
 - `scripts/testnet-flow.mjs` — end-to-end testnet flow used for the proof
   above (requires a local dummy wallet file that is never committed)
 - `scripts/local-flow.js` — local Hardhat flow
@@ -92,8 +95,9 @@ npm install
 npx hardhat compile
 ```
 
-Open `frontend/index.html` in a browser, or serve the folder with any static
-file server. The demo reads the deployed vault directly from BSC testnet.
+Serve the demo folder with any static file server (it loads `styles.css`
+and `app.js`): `python3 -m http.server -d frontend`. The demo reads the
+deployed vault directly from BSC testnet.
 
 To reproduce the testnet flow you need your own BSC testnet dummy wallet and
 a small amount of tBNB for gas. Never commit a private key; `.gitignore`
@@ -104,8 +108,7 @@ excludes the local dummy wallet file and env files.
 - Functioning app on Zama Protocol, deployed on BSC testnet: vault above,
   full flow executed and claimed.
 - Smart contract and frontend codebase: this repository.
-- Working demo on a website: `frontend/index.html` (deploy as a static site;
-  final public URL is filled in at submission time).
+- Working demo on a website: https://yopisaputra1.github.io/sealedscope/
 - Documentation: this README.
 - 3-minute video demo: script in `submission/VIDEO-SCRIPT.md`.
 - X thread/article: draft in `submission/X-THREAD.md`.
