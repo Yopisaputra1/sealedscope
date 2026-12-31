@@ -1,6 +1,6 @@
 // SealedScope role pages: one page per character, simple top nav,
 // page title at the top of the app. Hash routes so GitHub Pages works:
-//   #/home  #/projects  #/how  #/leaderboard  #/login  #/program  #/admin
+//   #/home  #/projects  #/how  #/leaderboard  #/login  #/signup  #/program  #/admin
 //   #/researcher  #/auditor
 // Before login only Home + Projects + How it works are in the nav;
 // the login page (reached from the header Sign in) holds the role
@@ -22,7 +22,9 @@
     leaderboard:{ title: "Leaderboard — SealedScope", heading: "Leaderboard.",
                   sub: "Hunter reputation points from valid reports — points, never money." },
     login:      { title: "Sign in — SealedScope", heading: "Sign in.",
-                  sub: "Pick your role, then sign in. Your role page appears after sign-in." },
+                  sub: "Welcome back. Your role page appears after sign-in." },
+    signup:     { title: "Create account — SealedScope", heading: "Create account.",
+                  sub: "Pick your role, add name, email and password — then verify your email." },
     program:    { title: "Project Owner — SealedScope", heading: "Project Owner.",
                   sub: "Create a project, deploy its vault, fund it." },
     admin:      { title: "Triager — SealedScope", heading: "Triager.",
@@ -51,10 +53,11 @@
     "leaderboard-page": ["leaderboard"],
     "wallet-card": ["program", "admin", "researcher", "auditor"],
     "project-directory": ["projects"],
-    "real-app": ["login", "program", "admin", "researcher"],
+    "real-app": ["login", "signup", "program", "admin", "researcher"],
     "auditor-panel": ["auditor"],
     "demo-login": ["researcher"],
     "simulator": ["how"],
+    "simulator-locked": ["how"],
     "workflow": ["how"],
     "proof-section": ["how"],
     "matrix-section": ["how"],
@@ -85,7 +88,7 @@
       if (!auth.known || !auth.role) return "login";
       return auth.role === page ? page : auth.role;
     }
-    if (page === "login" && !auth.demo && auth.known && auth.role) return auth.role;
+    if ((page === "login" || page === "signup") && !auth.demo && auth.known && auth.role) return auth.role;
     return page;
   }
   function setAuth(role) {
@@ -148,6 +151,20 @@
       var el = doc.getElementById(id);
       if (el) el.style.display = visibleOn(BLOCK_PAGES, id, page) ? "" : "none";
     });
+    // Simulator is login-only (Yopi 2027-01-01): real signed-in role
+    // unlocks it on How it works; signed-out, unknown-auth and the
+    // no-account demo fallback all get the locked card instead.
+    var signedIn = auth.known && !auth.demo && !!auth.role;
+    var sim = doc.getElementById("simulator");
+    if (sim) { sim.hidden = !signedIn; sim.style.display = page === "how" && signedIn ? "" : "none"; }
+    // Sign in and Create account are separate pages/forms: name + role
+    // picker live only on signup, forgot/resend/social only on sign-in.
+    var signInForm = doc.getElementById("sbSignInForm");
+    if (signInForm) signInForm.hidden = page === "signup";
+    var signUpForm = doc.getElementById("sbSignUpForm");
+    if (signUpForm) signUpForm.hidden = page !== "signup";
+    var locked = doc.getElementById("simulator-locked");
+    if (locked) locked.style.display = page === "how" && !signedIn ? "" : "none";
     Object.keys(SUB_PAGES).forEach(function (id) {
       var el = doc.getElementById(id);
       if (el) el.style.display = visibleOn(SUB_PAGES, id, page) ? "" : "none";

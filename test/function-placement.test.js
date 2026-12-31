@@ -23,7 +23,7 @@ ok(buttons.every(b => refs.has(b) || js.includes('"' + b + '"')), "every button 
 ok(P.BLOCK_PAGES["home-summary"].join() === "home", "home explanation only on Home");
 ok(P.BLOCK_PAGES["project-directory"].join() === "projects", "project feed only on Projects");
 ok(P.BLOCK_PAGES["how-page"].join() === "how", "FAQ/how only on How it works");
-ok(P.BLOCK_PAGES["real-app"].join() === "login,program,admin,researcher", "real app on login + role pages, never Projects/Home");
+ok(P.BLOCK_PAGES["real-app"].join() === "login,signup,program,admin,researcher", "real app on login/signup + role pages, never Projects/Home");
 ok(P.BLOCK_PAGES["auditor-panel"].join() === "auditor", "auditor panel only on Auditor");
 ok(P.BLOCK_PAGES["wallet-card"].join() === "program,admin,researcher,auditor", "wallet card only after login (role/auditor)");
 
@@ -85,6 +85,27 @@ ok(sbJs.includes("sel.disabled=true"), "project preset locked in detail submit f
 ok(sbJs.includes("parkHome.appendChild(parkForm)"), "form parked before detail wipe");
 ok(!sbJs.includes('location.hash="#/researcher"; say("Project selected'), "detail submit no longer bounces to Hunter");
 
+// Sign in / Create account separate pages+forms; forgot under password.
+const signInBlock = html.slice(html.indexOf('id="sbSignInForm"'), html.indexOf('id="sbSignUpForm"'));
+const signUpBlock = html.slice(html.indexOf('id="sbSignUpForm"'), html.indexOf('id="sbApp"'));
+ok(signInBlock.includes('id="sbEmail"') && signInBlock.includes('id="sbPassword"') &&
+   !signInBlock.includes("sbUpName") && !signInBlock.includes("data-requested-role"),
+   "sign-in form: email+password only, no name/role picker");
+ok(signInBlock.indexOf('id="sbPassword"') < signInBlock.indexOf('id="sbForgot"') &&
+   signInBlock.indexOf('id="sbForgot"') < signInBlock.indexOf('id="sbSignIn"'),
+   "forgot password directly under password, above sign-in button");
+ok(signInBlock.includes('href="#/signup">Create account'), "sign-in links to create account page");
+ok(signInBlock.indexOf('New here?') < signInBlock.indexOf('id="sbGoogle"'),
+   "New here / Create account sits above Google");
+ok(signUpBlock.includes('id="sbUpName"') && signUpBlock.includes('id="sbUpEmail"') &&
+   signUpBlock.includes('id="sbUpPassword"') && signUpBlock.includes('id="sbSignUp">Create account'),
+   "create account form: name+email+password+button");
+ok(signUpBlock.includes("data-requested-role") && signUpBlock.includes('href="#/login">Sign in'),
+   "role picker on signup, links back to sign in");
+ok(!signUpBlock.includes('id="sbForgot"') && !signUpBlock.includes('id="sbGoogle"'),
+   "no forgot/social inside create account form");
+ok(P.PAGES.signup && P.resolvePage("signup") === "signup", "signup own route");
+ok(css.includes(':not([data-route="signup"])'), "pre-paint gate knows signup route");
 ok(P.BLOCK_PAGES["leaderboard-page"].join() === "leaderboard", "leaderboard own page");
 ok(html.indexOf('id="sbLeaderboard"') > html.indexOf('id="leaderboard-page"') &&
    html.indexOf('id="sbLeaderboard"') < html.indexOf('id="how-page"'), "leaderboard block outside Home");

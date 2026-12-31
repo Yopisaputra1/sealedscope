@@ -369,14 +369,21 @@ html[data-route]:not([data-route="home"]) #home-summary{display:none!important}
 html[data-route]:not([data-route="how"]) #how-page{display:none!important}
 html[data-route]:not([data-route="leaderboard"]) #leaderboard-page{display:none!important}
 html[data-route]:not([data-route="projects"]) #project-directory{display:none!important}
-html[data-route]:not([data-route="login"]):not([data-route="program"]):not([data-route="admin"]):not([data-route="researcher"]) #real-app{display:none!important}
+html[data-route]:not([data-route="login"]):not([data-route="signup"]):not([data-route="program"]):not([data-route="admin"]):not([data-route="researcher"]) #real-app{display:none!important}
 html[data-route]:not([data-route="auditor"]) #auditor-panel{display:none!important}
 html[data-route]:not([data-route="how"]) #workflow,
 html[data-route]:not([data-route="how"]) #proof-section,
 html[data-route]:not([data-route="how"]) #matrix-section,
 html[data-route]:not([data-route="how"]) #hidden-section{display:none!important}
 html[data-route]:not([data-route="researcher"]) #demo-login{display:none!important}
-html[data-route]:not([data-route="how"]) #simulator{display:none!important}
+html[data-route]:not([data-route="how"]) #simulator,
+html[data-route]:not([data-route="how"]) #simulator-locked{display:none!important}
+#simulator[hidden]{display:none!important}
+.check-row{display:flex;gap:10px;align-items:flex-start;margin:14px 0;font-weight:600}
+.check-row input{width:auto;margin-top:3px}
+#roleJob{margin:14px 0}
+#roleJob ul{margin:8px 0 0;padding-left:20px;line-height:1.7;color:var(--muted)}
+#bReject{margin-top:12px}
 #sbSubmitHome{display:none!important}
 /* Header Sign in stays top-right on every width, never in the nav row. */
 .topbar-actions{margin-left:auto}

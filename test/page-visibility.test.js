@@ -18,7 +18,7 @@ for (const id of ["real-app", "auditor-panel", "home-summary", "project-director
   ok(tag.test(html), `#${id} default-hidden`);
 }
 // 3. CSS gates #real-app off every non-login/role page (incl. Projects).
-ok(/:not\(\[data-route="login"\]\):not\(\[data-route="program"\]\)[^{]*#real-app\{display:none!important\}/.test(css),
+ok(/:not\(\[data-route="login"\]\):not\(\[data-route="signup"\]\):not\(\[data-route="program"\]\)[^{]*#real-app\{display:none!important\}/.test(css),
    "CSS hides #real-app outside login/role pages");
 ok(/:not\(\[data-route="projects"\]\) #project-directory\{display:none!important\}/.test(css),
    "CSS hides #project-directory outside Projects");
@@ -55,6 +55,28 @@ ok(P.apply("login") === "login", "login resolves");
 ok(els["real-app"].style.display === "", "Sign in shown on Login");
 ok(els["project-directory"].style.display === "none", "Projects feed hidden on Login");
 ok(global.document.documentElement.dataset.route === "login", "route synced: login");
+
+ok(P.apply("signup") === "signup", "signup resolves");
+ok(els["real-app"].style.display === "", "Create account shown on Signup");
+ok(els["sbSignUpForm"].hidden === false && els["sbSignInForm"].hidden === true,
+   "signup page shows create-account form only");
+ok(P.apply("login") === "login" && els["sbSignInForm"].hidden === false &&
+   els["sbSignUpForm"].hidden === true, "login page shows sign-in form only");
+
+// Simulator login-only: locked signed-out/demo, unlocked signed-in on How.
+P.setAuth(null);
+ok(P.apply("how") === "how" && els["simulator"].style.display === "none" &&
+   els["simulator-locked"].style.display === "", "simulator locked signed out");
+P.setDemo();
+ok(P.apply("how") === "how" && els["simulator"].style.display === "none",
+   "simulator locked in demo fallback");
+P.setAuth("researcher");
+ok(P.apply("how") === "how" && els["simulator"].style.display === "" &&
+   els["simulator"].hidden === false && els["simulator-locked"].style.display === "none",
+   "simulator unlocked signed in");
+P.setAuth(null);
+ok(P.apply("how") === "how" && els["simulator"].hidden === true,
+   "simulator re-locks on logout");
 
 ok(P.apply("home") === "home", "home resolves");
 ok(els["real-app"].style.display === "none", "Sign in hidden on Home");

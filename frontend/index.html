@@ -6,12 +6,12 @@
 <title>SealedScope — Private bug-bounty payouts</title>
 <meta name="description" content="Try SealedScope: a private bug-bounty payout demo on BNB Smart Chain testnet with Zama FHE.">
 <link rel="icon" href="logo.svg" type="image/svg+xml">
-<link rel="stylesheet" href="styles.css?v=20270101-placementfix">
+<link rel="stylesheet" href="styles.css?v=20270101-simulatorfix">
 <script>/* Stamp the hash route before first paint: page blocks are
    CSS-gated on it, so Sign in never renders inside Projects (or any
    wrong page) while deferred scripts / CDNs are still loading. */
 (function(){var m=/^#\/([a-z]+)/.exec(location.hash||"");
-var ok={home:1,projects:1,how:1,leaderboard:1,login:1,program:1,admin:1,researcher:1,auditor:1};
+var ok={home:1,projects:1,how:1,leaderboard:1,login:1,signup:1,program:1,admin:1,researcher:1,auditor:1};
 document.documentElement.dataset.route=(m&&ok[m[1]])?m[1]:"home";})();</script>
 </head>
 <body>
@@ -70,7 +70,7 @@ document.documentElement.dataset.route=(m&&ok[m[1]])?m[1]:"home";})();</script>
     <div class="box feature"><h4>Private report chat</h4><p>One realtime thread per report. Access-controlled, not end-to-end encrypted.</p></div>
     <div class="box feature"><h4>Attachments &amp; notifications</h4><p>Private proof files with SHA-256, plus in-app notifications the database creates itself.</p></div>
     <div class="box feature"><h4>Sign in your way</h4><p>Email, Google, or connect wallet (signature only). Edit your profile and connect/disconnect your wallet there. You confirm every transaction yourself.</p></div>
-    <div class="box feature"><h4>Simulator &amp; testnet proof</h4><p>Replay fund → submit → approve blind → claim, and read the executed testnet proof.</p></div>
+    <div class="box feature"><h4>Simulator &amp; testnet proof</h4><p>After sign-in, replay fund → submit → approve blind → claim as each role — every role sees and does something different. The executed testnet proof is public.</p></div>
     <div class="box feature"><h4>Role profiles</h4><p>Reputation from valid reports and tiers — points, never money. Amounts appear nowhere.</p></div>
     <div class="box feature"><h4>Hunter leaderboard</h4><p>Public reputation points from valid reports. Points only — ask and claim amounts never rank anyone.</p></div>
     <div class="box feature"><h4>Honest limits</h4><p>Amounts are private, metadata is not. Testnet demo, mock token, not audited, no real funds.</p></div>
@@ -165,31 +165,41 @@ document.documentElement.dataset.route=(m&&ok[m[1]])?m[1]:"home";})();</script>
 <div class="card login-card" id="real-app" style="display:none">
   <h2 id="sbAppTitle">Sign in</h2>
   <p class="hint small" id="sbStatus" role="status">Checking session…</p>
-  <p class="hint small" id="sbGateNote">Pick your role, then sign in — your role page appears after sign-in. Row-level security enforces access server-side.</p>
+  <p class="hint small" id="sbGateNote">Your role page appears after sign-in. New here? Create account first, then verify your email. Row-level security enforces access server-side.</p>
   <div id="sbAuthForm">
-    <p class="hint small"><b>Pick your role.</b> Hunter starts after email verification · Triager needs Project Owner approval · Project Owner needs SealedScope owner approval.</p>
-    <div class="login-roles" role="radiogroup" aria-label="Choose your role">
-      <button type="button" class="login-role" data-requested-role="program" role="radio" aria-checked="false">Project Owner</button>
-      <button type="button" class="login-role" data-requested-role="admin" role="radio" aria-checked="false">Triager</button>
-      <button type="button" class="login-role on" data-requested-role="researcher" role="radio" aria-checked="true">Hunter</button>
+    <div id="sbSignInForm">
+      <label for="sbEmail">Email</label>
+      <input id="sbEmail" type="email" autocomplete="email" placeholder="you@example.com">
+      <label for="sbPassword">Password</label>
+      <input id="sbPassword" type="password" autocomplete="current-password" placeholder="Password">
+      <button type="button" class="reset" id="sbForgot">Forgot password?</button>
+      <button type="button" class="btn-block" id="sbSignIn">Sign in with email</button>
+      <p class="hint">New here? <a href="#/signup">Create account</a></p>
+      <div class="auth-divider"><span>or</span></div>
+      <div class="social-grid">
+        <button type="button" class="social-btn" id="sbGoogle">Continue with Google</button>
+        <button type="button" class="social-btn" id="sbWalletSignIn">Sign in with wallet</button>
+      </div>
+      <p class="hint small">Google uses Google’s verified email identity; wallet accounts have no email. Wallet sign-in signs a message only — no transaction, no gas, no token approval. A brand-new Google/wallet account starts as Hunter; pick another role on Create account first if you need one (approval still applies).</p>
+      <button type="button" class="reset" id="sbResend">Resend confirmation email</button>
     </div>
-    <label for="sbName">Name (display name, for new accounts)</label>
-    <input id="sbName" type="text" autocomplete="name" maxlength="60" placeholder="e.g. night-hunter">
-    <label for="sbEmail">Email</label>
-    <input id="sbEmail" type="email" autocomplete="email" placeholder="you@example.com">
-    <label for="sbPassword">Password</label>
-    <input id="sbPassword" type="password" autocomplete="current-password" placeholder="Password">
-    <button type="button" class="btn-block" id="sbSignIn">Sign in with email</button>
-    <div class="auth-divider"><span>or</span></div>
-    <div class="social-grid">
-      <button type="button" class="social-btn" id="sbGoogle">Continue with Google</button>
-      <button type="button" class="social-btn" id="sbWalletSignIn">Sign in with wallet</button>
+    <div id="sbSignUpForm" hidden>
+      <p class="hint small"><b>Pick your role.</b> Hunter starts after email verification · Triager needs Project Owner approval · Project Owner needs SealedScope owner approval.</p>
+      <div class="login-roles" role="radiogroup" aria-label="Choose your role">
+        <button type="button" class="login-role" data-requested-role="program" role="radio" aria-checked="false">Project Owner</button>
+        <button type="button" class="login-role" data-requested-role="admin" role="radio" aria-checked="false">Triager</button>
+        <button type="button" class="login-role on" data-requested-role="researcher" role="radio" aria-checked="true">Hunter</button>
+      </div>
+      <label for="sbUpName">Name</label>
+      <input id="sbUpName" type="text" autocomplete="name" maxlength="60" placeholder="e.g. night-hunter">
+      <label for="sbUpEmail">Email</label>
+      <input id="sbUpEmail" type="email" autocomplete="email" placeholder="you@example.com">
+      <label for="sbUpPassword">Password</label>
+      <input id="sbUpPassword" type="password" autocomplete="new-password" placeholder="At least 6 characters">
+      <button type="button" class="btn-block" id="sbSignUp">Create account</button>
+      <p class="hint small" id="sbConfirmNote">Email accounts must verify their email before use. Checking whether verified email delivery is active…</p>
+      <p class="hint">Already have an account? <a href="#/login">Sign in</a></p>
     </div>
-    <p class="hint small">Email accounts must verify their email before use. Google uses Google’s verified email identity; wallet accounts have no email. Connect wallet signs a sign-in message only — no transaction, no gas, no token approval. Google/wallet accounts start as Hunter unless you picked another role above (approval still applies).</p>
-    <button type="button" class="reset" id="sbSignUp">New here? Create account</button>
-    <button type="button" class="reset" id="sbForgot">Forgot password?</button>
-    <button type="button" class="reset" id="sbResend">Resend confirmation email</button>
-    <p class="hint small" id="sbConfirmNote">Email verification is required for email accounts. Checking whether verified email delivery is active…</p>
     <p class="hint small">Auditor? No account needed — <a href="#/auditor">check a receipt with your auditor wallet</a>.</p>
   </div>
   <div id="sbApp" hidden>
@@ -436,9 +446,14 @@ document.documentElement.dataset.route=(m&&ok[m[1]])?m[1]:"home";})();</script>
   </div>
 </div>
 
-<div class="card" id="simulator" style="display:none">
-  <h2>Try it — 4 steps <span class="simtag">Simulator</span></h2>
-  <p class="hint"><b>Simulator — no transaction, no wallet.</b> Same caps as the real vault. Preset matches the testnet proof: ask <b>400</b>, Medium cap <b>500</b>, payout <b>400</b>.</p>
+<div class="card" id="simulator-locked" style="display:none">
+  <h2>Simulator <span class="simtag">Sign-in required</span></h2>
+  <p class="hint" id="simulatorLockedText">The role simulator unlocks after sign-in. Use <b>Sign in</b> at the top right, then come back to How it works — each role (Project Owner, Hunter, Triager, Auditor) gets different controls and sees different numbers, exactly like the vault.</p>
+</div>
+
+<div class="card" id="simulator" style="display:none" hidden>
+  <h2>Try it — 4 steps, 4 different roles <span class="simtag">Simulator · signed in</span></h2>
+  <p class="hint"><b>Simulator — no transaction, no wallet.</b> Switch <b>View as</b> to act as each role: only the Project Owner can fund, only the Hunter can submit and claim, only the Triager can approve or reject (blind), and the Auditor can only read a granted receipt. If a button is disabled, you are viewing as the wrong role for that step. Preset matches the testnet proof: fund <b>500</b>, ask <b>400</b>, Medium cap <b>500</b>, receipt <b>400</b>.</p>
 
   <div class="roles" role="group" aria-label="View as role">
     <span>View as:</span>
@@ -448,18 +463,39 @@ document.documentElement.dataset.route=(m&&ok[m[1]])?m[1]:"home";})();</script>
     <button type="button" class="role" data-role="auditor" aria-pressed="false">Auditor</button>
   </div>
   <div class="sees" id="sees" aria-live="polite"></div>
+  <div class="box" id="roleJob" aria-live="polite"></div>
+  <p class="hint" id="simNext" role="status"></p>
 
-  <label for="ask">Hunter asks for <span><b id="askVal">400</b></span></label>
-  <input id="ask" type="range" min="1" max="1000" step="10" value="400" aria-describedby="askHint">
-  <p class="hint small" id="askHint">Set the ask before submitting. It locks once submitted, like on-chain.</p>
-  <label for="tier">Triager approves tier</label>
-  <select id="tier">
-    <option value="0">Reject — cap 0</option>
-    <option value="1">Low — cap 100</option>
-    <option value="2" selected>Medium — cap 500</option>
-    <option value="3">High — cap 2000</option>
-    <option value="4">Critical — cap 10000</option>
-  </select>
+  <div id="fundControl" hidden>
+    <label for="fund">Project Owner funds the vault with <span><b id="fundVal">500</b></span></label>
+    <input id="fund" type="range" min="0" max="10000" step="10" value="500" aria-describedby="fundHint">
+    <p class="hint small" id="fundHint">Only you see this amount. Fund less than the entitlement and the claim receipt is capped at the vault balance.</p>
+    <label class="check-row" for="auditorGrant"><input id="auditorGrant" type="checkbox"> Disclose an Auditor for this report (receipt-only decrypt; decided before approval, permanent after)</label>
+  </div>
+
+  <div id="askControl" hidden>
+    <label for="severity">Hunter claimed severity (sealed)</label>
+    <select id="severity">
+      <option value="1">Low</option>
+      <option value="2" selected>Medium</option>
+      <option value="3">High</option>
+      <option value="4">Critical</option>
+    </select>
+    <label for="ask">Hunter asks for <span><b id="askVal">400</b></span></label>
+    <input id="ask" type="range" min="1" max="10000" step="10" value="400" aria-describedby="askHint">
+    <p class="hint small" id="askHint">Only you see the ask and severity. Both lock once submitted, like on-chain. Asking above the tier cap never pays above the cap.</p>
+  </div>
+
+  <div id="tierControl" hidden>
+    <label for="tier">Triager approves tier (blind — ask stays sealed)</label>
+    <select id="tier">
+      <option value="1">Low — cap 100</option>
+      <option value="2" selected>Medium — cap 500</option>
+      <option value="3">High — cap 2000</option>
+      <option value="4">Critical — cap 10000</option>
+    </select>
+    <p class="hint small">Judge impact and proof, never the ask. Reject is a separate decision below and needs a written reason in the real report thread.</p>
+  </div>
 
   <div class="steps">
     <button id="b1">1 · Fund<small>Project Owner funds the vault, amount hidden</small></button>
@@ -467,19 +503,22 @@ document.documentElement.dataset.route=(m&&ok[m[1]])?m[1]:"home";})();</script>
     <button id="b3" disabled>3 · Approve<small>Triager approves, cannot see ask</small></button>
     <button id="b4" disabled>4 · Claim<small>Hunter gets paid once</small></button>
   </div>
+  <button type="button" class="reset" id="bReject" hidden>Reject report (Triager only)</button>
 
   <div class="result" aria-live="polite">
     <div class="row"><span>Status</span><b id="stStatus">Not started</b></div>
+    <div class="row"><span>Vault funding</span><b id="stFund">—</b></div>
     <div class="row"><span>Ask</span><b id="stAsk">—</b></div>
-    <div class="row"><span>Cap</span><b id="stCap">—</b></div>
+    <div class="row"><span>Severity</span><b id="stSeverity">—</b></div>
+    <div class="row"><span>Approved cap</span><b id="stCap">—</b></div>
+    <div class="row"><span>Entitlement</span><b id="stEntitlement">—</b></div>
     <ol class="timeline" id="timeline" aria-label="Report timeline">
       <li data-t="1">Funded</li><li data-t="2">Submitted</li><li data-t="3">Approved</li><li data-t="4">Claimed</li>
     </ol>
-    <div id="payoutBox" hidden><div class="payout" id="payoutVal"></div><div class="hint">Paid = min(ask, cap). Only the hunter sees this.</div></div>
+    <div id="payoutBox" hidden><div class="payout" id="payoutVal"></div><div class="hint" id="payoutHint">Receipt = min(ask, cap, vault funding).</div></div>
   </div>
   <button class="reset" id="reset">↺ Start again</button>
 </div>
-
 
 <details class="fold card-fold" id="workflow" style="display:none">
   <summary>Workflow — every point of view</summary>
@@ -586,14 +625,15 @@ document.documentElement.dataset.route=(m&&ok[m[1]])?m[1]:"home";})();</script>
 <script src="https://cdn.jsdelivr.net/npm/ethers@6.18.0/dist/ethers.umd.min.js"></script>
 <script src="vault-artifact.js?v=20270101-signinfix"></script>
 <script src="vault.js?v=20270101-signinfix" defer></script>
-<script src="pages.js?v=20270101-placementfix" defer></script>
+<script src="pages.js?v=20270101-simulatorfix" defer></script>
 <script src="auditor.js?v=20270101-signinfix" defer></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="app.js?v=20270101-placementfix" defer></script>
+<script src="simulator.js?v=20270101-simulatorfix" defer></script>
+<script src="app.js?v=20270101-simulatorfix" defer></script>
 <script src="profile.js?v=20270101-signinfix" defer></script>
 <script src="auth-providers.js?v=20270101-emailverify" defer></script>
 <script src="dashboard.js?v=20270101-signinfix" defer></script>
-<script src="supabase-app.js?v=20270101-emailverify" defer></script>
+<script src="supabase-app.js?v=20270101-simulatorfix" defer></script>
 <script src="wallet.js?v=20270101-signinfix" defer></script>
 </body>
 </html>

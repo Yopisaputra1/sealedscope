@@ -8,8 +8,13 @@ const stepLabels = [
 ];
 let step = 0;
 let askSnapshot = null;   // locked at Submit, like the sealed on-chain ask
+let severitySnapshot = null;
 let tierSnapshot = null;  // locked at Approve, like the sealed on-chain tier
+let fundSnapshot = null;  // locked at Fund, Owner-only number
+let grantSnapshot = false; // Auditor disclosed before approval; permanent after
+let rejected = false;     // Triager reject() — separate from approve tier 0
 let role = "researcher";
+const SIM = window.SealedScopeSimulator;
 
 // Demo login + local report chat. No wallet, no password, nothing leaves the browser.
 const roleNames = {
@@ -55,7 +60,7 @@ function renderDashboard() {
   const status = ["Not started", "Funded", "Submitted", "Approved", "Claimed"][step];
   const panels = {
     program: `<h3>Project Owner dashboard</h3>
-      You fund the vault and set the cap policy.
+      You fund the vault. Cap policy was fixed at deploy — there is no setter.
       <ul><li>Report status: <b>${status}</b></li>
       <li>Cap policy: public (${caps.join(" / ")})</li>
       <li>Hunter ask: <b>••• hidden</b> — never shown to you</li>
@@ -63,7 +68,7 @@ function renderDashboard() {
     triager: `<h3>Triager dashboard</h3>
       You review the report and pick the tier — blind.
       <ul><li>Report status: <b>${status}</b></li>
-      <li>Report hash &amp; severity discussion: in the chat below</li>
+      <li>Report text &amp; chat: readable in the thread; on-chain severity stays sealed from you</li>
       <li>Hunter ask: <b>••• hidden</b> — you cannot see it, before or after approving</li>
       <li>Next: approve a tier (step 3) without seeing the ask</li></ul>`,
     researcher: `<h3>Hunter dashboard</h3>
@@ -83,53 +88,104 @@ function renderDashboard() {
 
 function render() {
   $("askVal").textContent = $("ask").value;
-  // Once submitted/approved, the sealed values cannot change retroactively.
-  $("ask").disabled = step >= 2;
-  $("tier").disabled = step >= 3;
+  $("fundVal").textContent = $("fund").value;
+  // Each control belongs to exactly one role; other roles never see it.
+  $("fundControl").hidden = role !== "program";
+  $("askControl").hidden = role !== "researcher";
+  $("tierControl").hidden = role !== "triager";
+  $("fund").disabled = step >= 1;
+  // Auditor is disclosed by the Project Owner before approval; the ACL
+  // grant is permanent once approval happens, so the toggle locks then.
+  $("auditorGrant").disabled = step >= 3 || rejected;
+  $("ask").disabled = step >= 2 || rejected;
+  $("severity").disabled = step >= 2 || rejected;
+  $("tier").disabled = step >= 3 || rejected;
   const btns = [$("b1"), $("b2"), $("b3"), $("b4")];
   btns.forEach((b, i) => {
-    b.disabled = i !== step;
-    b.className = i < step ? "done" : i === step ? "next" : "";
-    if (i === step) b.setAttribute("aria-current", "step");
+    const mine = SIM.canAct(role, step, rejected) && i === step;
+    b.disabled = !mine;
+    b.className = i < step || (rejected && i === 2) ? "done" : mine ? "next" : "";
+    if (mine) b.setAttribute("aria-current", "step");
     else b.removeAttribute("aria-current");
-    b.querySelector("small").textContent = i < step ? "✓ Done" : stepLabels[i];
+    b.querySelector("small").textContent =
+      rejected && i === 2 ? "✕ Rejected by Triager" :
+      i < step ? "✓ Done" :
+      i === step ? (mine ? "Your move — " + stepLabels[i]
+                          : "Waiting for " + SIM.ROLE_NAMES[SIM.ACTORS[i]] + " — switch View as") :
+      stepLabels[i];
   });
-  const rejected = step >= 4 && caps[tierSnapshot] === 0;
-  $("stStatus").textContent = rejected
-    ? "Rejected"
+  $("bReject").hidden = !SIM.canReject(role, step, rejected);
+  const status = rejected ? "Rejected"
     : ["Not started", "Funded", "Submitted", "Approved", "Claimed"][step];
-  const hidden = '<span class="blur" aria-hidden="true">•••</span> hidden';
-  $("stAsk").innerHTML = step >= 2 ? (step >= 4 ? askSnapshot : hidden) : "—";
-  $("stCap").innerHTML = step >= 3 ? (step >= 4 ? caps[tierSnapshot] : hidden) : "—";
-  $("payoutBox").hidden = step < 4;
-  if (step >= 4) {
-    const payout = Math.min(askSnapshot, caps[tierSnapshot]);
-    $("payoutVal").textContent = payout + " paid";
+  $("stStatus").textContent = status;
+  const vis = SIM.visibility(role, step, grantSnapshot, rejected);
+  const hidden = '<span class="blur" aria-hidden="true">•••</span> sealed from you';
+  const sevNames = ["", "Low", "Medium", "High", "Critical"];
+  $("stFund").innerHTML = step < 1 ? "—" : vis.fund ? fundSnapshot : hidden;
+  $("stAsk").innerHTML = step < 2 ? "—" : vis.ask ? askSnapshot : hidden;
+  $("stSeverity").innerHTML = step < 2 ? "—" : vis.severity ? sevNames[severitySnapshot] : hidden;
+  $("stCap").innerHTML = step < 3 || rejected ? "—" : vis.cap ? caps[tierSnapshot] : hidden;
+  const amt = step >= 3 && !rejected
+    ? SIM.amounts(askSnapshot, tierSnapshot, fundSnapshot) : null;
+  $("stEntitlement").innerHTML = !amt ? "—" : vis.entitlement ? amt.entitlement : hidden;
+  $("payoutBox").hidden = !(amt && vis.receipt);
+  if (amt && vis.receipt) {
+    $("payoutVal").textContent = amt.receipt + " received";
+    $("payoutHint").textContent = role === "auditor"
+      ? "Auditor receipt (granted): actual transferred amount. Ask, severity and tier stay sealed."
+      : "Receipt = min(ask, cap, vault funding). Only you" +
+        (grantSnapshot ? " and the disclosed Auditor" : "") + " can read it.";
   }
   document.querySelectorAll("#timeline li").forEach(li => {
     const t = +li.dataset.t;
-    li.className = t <= step ? "done" : t === step + 1 ? "now" : "";
-    if (rejected && t === 4) li.textContent = "Rejected";
-    else if (t === 4) li.textContent = "Claimed";
+    li.className = t <= step ? "done" : t === step + 1 && !rejected ? "now" : "";
+    if (t === 3) li.textContent = rejected ? "Rejected" : "Approved";
+    if (t === 4) li.textContent = "Claimed";
   });
-  const askNow = askSnapshot ?? +$("ask").value;
-  const capNow = caps[tierSnapshot ?? +$("tier").value];
-  const payNow = Math.min(askNow, capNow);
+  $("simNext").textContent = rejected
+    ? "Report rejected by the Triager. No claim exists — start again to replay."
+    : step >= 4 ? "Done. Switch View as to check what each role can and cannot read."
+    : SIM.canAct(role, step, rejected)
+      ? "Your move as " + SIM.ROLE_NAMES[role] + "."
+      : "Next actor: " + SIM.ROLE_NAMES[SIM.ACTORS[step]] +
+        ". As " + SIM.ROLE_NAMES[role] + " you cannot do this step — switch View as.";
+  const jobs = {
+    program: `<h3>Project Owner — your job</h3><ul>
+      <li><b>Can:</b> fund the vault (step 1), disclose an Auditor before approval.</li>
+      <li><b>Cannot:</b> submit, approve, reject or claim.</li>
+      <li><b>Sees:</b> own funding, public cap policy (${caps.join(" / ")}), status.</li>
+      <li><b>Never sees:</b> ask, severity, approved tier, entitlement, receipt.</li></ul>`,
+    researcher: `<h3>Hunter — your job</h3><ul>
+      <li><b>Can:</b> set sealed severity + ask, submit (step 2), claim once (step 4).</li>
+      <li><b>Cannot:</b> fund the vault or approve your own report.</li>
+      <li><b>Sees:</b> own ask/severity, entitlement after approval, receipt after claim.</li>
+      <li><b>Never sees:</b> approved tier/cap or the vault funding amount.</li></ul>`,
+    triager: `<h3>Triager — your job</h3><ul>
+      <li><b>Can:</b> approve a tier blind or reject with a reason (step 3).</li>
+      <li><b>Cannot:</b> fund, submit or claim.</li>
+      <li><b>Sees:</b> report text/chat, status, and the tier/cap you chose.</li>
+      <li><b>Never sees:</b> ask, severity, funding, entitlement or receipt.</li></ul>`,
+    auditor: `<h3>Auditor — your job</h3><ul>
+      <li><b>Can:</b> read entitlement/receipt only, and only if the Project Owner disclosed you before approval.</li>
+      <li><b>Cannot:</b> fund, submit, approve, reject or claim — no lifecycle action at all.</li>
+      <li><b>Sees:</b> public metadata and status${grantSnapshot && step >= 3 && !rejected ? ", plus the granted entitlement/receipt" : ""}.</li>
+      <li><b>Never sees:</b> ask, severity, tier/cap or funding.</li></ul>`,
+  };
+  $("roleJob").innerHTML = jobs[role];
   const views = {
-    program: `As <b>Project Owner</b> you see: your funding, the public cap policy, report status. You cannot see the ask, tier or payout.`,
-    researcher: step >= 4
-      ? `As <b>Hunter</b> you see your own ask (<b>${askNow}</b>) and payout (<b>${payNow}</b>). Nobody else does.`
-      : `As <b>Hunter</b> you know your ask (<b>${askNow}</b>). It stays sealed from the triager and the public.`,
-    triager: `As <b>Triager</b> you see the report hash and status, and you pick the tier. You <b>cannot</b> see the ask — so you cannot shade the tier against it.`,
-    auditor: step >= 4
-      ? `As <b>Auditor</b> (only if granted) you can decrypt the receipt: payout <b>${payNow}</b>. Without a grant, you see public metadata only.`
-      : `As <b>Auditor</b> you see public metadata only, unless the hunter grants you decrypt access to the receipt.`,
+    program: `As <b>Project Owner</b> you see your funding and status. The ask, tier and payout stay sealed from you — you cannot lowball what you cannot read.`,
+    researcher: step >= 4 && !rejected
+      ? `As <b>Hunter</b> you read your receipt. The approved tier and funding stay sealed from you.`
+      : `As <b>Hunter</b> only you know your severity and ask. They stay sealed from Triager, Owner and public.`,
+    triager: `As <b>Triager</b> you judge impact and proof and pick the tier. You <b>cannot</b> see the ask — so you cannot shade the tier against it.`,
+    auditor: grantSnapshot
+      ? `As <b>Auditor</b> (disclosed by the Project Owner) you may decrypt entitlement/receipt only. Ask, severity and tier stay sealed.`
+      : `As <b>Auditor</b> without disclosure you see public metadata only — no entitlement, no receipt.`,
   };
   $("sees").innerHTML = views[role];
   renderDashboard();
   renderChat();
 }
-
 document.querySelectorAll(".role").forEach(b => {
   b.onclick = () => {
     role = b.dataset.role;
@@ -173,24 +229,42 @@ $("chatClear").onclick = () => {
 };
 
 $("ask").oninput = render;
+$("fund").oninput = render;
+$("severity").onchange = render;
 $("tier").onchange = render;
+$("auditorGrant").onchange = () => {
+  if (role !== "program" || step >= 3 || rejected) { $("auditorGrant").checked = grantSnapshot; return; }
+  grantSnapshot = $("auditorGrant").checked;
+  render();
+};
 [$("b1"), $("b2"), $("b3"), $("b4")].forEach((b, i) => {
   b.onclick = () => {
-    if (i !== step) return;
-    if (i === 1) askSnapshot = +$("ask").value;
+    // Actor guard, not just order: the wrong role can never advance a step.
+    if (i !== step || !SIM.canAct(role, step, rejected)) return;
+    if (i === 0) fundSnapshot = +$("fund").value;
+    if (i === 1) { askSnapshot = +$("ask").value; severitySnapshot = +$("severity").value; }
     if (i === 2) tierSnapshot = +$("tier").value;
     step++;
     render();
   };
 });
-$("reset").onclick = () => {
-  step = 0;
-  askSnapshot = null;
-  tierSnapshot = null;
-  $("ask").value = 400;
-  $("tier").value = 2;
+$("bReject").onclick = () => {
+  if (!SIM.canReject(role, step, rejected)) return;
+  rejected = true;
   render();
 };
+function resetSimulator() {
+  step = 0;
+  askSnapshot = null; severitySnapshot = null; tierSnapshot = null;
+  fundSnapshot = null; grantSnapshot = false; rejected = false;
+  $("fund").value = 500; $("ask").value = 400;
+  $("severity").value = 2; $("tier").value = 2;
+  $("auditorGrant").checked = false;
+  render();
+}
+$("reset").onclick = resetSimulator;
+// Logout must not leave a played simulator (ask/payout) in the DOM.
+window.SealedScopeSimulatorReset = resetSimulator;
 render();
 
 // Live, read-only proof from BSC testnet.
@@ -249,7 +323,7 @@ async function loadProof() {
     $("status").textContent =
       "Could not read the chain right now (" +
       (e.name === "AbortError" ? "timed out" : e.message) +
-      "). The simulator above still works.";
+      "). The simulator unlocks after sign-in.";
     $("retryProof").hidden = false;
   }
 }

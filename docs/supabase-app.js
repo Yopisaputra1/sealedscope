@@ -13,9 +13,15 @@
     typeof cfg.anonKey === "string" && cfg.anonKey.length > 20;
   if (!configured || !window.supabase) {
     // No real auth available: fall back to the clearly-labelled local demo.
-    ["wallet-card", "demo-login", "simulator"].forEach(id => {
+    ["wallet-card", "demo-login"].forEach(id => {
       const el = $(id); if (el) el.hidden = false;
     });
+    // Simulator stays locked in demo fallback: login-only means real login.
+    const simLocked = $("simulator"); if (simLocked) simLocked.hidden = true;
+    const lockedCard = $("simulator-locked"); if (lockedCard) lockedCard.hidden = false;
+    const lockedText = $("simulatorLockedText");
+    if (lockedText) lockedText.textContent =
+      "The role simulator unlocks after real sign-in. This demo fallback has no account, so it stays locked.";
     const auth = $("sbAuthForm"); if (auth) auth.hidden = true;
     statusEl.textContent =
       "Demo fallback active — Supabase config is empty, so the local demo is used. " +
@@ -89,6 +95,7 @@
     else if (intended) { pickedRole = intended; paintPicker(); }
   }
   window.addEventListener("hashchange", syncPickerFromHash);
+  window.addEventListener("hashchange", () => { if (!me) applyGate(); });
   paintPicker(); // default Hunter visibly selected on direct #/login landing
   document.querySelectorAll("[data-requested-role]").forEach(btn => {
     btn.onclick = () => {
@@ -125,7 +132,7 @@
       syncPickerFromHash();
     }
     const title = $("sbAppTitle");
-    if (title) title.textContent = loggedIn ? (roleLabel[me.role] || me.role) + " workspace" : "Account";
+    if (title) title.textContent = loggedIn ? (roleLabel[me.role] || me.role) + " workspace" : (location.hash === "#/signup" ? "Create account" : "Sign in");
     const gateNote = $("sbGateNote");
     if (gateNote) gateNote.hidden = loggedIn;
     const dashIn = $("sbDashSignIn"), dashRole = $("sbDashRole");
@@ -139,13 +146,14 @@
         dashRole.textContent = "Open my " + (roleLabel[me.role] || me.role) + " page";
       }
     }
-    // Wallet card unlocks after login for every role. The simulator is
-    // a no-wallet explanation on How it works, visible signed in or out.
+    // Wallet card and the role simulator unlock after login only.
     // The demo role
     // switcher stays hidden once real login exists, so nobody can confuse
     // a demo role with their real profiles.role.
     const wc = $("wallet-card"); if (wc) wc.hidden = false; // page-gated to role/Auditor pages
-    const sim = $("simulator"); if (sim) sim.hidden = false;
+    const sim = $("simulator"); if (sim) sim.hidden = !loggedIn;
+    const simLock = $("simulator-locked"); if (simLock) simLock.hidden = loggedIn;
+    if (!loggedIn && window.SealedScopeSimulatorReset) window.SealedScopeSimulatorReset();
     const demo = $("demo-login"); if (demo) demo.hidden = true;
     $("sbAuthForm").hidden = loggedIn;
     $("sbApp").hidden = !loggedIn;
@@ -170,6 +178,7 @@
         const el = $(id); if (el) el.textContent = "";
       });
       const pd = $("sbProfileDetail"); if (pd) pd.textContent = "";
+      ["sbPassword", "sbUpPassword"].forEach(id => { const el = $(id); if (el) el.value = ""; });
       ["sbPseudonym", "sbProfileWallet", "sbBio"].forEach(id => {
         const el = $(id); if (el) el.value = "";
       });
@@ -1597,22 +1606,25 @@
   }
 
   async function auth(mode) {
-    const email = $("sbEmail").value.trim();
-    const password = $("sbPassword").value;
+    const up = mode === "up";
+    const emailEl = $(up ? "sbUpEmail" : "sbEmail");
+    const passwordEl = $(up ? "sbUpPassword" : "sbPassword");
+    const email = emailEl.value.trim();
+    const password = passwordEl.value;
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
       say("Enter a valid email address first, then " +
-        (mode === "up" ? "Create account." : "Sign in."));
-      $("sbEmail").focus(); return;
+        (up ? "Create account." : "Sign in."));
+      emailEl.focus(); return;
     }
-    const name = ($("sbName")?.value || "").trim();
-    if (mode === "up" && name.length < 2) {
-      say("Enter your name (display name, at least 2 characters) to create your account.");
-      $("sbName").focus(); return;
+    const name = ($("sbUpName")?.value || "").trim();
+    if (up && name.length < 2) {
+      say("Enter your name (at least 2 characters) to create your account.");
+      $("sbUpName").focus(); return;
     }
     if (password.length < 6) {
       say("Password needs at least 6 characters" +
-        (mode === "up" ? " to create your account." : "."));
-      $("sbPassword").focus(); return;
+        (up ? " to create your account." : "."));
+      passwordEl.focus(); return;
     }
     if (mode === "up") {
       // Mandatory verification, fail closed: never call signUp unless
@@ -1639,11 +1651,15 @@
       // sends nothing — say so instead of "check your inbox".
       if (mode === "up" && data.user && Array.isArray(data.user.identities) &&
           data.user.identities.length === 0) {
+        $("sbEmail").value = email;
+        location.hash = "#/login";
         say("That email already has an account — sign in instead. Not confirmed yet? Use Resend confirmation email below.");
         return;
       }
       if (!data.session) {
-        $("sbPassword").value = "";
+        $("sbUpPassword").value = "";
+        $("sbEmail").value = email;
+        location.hash = "#/login";
         say(pickedRole === "researcher"
           ? "Account created — verify your email to continue. We sent a confirmation link to your email. Open it (check spam), then sign in as Hunter. You can't use SealedScope until your email is verified. No link after a minute? Resend below."
           : `Account created — verify your email to continue. We sent a confirmation link to your email. Open it (check spam), then sign in — your ${roleLabel[pickedRole]} request will show as pending ${pickedRole === "admin" ? "Project Owner" : "SealedScope owner"} approval. You can't use SealedScope until your email is verified.`);
@@ -1654,7 +1670,9 @@
         // used (config race/autoconfirm). Never enter the app from it.
         try { await sb.auth.signOut(); } catch (e) { /* local gate still applies */ }
         clearSession("Email verification is required before using SealedScope, so this new session was signed out. If a confirmation email arrives, open its link, then sign in. If none arrives, verified email delivery is not active yet.");
-        $("sbPassword").value = "";
+        $("sbUpPassword").value = "";
+        $("sbEmail").value = email;
+        location.hash = "#/login";
         return;
       }
       try {
@@ -1703,11 +1721,12 @@
         : "If that email has an unconfirmed account, a new confirmation link is on its way — check inbox/spam, it returns here to sign in. Already confirmed? Just sign in. Wait 60 seconds before resending.");
     } finally { resendBtn.disabled = false; }
   };
-  // Enter in email/password = sign in (no <form> to submit).
-  ["sbName", "sbEmail", "sbPassword"].forEach(id => {
+  // Enter submits the form you are actually on (no <form> element).
+  [["sbEmail", "in"], ["sbPassword", "in"],
+   ["sbUpName", "up"], ["sbUpEmail", "up"], ["sbUpPassword", "up"]].forEach(([id, mode]) => {
     const el = $(id);
     if (el) el.addEventListener("keydown", e => {
-      if (e.key === "Enter") { e.preventDefault(); auth("in"); }
+      if (e.key === "Enter") { e.preventDefault(); auth(mode); }
     });
   });
   loadAuthSettings();
