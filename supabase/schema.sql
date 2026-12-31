@@ -490,6 +490,13 @@ returns boolean language sql stable security definer set search_path = public as
     where id = auth.uid() and role = 'admin' and role_status = 'approved'), false)
 $$;
 
+create or replace function public.is_approved_admin_id(aid uuid)
+returns boolean language sql stable security definer set search_path = public as $$
+  select coalesce(exists (
+    select 1 from public.profiles
+    where id = aid and role = 'admin' and role_status = 'approved'), false)
+$$;
+
 create or replace function public.owns_project(pid uuid)
 returns boolean language sql stable security definer set search_path = public as $$
   select coalesce(exists (
@@ -547,9 +554,7 @@ create policy project_admins_select on public.project_admins for select to authe
 drop policy if exists project_admins_insert on public.project_admins;
 create policy project_admins_insert on public.project_admins for insert to authenticated
   with check (assigned_by = auth.uid() and public.owns_project(project_id)
-    and exists (select 1 from public.profiles p
-                where p.id = admin_id and p.role = 'admin'
-                  and p.role_status = 'approved'));
+    and public.is_approved_admin_id(admin_id));
 
 drop policy if exists project_admins_delete on public.project_admins;
 create policy project_admins_delete on public.project_admins for delete to authenticated
@@ -558,7 +563,7 @@ create policy project_admins_delete on public.project_admins for delete to authe
 -- Reports: bound to an ACTIVE project at insert; read/update per project.
 drop policy if exists reports_select on public.reports;
 create policy reports_select on public.reports for select to authenticated
-  using (public.can_access_report(id));
+  using (researcher_id = auth.uid() or public.can_access_report(id));
 
 drop policy if exists reports_insert on public.reports;
 create policy reports_insert on public.reports for insert to authenticated
