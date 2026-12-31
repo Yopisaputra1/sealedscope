@@ -12,10 +12,25 @@
 <nav><span class="logo">SealedScope</span><a href="https://github.com/Yopisaputra1/sealedscope">GitHub ↗</a></nav>
 
 <h1>Private bug-bounty <em>payouts.</em></h1>
-<div class="badges"><span>Zama FHE</span><span>BSC testnet</span><span>No wallet needed</span></div>
+<div class="badges"><span>Zama FHE</span><span>BSC testnet</span><span>Wallet optional</span></div>
 <p class="sub">The researcher asks for a reward in secret. The triager approves in secret. The contract pays the smaller number — without revealing either one.</p>
 
 <p class="formula">payout = <b>min(ask, cap)</b></p>
+
+<div class="card login-card" id="wallet-card">
+  <h2>Connect wallet <span class="simtag">BSC testnet · 97</span></h2>
+  <p class="hint" id="walletStatus" role="status">Not connected. Connecting only shares your address — no transaction, no signature.</p>
+  <div class="result" style="margin-top:0;border-top:0;padding-top:0">
+    <div class="row"><span>Address</span><b id="walletAddress">Not connected</b></div>
+    <div class="row"><span>Network</span><b id="walletNetwork">BNB Smart Chain Testnet (97)</b></div>
+  </div>
+  <div class="chat-form" style="margin-top:14px">
+    <button type="button" id="walletConnect">Connect wallet</button>
+    <button type="button" id="walletSwitch" hidden>Switch to BSC testnet</button>
+    <button type="button" id="walletDisconnect" hidden>Disconnect</button>
+  </div>
+  <p class="hint small">MetaMask or any injected wallet. Testnet only — never use a wallet holding real funds for demos.</p>
+</div>
 
 <div class="card login-card" id="real-app">
   <h2>Real app <span class="simtag">Supabase</span></h2>
@@ -193,5 +208,6 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="app.js" defer></script>
 <script src="supabase-app.js" defer></script>
+<script src="wallet.js" defer></script>
 </body>
 </html>
