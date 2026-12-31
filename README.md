@@ -85,14 +85,21 @@ verified by direct RPC reads. The payout was clamped homomorphically to
 - `scripts/testnet-flow.mjs` — end-to-end testnet flow used for the proof
   above (requires a local dummy wallet file that is never committed)
 - `scripts/local-flow.js` — local Hardhat flow
+- `test/` — Hardhat tests (roles, committed caps, lifecycle guards)
+- `scripts/deploy.js` / `scripts/verify.js` — env-driven deploy + read-only check
+- `src/config.ts` + `types/` — TypeScript deployment config and types
+- `tools/payout-model/` — Rust mirror of the payout clamp, with tests
+- `.github/workflows/ci.yml` — CI: compile, Hardhat tests, Rust tests
 - `submission/` — ready-to-post HackQuest fields, X thread draft and video
   script
 
 ## Run locally
 
 ```bash
-npm install
+npm ci
 npx hardhat compile
+npx hardhat test
+node scripts/verify.js
 ```
 
 Serve the demo folder with any static file server (it loads `styles.css`
