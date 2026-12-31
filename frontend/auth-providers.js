@@ -79,11 +79,49 @@
 
   // Live /auth/v1/settings: mailer_autoconfirm=true means Confirm
   // email is OFF — sign-up returns a session and NO confirmation
-  // email is ever sent, so a Resend button can only lie. Unknown
-  // settings (fetch failed) => null: keep Resend visible.
+  // email is ever sent. Email verification is mandatory for
+  // email/password accounts, so account creation fails closed unless
+  // confirmation is positively on. Unknown settings also block
+  // sign-up; existing confirmed accounts may still sign in and the
+  // Supabase server rejects unconfirmed credentials.
   function confirmationRequired(settings) {
     if (!settings || typeof settings.mailer_autoconfirm !== "boolean") return null;
     return !settings.mailer_autoconfirm;
+  }
+
+  function emailSignupGate(required) {
+    if (required === true) return { allowed: true, state: "required", message: "" };
+    if (required === false) return {
+      allowed: false, state: "off",
+      message: "Email verification is required, but verified email delivery isn't active on this demo yet — account creation is paused. No account was created. Existing accounts can still sign in."
+    };
+    return {
+      allowed: false, state: "unknown",
+      message: "Email verification is required, but SealedScope could not verify the auth settings — account creation is paused. No account was created. Check your connection and try again."
+    };
+  }
+
+  // Google accounts use Google's verified email identity and wallet
+  // accounts have no email; the mandatory confirmation-link gate is
+  // for the email/password identity.
+  function isEmailPasswordUser(user) {
+    if (!user) return false;
+    var identities = Array.isArray(user.identities) ? user.identities : [];
+    for (var i = 0; i < identities.length; i++)
+      if (identities[i] && identities[i].provider === "email") return true;
+    var meta = user.app_metadata || {};
+    if (meta.provider === "email") return true;
+    return Array.isArray(meta.providers) && meta.providers.indexOf("email") !== -1;
+  }
+
+  function emailSessionGate(user) {
+    if (!isEmailPasswordUser(user)) return { allowed: true, message: "" };
+    if (user.email_confirmed_at || user.confirmed_at)
+      return { allowed: true, message: "" };
+    return {
+      allowed: false,
+      message: "Verify your email before using SealedScope — open the confirmation link in your inbox (check spam), then sign in. No link? Use Resend confirmation email below."
+    };
   }
 
   // Auth email errors in plain words. The built-in Supabase mailer
@@ -119,6 +157,9 @@
     classifyAuthorizeProbe: classifyAuthorizeProbe,
     friendlyProviderError: friendlyProviderError,
     confirmationRequired: confirmationRequired,
+    emailSignupGate: emailSignupGate,
+    isEmailPasswordUser: isEmailPasswordUser,
+    emailSessionGate: emailSessionGate,
     friendlyAuthError: friendlyAuthError,
     identityLabel: identityLabel, redirectUrl: redirectUrl
   };

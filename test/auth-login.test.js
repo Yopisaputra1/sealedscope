@@ -62,6 +62,31 @@ ok(A.confirmationRequired({ mailer_autoconfirm: true }) === false, "autoconfirm:
 ok(A.confirmationRequired({ mailer_autoconfirm: false }) === true, "confirm on: email required");
 ok(A.confirmationRequired(null) === null && A.confirmationRequired({}) === null, "unknown settings stay unknown");
 
+// Mandatory email verification: signup fails closed unless Confirm
+// email is positively on; unknown settings never create an account.
+ok(A.emailSignupGate(true).allowed === true, "confirm on: signup allowed");
+ok(A.emailSignupGate(false).allowed === false && /No account was created/.test(A.emailSignupGate(false).message), "autoconfirm: signup paused, no account");
+ok(A.emailSignupGate(null).allowed === false && /No account was created/.test(A.emailSignupGate(null).message), "unknown settings: signup paused, no account");
+ok(A.isEmailPasswordUser({ identities: [{ provider: "email" }] }) === true, "email identity detected");
+ok(A.isEmailPasswordUser({ app_metadata: { providers: ["google"] } }) === false, "google identity is not email/password");
+ok(A.isEmailPasswordUser({ app_metadata: { provider: "web3" }, email: null }) === false, "wallet identity has no email gate");
+ok(A.emailSessionGate({ identities: [{ provider: "email" }], email_confirmed_at: null }).allowed === false, "unconfirmed email session blocked");
+ok(A.emailSessionGate({ identities: [{ provider: "email" }], email_confirmed_at: "2027-01-01T00:00:00Z" }).allowed === true, "confirmed email session allowed");
+ok(A.emailSessionGate({ app_metadata: { provider: "google" }, email_confirmed_at: null }).allowed === true, "google verified identity not confirmation-link gated");
+
+// Static branching guards: signup gate runs before the API call, a
+// session returned by signUp is signed out, and copy never promises
+// instant/no-confirmation access again.
+const fs = require("node:fs");
+const appJs = fs.readFileSync(require("node:path").join(__dirname, "../frontend/supabase-app.js"), "utf8");
+const indexHtml = fs.readFileSync(require("node:path").join(__dirname, "../frontend/index.html"), "utf8");
+ok(appJs.indexOf("emailSignupGate(await loadAuthSettings(true))") < appJs.indexOf("sb.auth[fn](args)"), "signup gate before signUp API");
+ok(/mode === "up"[\s\S]{0,500}sb\.auth\.signOut\(\)/.test(appJs), "signUp session signed out");
+ok(appJs.indexOf("sb.auth.getUser()") < appJs.indexOf("await loadProfile(serverUser)"), "session user revalidated server-side before profile");
+ok(!/no confirmation email needed|signs you in right away/.test(appJs), "no instant-access copy");
+ok(!/Hunter starts now|Hunter starts immediately|You can start immediately/.test(indexHtml), "no starts-now copy");
+ok(/Email accounts must verify their email before use/.test(indexHtml), "verification scope explicit");
+
 // Auth email errors: built-in mailer limits named honestly.
 ok(/custom SMTP/.test(A.friendlyAuthError({ code: "email_address_not_authorized", message: "Email address not authorized" })), "team-only mailer explained");
 ok(/2 emails\/hour/.test(A.friendlyAuthError({ code: "over_email_send_rate_limit", message: "email rate limit exceeded" })), "rate limit explained");

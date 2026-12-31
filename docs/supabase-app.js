@@ -37,6 +37,10 @@
   let me = null;        // { id, email, role, requested_role, role_status }
   let pickedRole = "researcher";
   let pickedDirty = false; // user explicitly clicked the picker this visit
+  // null = unknown yet; true/false from live auth settings. Email
+  // account creation is allowed only when this is positively true.
+  let emailConfirmRequired = null;
+  let authSettingsPromise = null;
   let reports = [];
   let activeReport = null;
   let channel = null;
@@ -222,9 +226,31 @@
 
   let profileLoading = null;
   function loadProfileOnce(user) {
-    if (me && me.id === user.id) return Promise.resolve();
+    if (me && me.id === user.id) return Promise.resolve(true);
     if (profileLoading) return profileLoading;
-    profileLoading = loadProfile(user).finally(() => { profileLoading = null; });
+    profileLoading = (async () => {
+      // Defense in depth for restored/direct-API sessions: revalidate
+      // the user with Supabase (session.user in localStorage can be
+      // stale/tampered), then an email/password identity without a
+      // confirmed timestamp never reaches profile/app data. Supabase
+      // Confirm email remains the server-side enforcement once the
+      // owner enables it.
+      const checked = await sb.auth.getUser();
+      const serverUser = checked && checked.data && checked.data.user;
+      if (!serverUser) throw new Error("session could not be verified");
+      const gate = A() && A().emailSessionGate
+        ? A().emailSessionGate(serverUser)
+        : (!serverUser.email || serverUser.email_confirmed_at || serverUser.confirmed_at
+            ? { allowed: true, message: "" }
+            : { allowed: false, message: "Verify your email before using SealedScope — open the confirmation link in your inbox (check spam), then sign in." });
+      if (!gate.allowed) {
+        try { await sb.auth.signOut(); } catch (e) { /* local gate still applies */ }
+        clearSession(gate.message);
+        return false;
+      }
+      await loadProfile(serverUser);
+      return true;
+    })().finally(() => { profileLoading = null; });
     return profileLoading;
   }
   async function loadProfile(user) {
@@ -1474,27 +1500,32 @@
   const emailRedirect = () =>
     A() ? A().redirectUrl(location.origin, location.pathname)
         : location.origin + location.pathname + "#/login";
-  // null = unknown yet; true/false from live auth settings.
-  let emailConfirmRequired = null;
   function paintConfirmMode() {
     const note = $("sbConfirmNote"), btn = $("sbResend");
+    if (btn) btn.hidden = false;
     if (!note) return;
     if (emailConfirmRequired === false) {
-      note.textContent = "Email confirmation is off for this testnet demo — Create account signs you in right away and no confirmation email is sent.";
-      if (btn) btn.hidden = true;
+      note.textContent = "Email verification is required for email accounts, but verified email delivery isn't active on this demo yet — account creation is paused. Existing accounts can still sign in.";
     } else if (emailConfirmRequired === true) {
-      note.textContent = "Create account sends a confirmation link to your email — open it (check spam), it returns here to sign in. No link after a minute? Resend below.";
-      if (btn) btn.hidden = false;
+      note.textContent = "Email verification is required: Create account sends a confirmation link to your email. Open it (check spam), then sign in — you can't use SealedScope until your email is verified. No link after a minute? Resend below.";
+    } else {
+      note.textContent = "Email verification is required for email accounts. Checking whether verified email delivery is active…";
     }
   }
-  async function loadAuthSettings() {
-    try {
-      const r = await fetch(cfg.url + "/auth/v1/settings",
-        { headers: { apikey: cfg.anonKey } });
-      if (r.ok) emailConfirmRequired =
-        A() ? A().confirmationRequired(await r.json()) : null;
-    } catch (e) { /* unknown: keep Resend visible, copy stays neutral */ }
-    paintConfirmMode();
+  async function loadAuthSettings(force) {
+    if (!force && emailConfirmRequired !== null) return emailConfirmRequired;
+    if (authSettingsPromise) return authSettingsPromise;
+    authSettingsPromise = (async () => {
+      try {
+        const r = await fetch(cfg.url + "/auth/v1/settings",
+          { headers: { apikey: cfg.anonKey } });
+        emailConfirmRequired = r.ok && A()
+          ? A().confirmationRequired(await r.json()) : null;
+      } catch (e) { emailConfirmRequired = null; }
+      paintConfirmMode();
+      return emailConfirmRequired;
+    })().finally(() => { authSettingsPromise = null; });
+    return authSettingsPromise;
   }
 
   // Google OAuth. Probes the authorize URL first: a disabled
@@ -1556,8 +1587,8 @@
         return;
       }
       if (data && data.session) {
-        await loadProfileOnce(data.session.user);
-        say("Signed in with wallet.");
+        if (await loadProfileOnce(data.session.user))
+          say("Signed in with wallet.");
       }
     } catch (e) {
       say((A() && A().friendlyProviderError("Wallet", e)) ||
@@ -1583,6 +1614,15 @@
         (mode === "up" ? " to create your account." : "."));
       $("sbPassword").focus(); return;
     }
+    if (mode === "up") {
+      // Mandatory verification, fail closed: never call signUp unless
+      // Supabase Confirm email is positively on. Existing confirmed
+      // accounts are not locked out by this signup-only gate.
+      const gate = A() && A().emailSignupGate
+        ? A().emailSignupGate(await loadAuthSettings(true))
+        : { allowed: false, message: "Email verification is required, but the auth module failed to load — account creation is paused. No account was created. Reload and try again." };
+      if (!gate.allowed) { say(gate.message); return; }
+    }
     const btns = [$("sbSignIn"), $("sbSignUp")].filter(Boolean);
     btns.forEach(b => b.disabled = true);
     try {
@@ -1603,22 +1643,22 @@
         return;
       }
       if (!data.session) {
+        $("sbPassword").value = "";
         say(pickedRole === "researcher"
-          ? "Account created. Open the confirmation link in your email (check spam), then sign in as Hunter. No link after a minute? Resend below."
-          : `Account created. Open the confirmation link in your email (check spam), then sign in — your ${roleLabel[pickedRole]} request will show as pending ${pickedRole === "admin" ? "Project Owner" : "SealedScope owner"} approval.`);
+          ? "Account created — verify your email to continue. We sent a confirmation link to your email. Open it (check spam), then sign in as Hunter. You can't use SealedScope until your email is verified. No link after a minute? Resend below."
+          : `Account created — verify your email to continue. We sent a confirmation link to your email. Open it (check spam), then sign in — your ${roleLabel[pickedRole]} request will show as pending ${pickedRole === "admin" ? "Project Owner" : "SealedScope owner"} approval. You can't use SealedScope until your email is verified.`);
+        return;
+      }
+      if (mode === "up") {
+        // A session straight from signUp means the email link was not
+        // used (config race/autoconfirm). Never enter the app from it.
+        try { await sb.auth.signOut(); } catch (e) { /* local gate still applies */ }
+        clearSession("Email verification is required before using SealedScope, so this new session was signed out. If a confirmation email arrives, open its link, then sign in. If none arrives, verified email delivery is not active yet.");
+        $("sbPassword").value = "";
         return;
       }
       try {
-        // Live trigger may not read user_name yet (migration pending):
-        // save the chosen display name to the own profile row directly.
-        if (mode === "up" && name) {
-          await sb.from("profiles").update({ display_name: name })
-            .eq("id", data.session.user.id);
-        }
-        await loadProfileOnce(data.session.user);
-        say(mode === "up"
-          ? "Account created and signed in — no confirmation email needed on this testnet demo."
-          : "Signed in.");
+        if (await loadProfileOnce(data.session.user)) say("Signed in.");
       } catch (e) { clearSession("Signed in, but profile failed: " + e.message); }
     } finally { btns.forEach(b => b.disabled = false); }
   }
@@ -1645,8 +1685,11 @@
   if (resendBtn) resendBtn.onclick = async () => {
     const email = $("sbEmail").value.trim();
     if (!email) { say("Fill your email first, then Resend confirmation email."); return; }
-    if (emailConfirmRequired === false) {
-      say("No confirmation email exists to resend — confirmation is off on this testnet demo. Create account or sign in directly.");
+    const required = await loadAuthSettings(true);
+    if (required !== true) {
+      say(required === false
+        ? "Email verification is required, but verified email delivery isn't active on this demo yet — there is no confirmation email to resend. Existing accounts can still sign in."
+        : "Email verification is required, but SealedScope could not verify the auth settings — check your connection and try Resend again.");
       return;
     }
     resendBtn.disabled = true;
@@ -1919,7 +1962,7 @@
     }
     if (event === "SIGNED_IN" && session && !me) {
       loadProfileOnce(session.user)
-        .then(() => say("Signed in."))
+        .then(ok => { if (ok) say("Signed in."); })
         .catch(e => clearSession("Signed in, but profile failed: " + e.message));
     }
   });
@@ -1945,7 +1988,7 @@
   sb.auth.getSession().then(async ({ data }) => {
     sessionSettled = true;
     if (data.session) {
-      try { await loadProfileOnce(data.session.user); say("Signed in."); }
+      try { if (await loadProfileOnce(data.session.user)) say("Signed in."); }
       catch (e) { clearSession("Session found, profile failed: " + e.message); }
     } else {
       renderAuth();

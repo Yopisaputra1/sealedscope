@@ -16,20 +16,37 @@ project — nobody creates an account in someone else's name.
    This creates the `profiles`, `reports` and `messages` tables, per-role
    row-level security, and realtime. It is safe to run again.
 3. Menu **Authentication → Sign In / Providers → Email**: make sure it is
-   enabled. **Confirm email** is currently **off** on the live project
-   (`mailer_autoconfirm: true` in `/auth/v1/settings`), so Create account
-   signs in immediately and no confirmation email exists — the site
-   detects this and hides Resend instead of promising an email that
-   never comes. To turn confirmation on for real users you must first
-   enable **custom SMTP** (**Authentication → Emails → SMTP Settings**,
-   e.g. Resend/Brevo with a verified sender domain): the built-in
-   mailer only sends to organization team members, 2 emails/hour for
-   the whole project (`email_address_not_authorized` /
-   `over_email_send_rate_limit` for everyone else). Then turn
-   **Confirm email** on and add
-   `https://yopisaputra1.github.io/sealedscope/**` to
-   **Authentication → URL Configuration** redirect allowlist — sign-up,
-   resend and password-reset links all return to `#/login`.
+   enabled. **Email verification is mandatory for email/password
+   accounts**: a new account cannot use SealedScope until its owner
+   opens the confirmation link. **Confirm email** is currently **off**
+   on the live project (`mailer_autoconfirm: true` in
+   `/auth/v1/settings`), so the site fails closed — Create account is
+   paused and creates nothing, while existing confirmed accounts can
+   still sign in. Do **not** simply flip Confirm email on first: the
+   built-in mailer only sends to organization team members, 2
+   emails/hour for the whole project (`email_address_not_authorized` /
+   `over_email_send_rate_limit` for everyone else), which would lock
+   public users out. Safe order: enable **custom SMTP**
+   (**Authentication → Emails → SMTP Settings**, e.g. Resend/Brevo with
+   a verified sender domain) → prove delivery to a **non-team** inbox →
+   add `https://yopisaputra1.github.io/sealedscope/**` to
+   **Authentication → URL Configuration** redirect allowlist → turn
+   **Confirm email** on → verify `/auth/v1/settings` now shows
+   `mailer_autoconfirm: false` → E2E with a fresh non-team account
+   (sign-up returns no session, sign-in before the link is rejected,
+   the link returns to `#/login`, then sign-in works with the chosen
+   name/role request intact; also run
+   `supabase/migration-social-web3-auth.sql` so the profile trigger
+   reads `user_name`). Negative E2E before announcing it: direct-API
+   sign-up + password token for an unconfirmed account is rejected,
+   reload/restore opens nothing, resend stays anti-enumeration, a
+   reused/expired link fails clearly, Forgot password does not become
+   a confirmation shortcut, and Google sign-in with the same email as
+   an unconfirmed email account does not pre-hijack/link it. Accounts
+   created while autoconfirm was on are already marked confirmed and
+   are not retroactively verified. Sign-up, resend and password-reset links all
+   return to `#/login`. Google uses Google's verified email identity;
+   wallet accounts have no email.
 3b. **Google + connect-wallet sign-in** (the login page offers email,
    Google, and Connect wallet; X/Telegram are intentionally not wired):
    - Run `supabase/migration-social-web3-auth.sql` once in the SQL Editor
@@ -180,6 +197,7 @@ project — nobody creates an account in someone else's name.
   directory, never reports/chat/profiles.
 - The ask amount is **never** stored in plaintext in the database — only a
   sealed on-chain reference (`sealed_ask_ref`). Never write amounts in chat.
-- The free tier is enough for a demo/hackathon. Before mainnet or real
-  funds: enable email confirmation, audit the RLS policies, set up backups,
-  and consider a paid tier.
+- The free tier is enough for a demo/hackathon. Keep email confirmation
+  on (with custom SMTP) for email/password accounts; before mainnet or
+  real funds also audit the RLS policies, set up backups, and consider
+  a paid tier.
