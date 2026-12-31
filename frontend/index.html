@@ -11,7 +11,7 @@
 <body>
 <main class="wrap">
 <header class="topbar">
-<div class="topbar-row"><a class="brand" href="#/home" aria-label="SealedScope home"><svg class="brand-mark" viewBox="0 0 48 48" aria-hidden="true"><defs><linearGradient id="lg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#22d3c5"/><stop offset="1" stop-color="#a3e635"/></linearGradient></defs><rect width="48" height="48" rx="11" fill="#0e1420"/><circle cx="24" cy="24" r="14.5" fill="none" stroke="url(#lg)" stroke-width="4.5"/><path d="M24 9.5 31 21.5M38.5 24 27 31M24 38.5 17 26.5M9.5 24 21 17" stroke="#eef3f8" stroke-width="3.4" stroke-linecap="round"/><circle cx="24" cy="24" r="4" fill="#a3e635"/></svg><span class="logo">Sealed<b>Scope</b></span></a><a class="gh-link" href="https://github.com/Yopisaputra1/sealedscope">GitHub ↗</a></div>
+<div class="topbar-row"><a class="brand" href="#/home" aria-label="SealedScope home"><svg class="brand-mark" viewBox="0 0 48 48" aria-hidden="true"><defs><linearGradient id="lg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#22d3c5"/><stop offset="1" stop-color="#a3e635"/></linearGradient></defs><rect width="48" height="48" rx="11" fill="#0e1420"/><circle cx="24" cy="24" r="14.5" fill="none" stroke="url(#lg)" stroke-width="4.5"/><path d="M24 9.5 31 21.5M38.5 24 27 31M24 38.5 17 26.5M9.5 24 21 17" stroke="#eef3f8" stroke-width="3.4" stroke-linecap="round"/><circle cx="24" cy="24" r="4" fill="#a3e635"/></svg><span class="logo">Sealed<b>Scope</b></span></a><span class="topbar-actions"><a class="gh-link" href="https://github.com/Yopisaputra1/sealedscope">GitHub ↗</a><a class="header-signin" id="sbDashSignIn" href="#/login">Sign in</a><a class="header-signin" id="sbDashRole" href="#/researcher" hidden>Open my page</a></span></div>
 <nav class="page-nav" aria-label="Pages">
   <a href="#/home" data-nav-page="home">Home</a>
   <a href="#/projects" data-nav-page="projects">Projects</a>
@@ -46,7 +46,7 @@
     <div class="box feature"><h4>Multi-project directory</h4><p>Project Owners list side by side. Public sees name, scope, caps, status — never reports or asks.</p></div>
     <div class="box feature"><h4>Auto-vault deploy &amp; fund</h4><p>A Project Owner's own wallet deploys its vault and funds it. No server key, no automatic signing.</p></div>
     <div class="box feature"><h4>Sealed report submit</h4><p>Severity + ask are encrypted with Zama FHE. The amount is never stored in plain text.</p></div>
-    <div class="box feature"><h4>Blind triage &amp; approve</h4><p>The Triager judges impact and proof — never the ask — then assigns an encrypted tier.</p></div>
+    <div class="box feature"><h4>Blind triage &amp; approve</h4><p>Full lifecycle — needs-info, duplicate-of, blind tier, retest, resolved — judged on impact and proof, never the ask.</p></div>
     <div class="box feature"><h4>Claim once</h4><p>The contract pays <b>min(ask, cap)</b> once, amount still encrypted.</p></div>
     <div class="box feature"><h4>Auditor receipt-only</h4><p>A disclosed auditor can decrypt only the receipt. Severity, ask and tier stay sealed.</p></div>
     <div class="box feature"><h4>Pick your role, gated access</h4><p>Hunter starts now. Triager needs Project Owner approval, Project Owner needs SealedScope owner approval.</p></div>
@@ -105,8 +105,6 @@
   <div id="sbProjectFeed">
     <div class="project-feed-head">
       <div><h2>Open projects</h2><p class="hint">Browse bug-bounty projects. Open one to read its scope, rewards and rules.</p></div>
-      <a class="btn-block dash-cta" id="sbDashSignIn" href="#/login">Sign in &amp; pick your role</a>
-      <a class="btn-block dash-cta" id="sbDashRole" href="#/researcher" hidden>Open my page</a>
     </div>
     <label for="sbProjectSearch">Search projects</label>
     <input id="sbProjectSearch" type="text" placeholder="Search by name or scope…">
@@ -160,6 +158,14 @@
       <div id="sbDashHistory" class="sb-reports"><p class="hint small">Loading…</p></div>
       <h4>Projects</h4>
       <div id="sbDashProjects" class="sb-reports"></div>
+      <div id="sbOwnerDash" hidden>
+        <h4>Project Owner dashboard</h4>
+        <p class="hint small">Lifecycle and SLA health per project, plus Triager workload. Aggregates only — tiers and amounts stay sealed.</p>
+        <div id="sbOwnerStats" class="profile-stats"></div>
+        <div id="sbOwnerProjects" class="sb-reports"></div>
+        <h4>Triager workload</h4>
+        <div id="sbOwnerWorkload" class="sb-reports"></div>
+      </div>
     </section>
     <details class="fold" id="sbNotifications">
       <summary>Notifications <span class="simtag" id="sbNotifBadge">0 unread</span></summary>
@@ -192,7 +198,9 @@
     <label for="sbReportSearch">Search reports</label>
     <input id="sbReportSearch" type="text" placeholder="Search title or project…">
     <label for="sbReportFilter">Filter by status</label>
-    <select id="sbReportFilter"><option value="">All statuses</option><option value="submitted">Submitted</option><option value="triaging">Triaging</option><option value="approved">Approved</option><option value="rejected">Rejected</option><option value="claimed">Claimed</option></select>
+    <select id="sbReportFilter"><option value="">All statuses</option><option value="submitted">Submitted</option><option value="triaging">Triaging</option><option value="needs_info">Needs info</option><option value="approved">Approved</option><option value="duplicate">Duplicate</option><option value="rejected">Rejected</option><option value="retesting">Retesting</option><option value="resolved">Resolved</option><option value="claimed">Claimed</option></select>
+    <label for="sbQueueFilter">Triage queue</label>
+    <select id="sbQueueFilter"><option value="all">All reports (queue order: overdue first)</option><option value="mine">My queue (assigned to me or unassigned)</option><option value="unassigned">Unassigned</option><option value="overdue">SLA overdue</option><option value="needs_info">Waiting on Hunter</option><option value="retesting">Retesting</option></select>
     <div id="sbReports" class="sb-reports"></div>
     <div id="sbReportDetail" class="sb-project-detail" hidden></div>
     </div>
@@ -284,10 +292,14 @@
     <div id="sbStaffTools" hidden>
       <label for="sbStatusSelect">Staff: set status (approve/claim are on-chain only)</label>
       <select id="sbStatusSelect">
-        <option value="submitted">Submitted</option>
+        <option value="submitted">Submitted (back to queue)</option>
         <option value="triaging">Triaging</option>
+        <option value="needs_info">Needs more info (waiting on Hunter)</option>
+        <option value="duplicate">Duplicate of…</option>
         <option value="rejected">Rejected</option>
       </select>
+      <label for="sbDuplicateOf">Duplicate of (first report wins — same project, earlier)</label>
+      <select id="sbDuplicateOf"><option value="">Pick the original report…</option></select>
       <label for="sbTierSelect">Staff: approved tier (blind)</label>
       <select id="sbTierSelect">
         <option value="">—</option><option value="0">Reject</option>
@@ -295,10 +307,25 @@
         <option value="3">High</option><option value="4">Critical</option>
       </select>
       <label for="sbDecisionCategory">Decision category</label>
-      <select id="sbDecisionCategory"><option value="">—</option><option value="valid">Valid</option><option value="duplicate">Duplicate</option><option value="not-applicable">Not applicable / out of scope</option><option value="needs-info">Needs more info</option><option value="informative">Informative</option></select>
+      <select id="sbDecisionCategory"><option value="">—</option><option value="valid">Valid</option><option value="duplicate">Duplicate</option><option value="not-applicable">Not applicable / out of scope</option><option value="needs_info">Needs more info</option><option value="informative">Informative</option></select>
       <label for="sbDecisionReason">Decision reason (written — required to reject)</label>
       <input id="sbDecisionReason" type="text" maxlength="1000" placeholder="Impact, proof, duplicate of… (never the ask)">
-      <button type="button" class="btn-block" id="sbApplyStatus">Apply status / tier</button>
+      <button type="button" class="btn-block" id="sbApplyStatus">Apply lifecycle status</button>
+      <button type="button" class="btn-block" id="sbAssignMe">Assign to me</button>
+      <p class="hint small">Needs-info, duplicate and reject need a written reason. Approve/claim stay on-chain only; retest/resolved use the retest panel below.</p>
+    </div>
+    <div id="sbRetestTools" hidden>
+      <h3>Fix &amp; retest</h3>
+      <p class="hint small" id="sbRetestStatus" role="status">Pick a report.</p>
+      <label for="sbFixNote">Fix note (Project Owner / Triager: what was fixed, where)</label>
+      <input id="sbFixNote" type="text" maxlength="2000" placeholder="Fixed in commit / version … (no amounts, no secrets)">
+      <button type="button" class="btn-block" id="sbRequestRetest">Request retest</button>
+      <label for="sbRetestReason">Retest result (Hunter / Triager)</label>
+      <input id="sbRetestReason" type="text" maxlength="1000" placeholder="Retested on … — fixed / still reproducible because …">
+      <div class="btn-row">
+        <button type="button" id="sbRetestPass">Retest passed — resolved</button>
+        <button type="button" id="sbRetestFail">Retest failed — still open</button>
+      </div>
     </div>
     <details class="fold" id="sbDispute" hidden>
       <summary>Dispute / appeal</summary>

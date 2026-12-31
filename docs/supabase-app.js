@@ -154,7 +154,7 @@
       const ca = $("sbCurrentAdmins"); if (ca) ca.textContent = "";
       const mp = $("sbMyProjects"); if (mp) mp.textContent = "";
       const ps = $("sbProfileStats"); if (ps) ps.textContent = "";
-      ["sbDashStats", "sbDashHistory", "sbDashProjects"].forEach(id => {
+      ["sbDashStats", "sbDashHistory", "sbDashProjects", "sbOwnerStats", "sbOwnerProjects", "sbOwnerWorkload"].forEach(id => {
         const el = $(id); if (el) el.textContent = "";
       });
       const pd = $("sbProfileDetail"); if (pd) pd.textContent = "";
@@ -167,6 +167,10 @@
     if (prof) prof.hidden = !loggedIn;
     const dash = $("sbDashboard");
     if (dash) dash.hidden = !loggedIn;
+    const rt = $("sbRetestTools");
+    if (rt && !loggedIn) rt.hidden = true;
+    const od = $("sbOwnerDash");
+    if (od) od.hidden = !(me && me.role === "program" && me.role_status === "approved");
     const disp = $("sbDispute");
     if (disp) disp.hidden = !(me && me.role === "researcher");
     // Role features: hunter creates own reports; admin triages
@@ -479,7 +483,7 @@
     const sayD = t => { const el = $("sbDisputeStatus"); if (el) el.textContent = t; };
     if (!activeReportRow) { sayD("Pick a report first."); return; }
     if (P() && !P().disputeEligible(activeReportRow.status, false)) {
-      sayD("Disputes open after an approve/reject decision on the selected report.");
+      sayD("Disputes open after an approve/reject/duplicate decision on the selected report.");
       return;
     }
     const reason = $("sbDisputeReason").value.trim();
@@ -644,7 +648,7 @@
         b.onclick=()=>{const sel=$("sbReportProject"); if(sel)sel.value=pr.id; location.hash="#/researcher"; say("Project selected: "+pr.name);};
         d.appendChild(b);
       } else if(!me) {
-        const a=el("a","btn-block dash-cta","Sign in as Hunter to submit"); a.href="#/login"; d.appendChild(a);
+        d.appendChild(el("p","hint","Sign in from the header (top right) as a Hunter to submit a sealed report."));
       }
     }
     d.scrollIntoView({block:"start"});
@@ -752,7 +756,7 @@
   }
   const searchEl = $("sbProjectSearch");
   if (searchEl) searchEl.addEventListener("input", renderProjects);
-  ["sbReportSearch", "sbReportFilter"].forEach(id => {
+  ["sbReportSearch", "sbReportFilter", "sbQueueFilter"].forEach(id => {
     const el = $(id); if (el) el.addEventListener("input", () => loadReports());
   });
 
@@ -933,22 +937,33 @@
   async function loadReports() {
     const listEl = $("sbReports");
     if (listEl && !reports.length) listEl.textContent = "Loading reports…";
-    let data, error;
-    try {
-      ({ data, error } = await withTimeout(sb.from("reports")
-        .select("id,title,summary,status,created_at,researcher_id,project_id,sealed_ask_ref,projects(name,vault_address,sla_days)")
-        .order("created_at", { ascending: false })));
-      if (error && /sla_days/.test(error.message || ""))
+    // Widest select first; fall back stepwise pre-migration
+    // (triage-lifecycle, then platform-gaps sla_days).
+    const selects = [
+      "id,title,summary,status,created_at,updated_at,researcher_id,project_id,sealed_ask_ref," +
+        "duplicate_of,assigned_to,decision_category,status_reason,fix_note,retest_count," +
+        "first_triaged_at,decided_at,retest_requested_at,resolved_at,status_changed_at," +
+        "projects(name,vault_address,sla_days)",
+      "id,title,summary,status,created_at,researcher_id,project_id,sealed_ask_ref,projects(name,vault_address,sla_days)",
+      "id,title,summary,status,created_at,researcher_id,project_id,sealed_ask_ref,projects(name,vault_address)",
+    ];
+    let data = null, error = null;
+    for (const cols of selects) {
+      try {
         ({ data, error } = await withTimeout(sb.from("reports")
-          .select("id,title,summary,status,created_at,researcher_id,project_id,sealed_ask_ref,projects(name,vault_address)")
-          .order("created_at", { ascending: false })));
-    } catch (e) { error = e; }
+          .select(cols).order("created_at", { ascending: false })));
+      } catch (e) { error = e; }
+      if (!error) break;
+      if (!/duplicate_of|assigned_to|decision_category|status_reason|fix_note|retest|first_triaged|decided_at|resolved_at|status_changed|sla_days|column|schema cache/i
+          .test(error.message || "")) break;
+    }
     if (error) {
       say("Could not load reports: " + error.message);
       listError(listEl, "Reports could not load (" + error.message + ").", loadReports);
       return;
     }
     reports = data;
+    if (activeReport) activeReportRow = reports.find(r => r.id === activeReport) || activeReportRow;
     const list = $("sbReports");
     list.textContent = "";
     if (!reports.length) {
@@ -956,21 +971,34 @@
         ? "No reports yet — create your first sealed report below."
         : "No reports yet.";
     }
+    const D = window.SealedScopeDashboard;
     const q = ($("sbReportSearch")?.value || "").toLowerCase();
     const f = $("sbReportFilter")?.value || "";
-    reports.filter(r => (!f || r.status === f) &&
-      (!q || (r.title + " " + (r.projects?.name || "")).toLowerCase().includes(q)))
-    .forEach(r => {
+    const qf = $("sbQueueFilter")?.value || "all";
+    let shown = reports.filter(r => (!f || r.status === f) &&
+      (!q || (r.title + " " + (r.projects?.name || "")).toLowerCase().includes(q)));
+    if (D) shown = D.queueSort(D.queueFilter(shown, qf, Date.now(), me.id), Date.now(), me.id);
+    if (reports.length && !shown.length)
+      list.textContent = "No reports match this queue/filter.";
+    shown.forEach(r => {
       const b = document.createElement("button");
       b.type = "button";
       b.className = "sb-report" + (activeReport === r.id ? " on" : "");
       // Approved tier is never shown: it stays sealed (see AUDIT.md).
-      const ageD = Math.max(0, Math.floor((Date.now() - new Date(r.created_at)) / 864e5));
-      b.textContent = `${r.projects?.name ? r.projects.name + " · " : ""}${r.title} · ${r.status} · submitted ${new Date(r.created_at).toLocaleDateString()} · ${ageD}d old`;
+      const ageD = D ? D.ageDays(r) : Math.max(0, Math.floor((Date.now() - new Date(r.created_at)) / 864e5));
+      const sla = D && D.isOpen(r.status) ? " · SLA " + D.deadlineLabel(r) : "";
+      const asg = r.assigned_to ? (r.assigned_to === me.id ? " · assigned to you" : " · assigned") :
+        (D && D.TRIAGE_OPEN.includes(r.status) ? " · unassigned" : "");
+      const dup = r.status === "duplicate" && r.duplicate_of
+        ? " · duplicate of " + String(r.duplicate_of).slice(0, 8) + "…" : "";
+      b.textContent = `${r.projects?.name ? r.projects.name + " · " : ""}${r.title} · ` +
+        `${D ? D.statusLabel(r.status) : r.status} · submitted ${new Date(r.created_at).toLocaleDateString()} · ${ageD}d old${sla}${asg}${dup}`;
       b.onclick = () => openReport(r.id);
       list.appendChild(b);
     });
     renderDashboard();
+    renderRetestTools();
+    populateDuplicateOptions();
     applyGate(); // role tools follow profiles.role, refreshed on every load
   }
 
@@ -989,7 +1017,11 @@
     statsEl.append(
       statBox("Submissions", sum.total),
       statBox("Open", sum.open),
-      statBox("Decided", sum.decided),
+      statBox("SLA overdue", sum.overdue),
+      statBox("Needs info", sum.needsInfo),
+      statBox("Retesting", sum.retesting),
+      statBox("Duplicate", sum.duplicate),
+      statBox("Resolved", sum.resolved),
       statBox("Projects", sum.projectCount),
       statBox("Nearest deadline", sum.nearest
         ? fmt(sum.nearest.deadline) + " (" + sum.nearest.label + ")" : "—"));
@@ -1005,7 +1037,7 @@
       const dl = D.isOpen(r.status)
         ? " · deadline " + fmt(D.deadlineAt(r)) + " (" + D.deadlineLabel(r) + ")"
         : "";
-      b.textContent = `${fmt(D.submittedAt(r))} · ${D.projectName(r)} · ${r.title} · ${r.status}${dl}`;
+      b.textContent = `${fmt(D.submittedAt(r))} · ${D.projectName(r)} · ${r.title} · ${D.statusLabel(r.status)}${dl}`;
       b.onclick = () => openReport(r.id);
       histEl.appendChild(b);
     });
@@ -1015,10 +1047,64 @@
       const row = document.createElement("div"); row.className = "sb-admin-row";
       const label = document.createElement("span");
       label.textContent = `${pr.name}${pr.status ? " · " + pr.status : ""} · ` +
-        `${pr.reports} submission(s) · ${pr.open} open` +
+        `${pr.reports} submission(s) · ${pr.open} open · ${pr.overdue} overdue` +
         (pr.nearestDeadline ? " · nearest deadline " + fmt(pr.nearestDeadline) : "");
       row.appendChild(label);
       projEl.appendChild(row);
+    });
+    renderOwnerDashboard(D, fmt);
+  }
+
+  // Project Owner dashboard: lifecycle/SLA health per own project +
+  // Triager workload. Client aggregates over RLS-scoped rows (the
+  // owner_dashboard() RPC returns the same shape server-side).
+  function renderOwnerDashboard(D, fmt) {
+    const wrap = $("sbOwnerDash");
+    if (!wrap) return;
+    const isOwner = me && me.role === "program" && me.role_status === "approved";
+    wrap.hidden = !isOwner;
+    if (!isOwner) return;
+    const own = D.ownerSummary(reports, myProjects, Date.now());
+    const statsEl = $("sbOwnerStats"), projEl = $("sbOwnerProjects"), wlEl = $("sbOwnerWorkload");
+    statsEl.textContent = "";
+    statsEl.append(
+      statBox("Open reports", own.open),
+      statBox("SLA overdue", own.overdue),
+      statBox("Waiting on Hunter", own.needsInfo),
+      statBox("Retesting", own.retesting),
+      statBox("Valid", own.valid),
+      statBox("Resolved", own.resolved),
+      statBox("Duplicates", own.duplicate),
+      statBox("SLA breach (decided)", own.slaBreachRate === null ? "—"
+        : Math.round(own.slaBreachRate * 100) + "%"),
+      statBox("Avg first triage", own.avgFirstResponseHours === null ? "—"
+        : own.avgFirstResponseHours < 48
+          ? Math.round(own.avgFirstResponseHours) + "h"
+          : (own.avgFirstResponseHours / 24).toFixed(1) + "d"));
+    projEl.textContent = "";
+    if (!own.projects.length) projEl.textContent = "No projects yet — create one below.";
+    own.projects.forEach(pr => {
+      const row = document.createElement("div"); row.className = "sb-admin-row";
+      const label = document.createElement("span");
+      const by = Object.keys(pr.byStatus).map(k => D.statusLabel(k) + " " + pr.byStatus[k]).join(" · ");
+      label.textContent = `${pr.name}${pr.status ? " · " + pr.status : ""} · ${pr.reports} report(s)` +
+        (by ? " · " + by : "") +
+        ` · ${pr.overdue} overdue` +
+        (pr.nearestDeadline ? " · nearest deadline " + fmt(pr.nearestDeadline) : "");
+      row.appendChild(label);
+      projEl.appendChild(row);
+    });
+    wlEl.textContent = "";
+    if (!own.workload.length) wlEl.textContent = "No open reports — queue is clear.";
+    own.workload.forEach(w => {
+      const row = document.createElement("div"); row.className = "sb-admin-row";
+      const label = document.createElement("span");
+      const who = w.assignee === "unassigned" ? "Unassigned"
+        : w.assignee === me.id ? "You" : "Triager " + String(w.assignee).slice(0, 8) + "…";
+      label.textContent = `${who} · ${w.open} open · ${w.overdue} overdue · ` +
+        `${w.needsInfo} waiting on Hunter · ${w.retesting} retesting`;
+      row.appendChild(label);
+      wlEl.appendChild(row);
     });
   }
 
@@ -1230,12 +1316,21 @@
       det.hidden = false; det.textContent = "";
       const h = document.createElement("h3"); h.textContent = activeReportRow.title;
       const body = document.createElement("p"); body.className = "hint";
+      const D = window.SealedScopeDashboard;
       body.textContent = (activeReportRow.summary || "(no summary)") +
-        " · Status: " + activeReportRow.status + " · Submitted: " +
-        new Date(activeReportRow.created_at).toLocaleString();
+        " · Status: " + (D ? D.statusLabel(activeReportRow.status) : activeReportRow.status) +
+        " · Submitted: " + new Date(activeReportRow.created_at).toLocaleString() +
+        (D && D.isOpen(activeReportRow.status) ? " · SLA: " + D.deadlineLabel(activeReportRow) : "") +
+        (activeReportRow.status_reason ? " · Reason: " + activeReportRow.status_reason : "") +
+        (activeReportRow.status === "duplicate" && activeReportRow.duplicate_of
+          ? " · Duplicate of report " + String(activeReportRow.duplicate_of).slice(0, 8) + "… (first report wins)" : "") +
+        (activeReportRow.fix_note ? " · Fix note: " + activeReportRow.fix_note : "") +
+        (activeReportRow.retest_count ? " · Retests: " + activeReportRow.retest_count : "");
       det.append(h, body);
     }
     renderOnchainPanel();
+    renderRetestTools();
+    populateDuplicateOptions();
     await loadReports();
     await loadMessages();
     await loadAttachments();
@@ -1533,33 +1628,151 @@
     if (e.key === "Enter") { e.preventDefault(); $("sbSend").click(); }
   });
 
+  // ---- Triage lifecycle: duplicate / needs-info / retest ----------
+  // Server is the guard (migration-triage-lifecycle.sql): transitions,
+  // duplicate-of (same project, earlier, non-duplicate), written
+  // reasons and assignment are re-checked in the database. This UI
+  // only guides; approve/claim stay on-chain only.
+  function populateDuplicateOptions() {
+    const sel = $("sbDuplicateOf");
+    if (!sel) return;
+    const keep = sel.value;
+    sel.textContent = "";
+    const o = document.createElement("option");
+    o.value = ""; o.textContent = "Pick the original report…";
+    sel.appendChild(o);
+    if (!activeReportRow) return;
+    reports
+      .filter(r => r.id !== activeReportRow.id &&
+        r.project_id === activeReportRow.project_id &&
+        r.status !== "duplicate" &&
+        new Date(r.created_at) < new Date(activeReportRow.created_at))
+      .forEach(r => {
+        const op = document.createElement("option");
+        op.value = r.id;
+        op.textContent = `${r.title} · ${r.status} · ${new Date(r.created_at).toLocaleDateString()}`;
+        sel.appendChild(op);
+      });
+    if (keep) sel.value = keep;
+    if (activeReportRow.duplicate_of) sel.value = activeReportRow.duplicate_of;
+  }
+
+  function renderRetestTools() {
+    const panel = $("sbRetestTools");
+    if (!panel) return;
+    const r = activeReportRow;
+    panel.hidden = !(me && r);
+    if (!me || !r) return;
+    const D = window.SealedScopeDashboard;
+    const st = $("sbRetestStatus");
+    if (st) st.textContent =
+      `${r.title} · ${D ? D.statusLabel(r.status) : r.status}` +
+      (r.fix_note ? " · Fix: " + r.fix_note : "") +
+      (r.retest_count ? ` · Retests so far: ${r.retest_count}` : "") +
+      (r.status === "retesting" ? " · Hunter/Triager: retest and record the result." :
+       ["approved", "claimed"].includes(r.status)
+         ? " · Fix deployed? Project Owner/Triager can request a retest."
+         : " · Retest opens after blind approval.");
+    const canRequest = ["program", "admin"].includes(me.role) &&
+      ["approved", "claimed"].includes(r.status);
+    const canConfirm = (me.role === "researcher" || me.role === "admin") &&
+      r.status === "retesting";
+    if ($("sbRequestRetest")) $("sbRequestRetest").disabled = !canRequest;
+    if ($("sbFixNote")) $("sbFixNote").disabled = !canRequest;
+    if ($("sbRetestPass")) $("sbRetestPass").disabled = !canConfirm;
+    if ($("sbRetestFail")) $("sbRetestFail").disabled = !canConfirm;
+    if ($("sbRetestReason")) $("sbRetestReason").disabled = !canConfirm;
+  }
+
+  async function rpcOrExplain(fn, args, okMsg) {
+    const { error } = await sb.rpc(fn, args);
+    if (error) {
+      say(/function|schema cache|404/i.test(error.message || "")
+        ? "Lifecycle tools need supabase/migration-triage-lifecycle.sql run once in the Supabase SQL Editor. (" + error.message + ")"
+        : "Failed: " + error.message);
+      return false;
+    }
+    say(okMsg);
+    await loadReports();
+    renderRetestTools();
+    return true;
+  }
+  const reqRetestBtn = $("sbRequestRetest");
+  if (reqRetestBtn) reqRetestBtn.onclick = async () => {
+    if (!activeReport) { say("Pick a report first."); return; }
+    const note = $("sbFixNote")?.value.trim() || "";
+    if (note.length < 3) { say("Write the fix note first — what was fixed, where."); return; }
+    reqRetestBtn.disabled = true;
+    try {
+      await rpcOrExplain("request_retest",
+        { p_report_id: activeReport, p_fix_note: note },
+        "Retest requested — Hunter notified in-app. Fix note is on the report.");
+    } finally { renderRetestTools(); }
+  };
+  async function confirmRetest(passed) {
+    if (!activeReport) { say("Pick a report first."); return; }
+    const reason = $("sbRetestReason")?.value.trim() || "";
+    if (!passed && reason.length < 3) {
+      say("Write why it still reproduces — a failed retest needs evidence."); return;
+    }
+    await rpcOrExplain("confirm_retest",
+      { p_report_id: activeReport, p_passed: passed, p_reason: reason },
+      passed ? "Retest passed — report resolved. ✓"
+             : "Retest failed — report back to its approved/claimed state; fix and request retest again.");
+  }
+  if ($("sbRetestPass")) $("sbRetestPass").onclick = () => confirmRetest(true);
+  if ($("sbRetestFail")) $("sbRetestFail").onclick = () => confirmRetest(false);
+  const assignMeBtn = $("sbAssignMe");
+  if (assignMeBtn) assignMeBtn.onclick = async () => {
+    if (!activeReport) { say("Pick a report first."); return; }
+    await rpcOrExplain("assign_report",
+      { p_report_id: activeReport, p_assigned_to: me.id },
+      "Assigned to you — it is in your queue now.");
+  };
+
   $("sbApplyStatus").onclick = async () => {
     if (!activeReport) { say("Pick a report first."); return; }
     const status = $("sbStatusSelect").value;
-    const tierRaw = $("sbTierSelect").value;
     const cat = $("sbDecisionCategory")?.value || "";
-    const reason = (cat ? "[" + cat + "] " : "") + ($("sbDecisionReason")?.value.trim() || "");
-    if (cat === "needs-info" && status !== "triaging") {
-      say("Needs-info keeps the report in Triaging — ask in chat, then Apply."); return;
-    }
-    if (status === "rejected" && reason.length < 3) {
-      say("Write the rejection reason first — every rejection needs a written reason.");
+    const reason = ($("sbDecisionReason")?.value.trim() || "");
+    const dupOf = $("sbDuplicateOf")?.value || null;
+    if (["needs_info", "duplicate", "rejected"].includes(status) && reason.length < 3) {
+      say("Write the reason first — needs-info, duplicate and reject all need a written reason.");
       return;
     }
-    // Web status must never diverge from chain: approve/claim only via
-    // the on-chain buttons; reject on-chain when a vault report exists.
-    if (status === "approved" || status === "claimed") {
-      say("Use the on-chain Approve/Claim buttons — web-only " + status + " would diverge from the vault."); return;
+    if (status === "duplicate" && !dupOf) {
+      say("Pick the original report — duplicate must link to the first report of the same root cause.");
+      return;
     }
     if (status === "rejected" && activeReportRow?.sealed_ask_ref) {
       say("Use Reject on-chain — this report exists in the vault."); return;
     }
-    const patch = { status, approved_tier: tierRaw === "" ? null : +tierRaw };
-    const { error } = await sb.from("reports").update(patch).eq("id", activeReport);
-    if (error) { say("Update failed: " + error.message); return; }
-    if (["approved", "rejected", "triaging"].includes(status))
-      await logDecision(activeReport, status, tierRaw, reason);
-    say("Report updated (blind — the ask was never shown). Decision logged to your profile.");
+    const category = (status === "needs_info" ? "needs_info"
+      : status === "duplicate" ? "duplicate"
+      : status === "rejected" ? (cat || "not_applicable") : cat).replace(/-/g, "_");
+    const { error } = await sb.rpc("triage_report", {
+      p_report_id: activeReport, p_status: status, p_reason: reason,
+      p_duplicate_of: status === "duplicate" ? dupOf : null,
+      p_category: category || null,
+    });
+    if (error && /function|schema cache/i.test(error.message || "") &&
+        ["submitted", "triaging", "rejected"].includes(status)) {
+      // Pre-migration fallback: old direct update for the coarse states.
+      const patch = { status, approved_tier: status === "rejected" ? 0 : null };
+      const upd = await sb.from("reports").update(patch).eq("id", activeReport);
+      if (upd.error) { say("Update failed: " + upd.error.message); return; }
+      await logDecision(activeReport, status, patch.approved_tier,
+        (category ? "[" + category + "] " : "") + reason);
+      say("Report updated (pre-migration path — run supabase/migration-triage-lifecycle.sql for needs-info/duplicate/retest).");
+      await loadReports(); await loadMyProfile();
+      return;
+    }
+    if (error) { say("Triage failed: " + error.message); return; }
+    say(status === "needs_info"
+      ? "Needs info — SLA clock paused, Hunter notified. Their reply moves it back to Triaging."
+      : status === "duplicate"
+        ? "Marked duplicate of the original report (first wins). Hunter notified with your reason."
+        : "Report updated (blind — the ask was never shown). Decision logged.");
     await loadReports();
     await loadMyProfile();
   };

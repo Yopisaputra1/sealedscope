@@ -127,3 +127,23 @@ unlocks all role pages locally. Verified: fake-DOM gate harness
   deadline; RLS-scoped data only, amounts never shown. Verified:
   auth-login helpers 27/27, node --check, frontend == docs,
   e2e-check live (see report). Not pushed; migration not run live.
+
+- 2027-01-01: Role access researched from Bugcrowd / Intigriti /
+  HackerOne / Immunefi official docs and applied (ROLE-ACCESS.md):
+  state-vs-money split (Triager lifecycle + blind approve, Owner
+  program/users/funding, never approve/decrypt), assignment-scoped
+  Triager access, lifecycle submitted→triaging→needs_info (SLA
+  pauses, Hunter reply resumes)→approved→retesting→resolved,
+  duplicate/rejected terminal with mandatory written reason,
+  duplicate must link an earlier same-project original, queue
+  overdue-first with mine/unassigned/overdue/waiting/retesting
+  filters, owner dashboard (per-project lifecycle, SLA breach rate,
+  avg first triage, Triager workload — aggregates only). Reputation:
+  valid = approved/claimed/retesting/resolved (10 + 5/tier, a
+  confirmed fix never erases points), duplicate +2. Sign-in button
+  moved from Projects feed to the header (Sign in / Open my page).
+  `supabase/migration-triage-lifecycle.sql` appended to schema.sql;
+  T19 RLS scenarios; e2e-check probes lifecycle columns/RPCs with a
+  fake UUID (read-only). Migration still must run live in the
+  Supabase SQL Editor before lifecycle RPCs answer; UI falls back
+  honestly pre-migration.

@@ -17,7 +17,8 @@
     return (t === null || t === undefined || TIER_LABELS[t] === undefined)
       ? "—" : TIER_LABELS[t] + " (tier " + t + ")";
   }
-  // Mirror of the SQL in my_profile(): 10 per valid report + 5 per tier.
+  // Mirror of the SQL in my_profile(): 10 per valid report + 5 per tier
+  // (valid = approved/claimed/retesting/resolved; duplicate adds 2 in SQL).
   function reputationPoints(validTiers) {
     return (validTiers || []).reduce(function (sum, t) {
       return sum + 10 + 5 * (Number(t) || 0);
@@ -32,9 +33,9 @@
     return (r === null || r === undefined) ? "No decided reports yet"
       : Math.round(Number(r) * 100) + "% accepted";
   }
-  // One appeal per report, only after an approve/reject decision.
+  // One appeal per report, only after an approve/reject/duplicate decision.
   function disputeEligible(status, alreadyDisputed) {
-    return !alreadyDisputed && (status === "approved" || status === "rejected");
+    return !alreadyDisputed && ["approved", "rejected", "duplicate"].indexOf(status) !== -1;
   }
   function validateProfile(pseudonym, wallet, bio) {
     var name = String(pseudonym || "").trim();

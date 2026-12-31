@@ -150,6 +150,15 @@ project — nobody creates an account in someone else's name.
    in chat (realtime) → update status/tier. A different hunter, another
    project's Project Owner, and an unassigned Triager cannot see that report.
 
+10. Triage lifecycle: run `supabase/migration-triage-lifecycle.sql`
+    once (also appended to `schema.sql` for fresh installs). It adds
+    needs_info / duplicate / retesting / resolved states, assignment,
+    written-reason enforcement, duplicate-of linking, retest RPCs and
+    the `owner_dashboard()` aggregate RPC. Until it runs, the web UI
+    shows a clear "run the migration" message for lifecycle actions
+    and `node scripts/e2e-check.js` reports them PENDING-MIGRATION.
+    Role-access design record: `ROLE-ACCESS.md`.
+
 ## Security (honest limits)
 
 - Row-level security: a hunter only sees their own reports/chat; a

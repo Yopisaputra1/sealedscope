@@ -30,9 +30,9 @@
   // notifications/profile/chat sit below it. CSS makes #sbApp a flex
   // column; these orders only move blocks, never hide or gate them.
   var ORDER = {
-    researcher: { sbNewReport: 1, sbReportsBlock: 2, sbAttachments: 3, sbOnchain: 4, sbDispute: 5 },
-    admin:      { sbReportsBlock: 1, sbStaffTools: 2, sbOnchain: 3, sbAttachments: 4 },
-    program:    { sbProgramProjects: 1, sbReportsBlock: 2, sbProgramAdmins: 3, sbOnchain: 4, sbAttachments: 5 }
+    researcher: { sbNewReport: 1, sbReportsBlock: 2, sbAttachments: 3, sbOnchain: 4, sbRetestTools: 5, sbDispute: 6 },
+    admin:      { sbReportsBlock: 1, sbStaffTools: 2, sbOnchain: 3, sbRetestTools: 4, sbAttachments: 5 },
+    program:    { sbProgramProjects: 1, sbReportsBlock: 2, sbProgramAdmins: 3, sbOnchain: 4, sbRetestTools: 5, sbAttachments: 6 }
   };
   var ORDER_TAIL = { sbDashboard: 0, sbChatBlock: 50, sbNotifications: 90, sbProfile: 91 };
   // Which top-level blocks belong to which page.
@@ -60,6 +60,7 @@
     "sbProgramProjects": ["program"],
     "sbProgramAdmins": ["program"],
     "sbStaffTools": ["admin"],
+    "sbRetestTools": ["program", "admin", "researcher"],
     "sbDispute": ["researcher"],
     "sbOnchain": ["admin", "researcher", "program"]
   };

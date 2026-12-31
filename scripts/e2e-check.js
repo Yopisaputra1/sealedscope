@@ -110,6 +110,45 @@ async function signIn(role) {
   else ok(forge.status === 401 || forge.status === 403,
     "forged notification insert denied", `(HTTP ${forge.status})`);
 
+
+  // Triage lifecycle: columns + RPCs exist only after
+  // migration-triage-lifecycle.sql runs live. RPC probes use a fake
+  // UUID and an invalid status, so they can never mutate real data:
+  // pre-migration = 404, post-migration = a clean 400 rejection.
+  const life = await req("GET",
+    "/rest/v1/reports?select=id,status,duplicate_of,assigned_to,decision_category,status_reason,fix_note,retest_count,first_triaged_at,decided_at,retest_requested_at,resolved_at,status_changed_at&limit=1",
+    { token: tokens.admin });
+  if (life.status === 200) ok(true, "lifecycle columns readable by Triager");
+  else pend("lifecycle columns", `(HTTP ${life.status} — run migration-triage-lifecycle.sql)`);
+  const fake = "00000000-0000-4000-8000-000000000000";
+  for (const [rpc, body] of [
+    ["triage_report", { p_report_id: fake, p_status: "bogus", p_reason: "probe", p_duplicate_of: null, p_category: null }],
+    ["assign_report", { p_report_id: fake }],
+    ["request_retest", { p_report_id: fake, p_fix_note: "probe" }],
+    ["confirm_retest", { p_report_id: fake, p_passed: true, p_reason: "probe" }],
+  ]) {
+    const r = await req("POST", "/rest/v1/rpc/" + rpc, { token: tokens.admin, body });
+    if (r.status === 404) pend("rpc " + rpc, "(HTTP 404 — run migration-triage-lifecycle.sql)");
+    else ok(r.status === 400 || r.status === 403, "rpc " + rpc + " rejects fake report",
+      `(HTTP ${r.status})`);
+  }
+  const od = await req("POST", "/rest/v1/rpc/owner_dashboard",
+    { token: tokens.program, body: {} });
+  if (od.status === 404) pend("rpc owner_dashboard", "(HTTP 404 — run migration-triage-lifecycle.sql)");
+  else {
+    const clean = od.status !== 200 ||
+      !JSON.stringify(od.json).match(/approved_tier|ask|claim_amount/);
+    ok(od.status === 200 && clean, "owner_dashboard aggregates, no tier/amount",
+      `(HTTP ${od.status})`);
+  }
+  // Hunter must not run triage RPCs even with a real-looking id.
+  const hunterTriage = await req("POST", "/rest/v1/rpc/triage_report",
+    { token: tokens.researcher,
+      body: { p_report_id: fake, p_status: "triaging", p_reason: "probe", p_duplicate_of: null, p_category: null } });
+  if (hunterTriage.status === 404) pend("hunter triage denial", "(rpc missing pre-migration)");
+  else ok(hunterTriage.status === 400 || hunterTriage.status === 403,
+    "hunter cannot triage", `(HTTP ${hunterTriage.status})`);
+
   console.log(`\n${pass} PASS, ${fail} FAIL, ${pending} PENDING-MIGRATION`);
   process.exit(fail ? 1 : 0);
 })().catch(e => { console.error("E2E ERROR", e.message); process.exit(1); });

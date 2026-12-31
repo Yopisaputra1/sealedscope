@@ -271,3 +271,36 @@ rollback;
 --      wallet sign-in grant no extra privilege.
 -- 18c) profiles.email null EXPECT no unique/lookup breakage; anon
 --      select profiles EXPECT still denied.
+
+-- T19 triage lifecycle (migration-triage-lifecycle.sql).
+-- Lifecycle: submitted -> triaging -> needs_info -> approved ->
+-- retesting -> resolved; duplicate/rejected terminal with reason.
+-- 19a) triage_report as ADMIN-A (assigned): submitted->needs_info
+--      without reason EXPECT ERROR; with reason EXPECT ok +
+--      decision log row; RESEARCHER message on needs_info report
+--      EXPECT status back to triaging automatically.
+-- 19b) Duplicate: triage_report duplicate without duplicate_of
+--      EXPECT ERROR; duplicate_of = later report / other project /
+--      itself / another duplicate EXPECT ERROR; valid earlier
+--      same-project original EXPECT ok, approved_tier stays null.
+-- 19c) Role split: RESEARCHER triage_report EXPECT ERROR; PROGRAM-A
+--      (owner) triage_report EXPECT ERROR (owner never triages or
+--      approves); ADMIN-B (unassigned) EXPECT ERROR; triage_report
+--      to approved/claimed EXPECT ERROR (on-chain only).
+-- 19d) Direct UPDATE bypass: ADMIN-A update status='duplicate'
+--      without reason/duplicate_of EXPECT trigger ERROR; update
+--      title/summary/asset EXPECT ERROR (evidence immutable).
+-- 19e) Assign: assign_report as ADMIN-A EXPECT assigned_to=self;
+--      assigning an unassigned Triager EXPECT ERROR.
+-- 19f) Retest: request_retest on submitted EXPECT ERROR; on
+--      approved without fix_note EXPECT ERROR; PROGRAM-A with fix
+--      note EXPECT retesting + retest_count+1; confirm_retest pass
+--      by RESEARCHER owner EXPECT resolved; fail without reason
+--      EXPECT ERROR, with reason EXPECT back to pre-retest status;
+--      outsider confirm EXPECT ERROR.
+-- 19g) owner_dashboard as PROGRAM-A EXPECT own projects only,
+--      lifecycle/SLA/workload aggregates, NO approved_tier/ask/
+--      amount keys; as ADMIN-A/RESEARCHER/anon EXPECT ERROR.
+-- 19h) Reputation: resolved report EXPECT still counts valid +
+--      points in my_profile()/hunter_leaderboard(); duplicate
+--      EXPECT +2 points, not counted valid, not in accepted ratio.

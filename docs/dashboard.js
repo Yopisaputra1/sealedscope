@@ -1,15 +1,29 @@
-// SealedScope user dashboard helpers (pure, unit-tested).
-// Submission history + projects + deadlines. A report's deadline is
-// its triage deadline: submitted date + the project's sla_days
-// (default 7). Only open reports (submitted/triaging) have a live
-// deadline; decided reports show their submission date and status.
+// SealedScope dashboard + triage-queue helpers (pure, unit-tested).
+// Lifecycle: submitted -> triaging -> needs_info (waiting on Hunter)
+//   -> approved (blind tier, on-chain) -> retesting -> resolved,
+//   with duplicate / rejected as written-reason terminal states and
+//   claimed once the Hunter collects min(ask, cap).
+// A report's triage deadline is submitted date + project sla_days
+// (default 7). The SLA clock pauses in needs_info (waiting on the
+// Hunter) and a retest gets its own window from retest_requested_at.
 // Ask/claim amounts never appear here.
 (function (global) {
   "use strict";
-  var OPEN = ["submitted", "triaging"];
+  var OPEN = ["submitted", "triaging", "needs_info", "retesting"];
+  var TRIAGE_OPEN = ["submitted", "triaging"];
+  var DECIDED = ["approved", "claimed", "rejected", "duplicate", "resolved"];
+  var VALID = ["approved", "claimed", "retesting", "resolved"];
+  var LABELS = {
+    submitted: "Submitted", triaging: "Triaging", needs_info: "Needs info",
+    approved: "Approved", rejected: "Rejected", claimed: "Claimed",
+    duplicate: "Duplicate", retesting: "Retesting", resolved: "Resolved"
+  };
   var DAY = 864e5;
 
   function isOpen(status) { return OPEN.indexOf(status) !== -1; }
+  function isDecided(status) { return DECIDED.indexOf(status) !== -1; }
+  function isValid(status) { return VALID.indexOf(status) !== -1; }
+  function statusLabel(status) { return LABELS[status] || String(status || "—"); }
   function slaDays(report) {
     var n = Number(report && report.projects && report.projects.sla_days);
     return Number.isFinite(n) && n >= 1 && n <= 90 ? n : 7;
@@ -18,16 +32,37 @@
     var t = Date.parse(report && report.created_at);
     return Number.isFinite(t) ? t : null;
   }
+  // Live deadline only while action is owed: triage SLA for
+  // submitted/triaging, retest window for retesting. needs_info is
+  // paused (Hunter owes the reply); decided states have none.
   function deadlineAt(report) {
-    var t = submittedAt(report);
-    return t === null ? null : t + slaDays(report) * DAY;
+    if (!report) return null;
+    if (TRIAGE_OPEN.indexOf(report.status) !== -1) {
+      var t = submittedAt(report);
+      return t === null ? null : t + slaDays(report) * DAY;
+    }
+    if (report.status === "retesting") {
+      var r = Date.parse(report.retest_requested_at || report.status_changed_at || "");
+      return Number.isFinite(r) ? r + slaDays(report) * DAY : null;
+    }
+    return null;
   }
   function daysUntil(deadline, now) {
     if (deadline === null || deadline === undefined) return null;
     return Math.ceil((deadline - (now || Date.now())) / DAY);
   }
+  function slaState(report, now) {
+    now = now || Date.now();
+    if (!report) return "decided";
+    if (report.status === "needs_info") return "waiting_hunter";
+    var d = deadlineAt(report);
+    if (d === null) return "decided";
+    if (d < now) return "overdue";
+    if (d - now <= DAY) return "due_soon";
+    return "on_track";
+  }
   function deadlineLabel(report, now) {
-    if (!isOpen(report && report.status)) return "—";
+    if (report && report.status === "needs_info") return "waiting on Hunter";
     var d = daysUntil(deadlineAt(report), now);
     if (d === null) return "—";
     if (d < 0) return Math.abs(d) + "d overdue";
@@ -37,20 +72,56 @@
   function projectName(report) {
     return (report && report.projects && report.projects.name) || "Project";
   }
+  function ageDays(report, now) {
+    var t = submittedAt(report);
+    return t === null ? null : Math.max(0, Math.floor(((now || Date.now()) - t) / DAY));
+  }
 
-  // reports: rows visible to the signed-in user (RLS already scoped:
-  // Hunter = own, Triager = assigned projects, Project Owner = own
-  // projects). myProjects: Project Owner's own projects (may have no
-  // reports yet). Returns stats + history (newest first) + projects.
+  // Triage queue order: overdue first (most overdue first), then due
+  // soon, unassigned new reports, retests, mine before others' at the
+  // same urgency, needs_info (waiting), decided last (newest first).
+  function queueRank(report, now, meId) {
+    var state = slaState(report, now);
+    var base = { overdue: 0, due_soon: 1, on_track: 2, waiting_hunter: 3, decided: 4 }[state];
+    if (report && report.status === "retesting" && base === 2) base = 2.5;
+    var mine = meId && report && report.assigned_to === meId ? 0 : 1;
+    var unassigned = report && !report.assigned_to && TRIAGE_OPEN.indexOf(report.status) !== -1 ? 0 : 1;
+    return [base, mine, unassigned];
+  }
+  function queueSort(reports, now, meId) {
+    now = now || Date.now();
+    return (reports || []).slice().sort(function (a, b) {
+      var ra = queueRank(a, now, meId), rb = queueRank(b, now, meId);
+      for (var i = 0; i < ra.length; i++) if (ra[i] !== rb[i]) return ra[i] - rb[i];
+      var da = deadlineAt(a), db = deadlineAt(b);
+      if (da !== null && db !== null && da !== db) return da - db;
+      if (da !== null && db === null) return -1;
+      if (da === null && db !== null) return 1;
+      return (submittedAt(a) || 0) - (submittedAt(b) || 0); // oldest first in queue
+    });
+  }
+  function queueFilter(reports, filter, now, meId) {
+    now = now || Date.now();
+    return (reports || []).filter(function (r) {
+      if (!filter || filter === "all") return true;
+      if (filter === "mine") return isOpen(r.status) && (!r.assigned_to || r.assigned_to === meId);
+      if (filter === "unassigned") return TRIAGE_OPEN.indexOf(r.status) !== -1 && !r.assigned_to;
+      if (filter === "overdue") return slaState(r, now) === "overdue";
+      return r.status === filter;
+    });
+  }
+
+  // reports: rows visible to the signed-in user (RLS already scoped).
+  // myProjects: Project Owner's own projects (may have no reports).
   function summarize(reports, myProjects, now) {
     now = now || Date.now();
     var rows = (reports || []).slice().sort(function (a, b) {
       return (submittedAt(b) || 0) - (submittedAt(a) || 0);
     });
     var open = rows.filter(function (r) { return isOpen(r.status); });
-    var decided = rows.filter(function (r) {
-      return ["approved", "claimed", "rejected"].indexOf(r.status) !== -1;
-    });
+    var decided = rows.filter(function (r) { return isDecided(r.status); });
+    var count = function (s) { return rows.filter(function (r) { return r.status === s; }).length; };
+    var overdue = rows.filter(function (r) { return slaState(r, now) === "overdue"; });
     var nearest = null;
     open.forEach(function (r) {
       var d = deadlineAt(r);
@@ -58,37 +129,98 @@
         nearest = { report: r, deadline: d, label: deadlineLabel(r, now) };
     });
     var byProject = {};
+    function proj(name) {
+      return byProject[name] || (byProject[name] = {
+        name: name, reports: 0, open: 0, overdue: 0, needsInfo: 0,
+        retesting: 0, duplicate: 0, resolved: 0, valid: 0, rejected: 0,
+        nearestDeadline: null, status: null, byStatus: {}
+      });
+    }
     rows.forEach(function (r) {
-      var name = projectName(r);
-      var p = byProject[name] || (byProject[name] =
-        { name: name, reports: 0, open: 0, nearestDeadline: null, status: null });
+      var p = proj(projectName(r));
       p.reports++;
-      if (isOpen(r.status)) {
-        p.open++;
-        var d = deadlineAt(r);
-        if (d !== null && (p.nearestDeadline === null || d < p.nearestDeadline))
-          p.nearestDeadline = d;
-      }
+      p.byStatus[r.status] = (p.byStatus[r.status] || 0) + 1;
+      if (isOpen(r.status)) p.open++;
+      if (slaState(r, now) === "overdue") p.overdue++;
+      if (r.status === "needs_info") p.needsInfo++;
+      if (r.status === "retesting") p.retesting++;
+      if (r.status === "duplicate") p.duplicate++;
+      if (r.status === "resolved") p.resolved++;
+      if (r.status === "rejected") p.rejected++;
+      if (isValid(r.status)) p.valid++;
+      var d = deadlineAt(r);
+      if (d !== null && (p.nearestDeadline === null || d < p.nearestDeadline))
+        p.nearestDeadline = d;
     });
     (myProjects || []).forEach(function (pr) {
       if (!pr || !pr.name) return;
-      var p = byProject[pr.name] || (byProject[pr.name] =
-        { name: pr.name, reports: 0, open: 0, nearestDeadline: null, status: null });
-      p.status = pr.status || p.status;
+      proj(pr.name).status = pr.status || proj(pr.name).status;
     });
     var projects = Object.keys(byProject).map(function (k) { return byProject[k]; })
-      .sort(function (a, b) { return b.open - a.open || b.reports - a.reports; });
+      .sort(function (a, b) {
+        return b.overdue - a.overdue || b.open - a.open || b.reports - a.reports;
+      });
     return {
       total: rows.length, open: open.length, decided: decided.length,
+      overdue: overdue.length, needsInfo: count("needs_info"),
+      retesting: count("retesting"), duplicate: count("duplicate"),
+      resolved: count("resolved"), valid: rows.filter(function (r) { return isValid(r.status); }).length,
       projectCount: projects.length, nearest: nearest,
       history: rows, projects: projects
     };
   }
 
+  // Project Owner view: per-project lifecycle + SLA health + triager
+  // workload. Aggregates only — no tier, no amounts.
+  function ownerSummary(reports, myProjects, now) {
+    now = now || Date.now();
+    var sum = summarize(reports, myProjects, now);
+    var workload = {};
+    (reports || []).forEach(function (r) {
+      if (!isOpen(r.status)) return;
+      var key = r.assigned_to || "unassigned";
+      var w = workload[key] || (workload[key] =
+        { assignee: key, open: 0, overdue: 0, needsInfo: 0, retesting: 0 });
+      w.open++;
+      if (slaState(r, now) === "overdue") w.overdue++;
+      if (r.status === "needs_info") w.needsInfo++;
+      if (r.status === "retesting") w.retesting++;
+    });
+    var decidedRows = (reports || []).filter(function (r) {
+      return ["approved", "claimed", "rejected", "duplicate", "resolved"].indexOf(r.status) !== -1;
+    });
+    var breached = decidedRows.filter(function (r) {
+      var decidedAt = Date.parse(r.decided_at || r.status_changed_at || "");
+      var t = submittedAt(r);
+      return Number.isFinite(decidedAt) && t !== null &&
+        decidedAt > t + slaDays(r) * DAY;
+    }).length;
+    var firstResponse = (reports || []).map(function (r) {
+      var f = Date.parse(r.first_triaged_at || ""), t = submittedAt(r);
+      return Number.isFinite(f) && t !== null ? (f - t) / 36e5 : null;
+    }).filter(function (x) { return x !== null; });
+    return {
+      total: sum.total, open: sum.open, overdue: sum.overdue,
+      needsInfo: sum.needsInfo, retesting: sum.retesting,
+      duplicate: sum.duplicate, resolved: sum.resolved, valid: sum.valid,
+      projects: sum.projects,
+      workload: Object.keys(workload).map(function (k) { return workload[k]; })
+        .sort(function (a, b) { return b.overdue - a.overdue || b.open - a.open; }),
+      slaBreachRate: decidedRows.length ? breached / decidedRows.length : null,
+      avgFirstResponseHours: firstResponse.length
+        ? firstResponse.reduce(function (a, b) { return a + b; }, 0) / firstResponse.length
+        : null
+    };
+  }
+
   var api = {
-    OPEN: OPEN, isOpen: isOpen, slaDays: slaDays, submittedAt: submittedAt,
-    deadlineAt: deadlineAt, daysUntil: daysUntil, deadlineLabel: deadlineLabel,
-    projectName: projectName, summarize: summarize
+    OPEN: OPEN, TRIAGE_OPEN: TRIAGE_OPEN, DECIDED: DECIDED, VALID: VALID,
+    LABELS: LABELS, isOpen: isOpen, isDecided: isDecided, isValid: isValid,
+    statusLabel: statusLabel, slaDays: slaDays, submittedAt: submittedAt,
+    deadlineAt: deadlineAt, daysUntil: daysUntil, slaState: slaState,
+    deadlineLabel: deadlineLabel, projectName: projectName, ageDays: ageDays,
+    queueSort: queueSort, queueFilter: queueFilter,
+    summarize: summarize, ownerSummary: ownerSummary
   };
   global.SealedScopeDashboard = api;
   if (typeof module !== "undefined" && module.exports) module.exports = api;

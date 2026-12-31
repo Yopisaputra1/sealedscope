@@ -39,6 +39,11 @@ a{color:var(--accent)}
 .gh-link{color:var(--muted);font-weight:600;text-decoration:none;font-size:14px;
   border:1px solid var(--line);border-radius:999px;padding:7px 14px;background:var(--card)}
 .gh-link:hover{color:var(--ink);border-color:var(--line-2)}
+.topbar-actions{display:inline-flex;align-items:center;gap:8px;flex:0 0 auto}
+.header-signin{color:var(--accent-ink);background:var(--accent);font-weight:800;
+  text-decoration:none;font-size:14px;border-radius:999px;padding:8px 16px;white-space:nowrap}
+.header-signin:hover{filter:brightness(1.07)}
+@media(max-width:520px){.gh-link{display:none}}
 .page-nav{display:flex;gap:4px;margin-top:12px;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}
 .page-nav::-webkit-scrollbar{display:none}
 .page-nav a{flex:0 0 auto;padding:8px 16px;border-radius:999px;text-decoration:none;
@@ -302,7 +307,6 @@ details.card-fold>summary{font-size:17px}
 .project-directory{margin:18px 0}
 .project-feed-head{display:flex;justify-content:space-between;align-items:flex-start;gap:18px;flex-wrap:wrap}
 .project-feed-head h2{margin:0;font-size:24px;letter-spacing:-.02em}
-.project-feed-head .dash-cta{width:auto;margin-top:2px;padding:11px 18px}
 .project-feed{display:grid;gap:14px;margin:16px 0}
 @media(min-width:680px){.project-feed{grid-template-columns:1fr 1fr}}
 .project-card{display:flex;flex-direction:column;gap:12px;text-align:left;padding:20px;
@@ -339,8 +343,7 @@ details.card-fold>summary{font-size:17px}
 .project-detail-section{border-top:1px solid var(--line);padding:18px 0 4px;margin:0}
 .project-detail-section h3{margin:0 0 7px;font-size:16px}
 .project-detail-section p{margin:0;color:var(--muted);line-height:1.65;overflow-wrap:anywhere;white-space:pre-line}
-@media(max-width:560px){.project-detail{padding:20px 16px}.project-detail-head h2{font-size:24px}
-  .project-feed-head .dash-cta{width:100%}}
+@media(max-width:560px){.project-detail{padding:20px 16px}.project-detail-head h2{font-size:24px}}
 
 /* sign-in methods: email / Google / connect wallet */
 .auth-divider{display:flex;align-items:center;gap:12px;margin:16px 0 4px;color:var(--muted);font-size:13px}
