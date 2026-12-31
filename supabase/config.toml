@@ -1,0 +1,7 @@
+# SealedScope Supabase config.
+# chat-email-notifications authenticates with its own CRON_SECRET bearer
+# (Database Webhook / cron), not a Supabase JWT, so the gateway must not
+# reject the non-JWT token before the function code runs. The function
+# itself fail-closes: wrong/missing secret = 401, unconfigured = 503.
+[functions.chat-email-notifications]
+verify_jwt = false

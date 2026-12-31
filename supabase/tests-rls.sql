@@ -323,3 +323,34 @@ rollback;
 --      EXPECT ok, exactly one status change; on-chain second claim
 --      EXPECT BadStatus revert (exactly-once payout), UI retry
 --      EXPECT already-claimed success + web sync, no second tx.
+
+-- T21 project chat + chat email (migration-project-chat-email.sql).
+-- 21a) Anon select/insert project_messages EXPECT denied; authenticated
+--      RESEARCHER/PROGRAM/ADMIN select+insert on ACTIVE Project A
+--      EXPECT ok; forged sender_id <> auth.uid() EXPECT RLS ERROR;
+--      sender_name/sender_role in the row EXPECT stamped from profile,
+--      not client-supplied values.
+-- 21b) Draft project chat: owner + assigned Triager EXPECT ok, other
+--      authenticated users EXPECT 0 rows / insert RLS ERROR.
+-- 21c) Rate limit: 11th message within a minute EXPECT ERROR
+--      'rate limit'; body empty or >1000 chars EXPECT check ERROR.
+-- 21d) Delete: sender own EXPECT ok; project owner and assigned
+--      Triager delete others' EXPECT ok; unrelated Hunter delete
+--      EXPECT 0 rows; update EXPECT permission ERROR.
+-- 21e) Project message notifies owner + assigned Triagers + recent
+--      participants, never sender; notification kind='project_message'
+--      with project_id set.
+-- 21f) Email outbox: report/project chat notification for a profile
+--      with email + opt-in EXPECT exactly one pending email_outbox row
+--      per user/thread/15-min bucket (second message same bucket: no
+--      new row); opt-out or null email EXPECT no row; outbox contains
+--      no body/title/amount columns; authenticated/anon select/insert
+--      email_outbox and execute claim_email_outbox EXPECT denied.
+-- 21g) Backdated created_at / forged id insert EXPECT row stamped
+--      now() with server id (rate limit cannot be bypassed); parallel
+--      inserts EXPECT advisory lock keeps 10/minute cap.
+-- 21h) Delete by unassigned Triager EXPECT 0 rows returned (UI must
+--      keep the message); realtime DELETE payload EXPECT project_id
+--      present (replica identity full).
+-- 21i) claim_email_outbox reclaims status='sending' claimed >10 min
+--      ago; fresh sending EXPECT not reclaimed.

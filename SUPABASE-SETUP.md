@@ -192,7 +192,10 @@ project — nobody creates an account in someone else's name.
    history, disputes, auditor grant lookup), then
    `supabase/migration-attachments-notifications.sql` (private
    `report-attachments` storage bucket + metadata, trigger-created
-   in-app notifications with realtime; no email is sent), then
+   in-app notifications with realtime), then
+   `supabase/migration-project-chat-email.sql` (login-only chat inside
+   each project + chat email outbox; run after the attachments/
+   notifications migration), then
    `supabase/migration-leaderboard.sql` (public Hunter leaderboard RPC:
    pseudonym + reputation points only, no amounts), then
    `supabase/migration-social-web3-auth.sql` (Google/wallet sign-in:
@@ -253,6 +256,48 @@ project — nobody creates an account in someone else's name.
     shows a clear "run the migration" message for lifecycle actions
     and `node scripts/e2e-check.js` reports them PENDING-MIGRATION.
     Role-access design record: `ROLE-ACCESS.md`.
+
+11. **Project chat + chat email notifications**: run
+    `supabase/migration-project-chat-email.sql` once (also appended to
+    `schema.sql`). Every project page then has a **Project chat** that
+    only signed-in users can read/post (scope/rules Q&A — never report
+    details, proof, ask amounts or secrets; those stay in the private
+    report chat). RLS: active projects for authenticated users, draft
+    projects only owner/assigned Triagers; sender is stamped from the
+    profile server-side; 10 messages/minute and 100/day per user;
+    sender, project owner and assigned Triagers can delete.
+    Chat messages (report + project) also enqueue an **email outbox**
+    row per recipient — throttled to one email per user/thread/15
+    minutes, skipped when the profile has no email or turned
+    **Email me about new chat messages** off in Edit profile. The email
+    contains no chat text, report title or amounts, only a link.
+    To actually send (owner-only; keys never go in chat or the repo):
+
+    ```bash
+    supabase functions deploy chat-email-notifications
+    supabase secrets set BREVO_API_KEY=... EMAIL_FROM=verified-sender@example.com EMAIL_FROM_NAME=SealedScope SITE_URL=https://yopisaputra1.github.io/sealedscope/ CRON_SECRET=...
+    ```
+
+    `BREVO_API_KEY` is a Brevo **API key** (Settings → SMTP & API → API
+    keys), different from the SMTP key in §3a; `EMAIL_FROM` must be a
+    verified Brevo sender. `supabase/config.toml` sets
+    `verify_jwt = false` for this function because it authenticates
+    with its own `CRON_SECRET` bearer token, not a Supabase JWT — the
+    function itself returns 401 on a wrong/missing secret.
+    For **immediate** email on chat, add a Database Webhook:
+    **Database → Webhooks → Create** — table `public.email_outbox`,
+    event `INSERT`, type HTTP Request `POST` to
+    `https://<project-ref>.supabase.co/functions/v1/chat-email-notifications`,
+    header `Authorization: Bearer <CRON_SECRET>`. Each queued chat
+    email then triggers the function at once; the first alert for a
+    thread sends immediately and repeats inside 15 minutes are
+    suppressed (at most one alert per user/thread/15 minutes) so a
+    busy chat cannot flood an inbox or burn the Brevo quota. Keep a
+    slow fallback schedule too (Supabase Cron every 15 minutes, same
+    header) so retries drain if a webhook is missed; stale `sending`
+    claims are reclaimed after 10 minutes. Until Brevo, secrets and
+    the webhook exist, emails stay queued in `email_outbox` and
+    nothing is sent — in-app notifications still work.
 
 ## Security (honest limits)
 

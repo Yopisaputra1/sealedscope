@@ -43,7 +43,20 @@ a{color:var(--accent)}
 .header-signin{color:var(--accent-ink);background:var(--accent);font-weight:800;
   text-decoration:none;font-size:14px;border-radius:999px;padding:8px 16px;white-space:nowrap}
 .header-signin:hover{filter:brightness(1.07)}
-@media(max-width:520px){.gh-link{display:none}}
+.notif-bell{position:relative;display:inline-flex;align-items:center;justify-content:center;width:38px;height:38px;padding:0;border:1px solid var(--line);border-radius:999px;background:var(--card);color:var(--ink);cursor:pointer}
+.notif-bell:hover{border-color:var(--line-2);color:var(--accent)}
+.notif-bell svg{width:20px;height:20px;fill:currentColor}
+.notif-count{position:absolute;top:-5px;right:-5px;min-width:18px;height:18px;padding:0 5px;border-radius:999px;background:#f43f5e;color:#fff;font-size:11px;font-weight:800;line-height:18px;text-align:center;box-shadow:0 0 0 2px #0b0c10}
+.profile-menu-wrap{position:relative;display:inline-flex}
+.profile-avatar{display:inline-flex;align-items:center;justify-content:center;width:38px;height:38px;padding:0;border:1px solid rgba(46,230,168,.45);border-radius:50%;background:linear-gradient(135deg,#22d3c5,#a3e635);color:#07110d;font-size:13px;font-weight:900;letter-spacing:.02em;cursor:pointer}
+.profile-avatar:hover{filter:brightness(1.07)}
+.profile-menu{position:absolute;top:calc(100% + 10px);right:0;z-index:80;width:220px;padding:8px;border:1px solid var(--line-2);border-radius:16px;background:#12151d;box-shadow:0 18px 45px rgba(0,0,0,.45)}
+.profile-menu-head{display:flex;flex-direction:column;gap:2px;padding:9px 10px 11px;border-bottom:1px solid var(--line);margin-bottom:6px;min-width:0}
+.profile-menu-head b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.profile-menu-head span{color:var(--muted);font-size:13px}
+.profile-menu button{display:block;width:100%;padding:10px;border:0;border-radius:10px;background:transparent;color:var(--ink);font:inherit;font-weight:650;text-align:left;cursor:pointer}
+.profile-menu button:hover,.profile-menu button:focus-visible{background:var(--card-2);color:var(--accent)}
+@media(max-width:640px){.gh-link{display:none}#sbDashRole{display:none!important}.brand-mark{width:28px;height:28px}.logo{font-size:17px}.topbar-actions{gap:6px}.header-signin{font-size:13px;padding:7px 11px}.notif-bell,.profile-avatar{width:34px;height:34px}}
 .page-nav{display:flex;gap:4px;margin-top:12px;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}
 .page-nav::-webkit-scrollbar{display:none}
 .page-nav a{flex:0 0 auto;padding:8px 16px;border-radius:999px;text-decoration:none;
@@ -292,7 +305,7 @@ body[data-page="program"] #sbProgramProjects{
 #sbNewReport>label:first-child{margin-top:0}
 
 /* folded secondary panels */
-details.fold{border-top:1px solid var(--line);margin-top:22px;padding-top:6px}
+details.fold{border-top:1px solid var(--line);margin-top:22px;padding-top:6px;scroll-margin-top:124px}
 details.fold>summary{cursor:pointer;font-weight:700;font-size:15.5px;
   padding:10px 0;list-style:none;display:flex;align-items:center;gap:10px}
 details.fold>summary::-webkit-details-marker{display:none}
@@ -397,3 +410,5 @@ html[data-route]:not([data-route="program"]):not([data-route="admin"]):not([data
 .project-guide{margin:16px 0 6px}
 
 #how-page{margin-top:24px}
+
+.project-chat{margin-top:28px;scroll-margin-top:124px}.project-chat .msg{position:relative}.msg-delete{float:right;margin-left:10px;padding:2px 7px;border:1px solid var(--line);border-radius:999px;background:transparent;color:var(--muted);font-size:11px;cursor:pointer}.msg-delete:hover{color:#fda4af;border-color:#f43f5e}

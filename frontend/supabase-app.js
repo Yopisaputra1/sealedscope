@@ -51,6 +51,11 @@
   let activeReport = null;
   let channel = null;
   let notifChannel = null;
+  let projectChatChannel = null;
+  let activeProjectChat = null;
+  let projectChatSeq = 0;
+  let myAssignedProjects = new Set();
+  let notifSeq = 0;
   let projects = []; let myProjects = []; let adminsList = []; let editingProject = null;
   let activeReportRow = null; const V = () => window.SealedScopeVault;
   async function audit(projectId, action, tx, wallet) {
@@ -122,6 +127,53 @@
   // supabase/schema.sql (default-deny, per-row policies) is the real guard
   // against anon/direct-API access and client-side tampering.
   let lastNotifiedRole = undefined;
+  function paintNotifBell(unread) {
+    const bell = $("sbNotifBell"), count = $("sbNotifCount");
+    if (!bell || !count) return;
+    if (!Number.isFinite(unread)) {
+      count.hidden = true;
+      bell.setAttribute("aria-label", "Notifications unavailable");
+      bell.title = "Notifications unavailable";
+      return;
+    }
+    const n = Math.max(0, unread);
+    count.textContent = n > 99 ? "99+" : String(n);
+    count.hidden = n === 0;
+    bell.setAttribute("aria-label", n ? "Notifications, " + n + " unread" : "Notifications");
+    bell.title = n ? "Notifications (" + n + " unread)" : "Notifications";
+  }
+  function paintProfileMenu() {
+    const wrap = $("sbProfileMenuWrap"), initials = $("sbAvatarInitials");
+    const nameEl = $("sbProfileMenuName"), roleEl = $("sbProfileMenuRole");
+    const avatarBtn = $("sbAvatarBtn"), menu = $("sbProfileMenu");
+    if (!wrap || !initials || !nameEl || !roleEl || !avatarBtn || !menu) return;
+    wrap.hidden = !me;
+    if (!me) {
+      menu.hidden = true;
+      avatarBtn.setAttribute("aria-expanded", "false");
+      initials.textContent = "?";
+      nameEl.textContent = "Signed-in user";
+      roleEl.textContent = "";
+      avatarBtn.setAttribute("aria-label", "Profile menu");
+      avatarBtn.title = "Profile";
+      return;
+    }
+    const label = A() ? A().identityLabel(me) : (me.display_name || me.email || "Signed-in user");
+    const base = String(label).split("@")[0];
+    const parts = base.split(/[^\p{L}\p{N}]+/u).filter(Boolean);
+    initials.textContent = (parts.length > 1
+      ? parts[0][0] + parts[1][0]
+      : base.slice(0, 2) || "?").toUpperCase();
+    nameEl.textContent = label;
+    roleEl.textContent = roleLabel[me.role] || me.role;
+    avatarBtn.setAttribute("aria-label", "Profile menu for " + label);
+    avatarBtn.title = label + " · " + (roleLabel[me.role] || me.role);
+  }
+  function closeProfileMenu() {
+    const menu = $("sbProfileMenu"), avatarBtn = $("sbAvatarBtn");
+    if (menu) menu.hidden = true;
+    if (avatarBtn) avatarBtn.setAttribute("aria-expanded", "false");
+  }
   function applyGate() {
     const loggedIn = !!me;
     // Role pages/nav follow the signed-in role (pages.js guard).
@@ -136,7 +188,8 @@
     const gateNote = $("sbGateNote");
     if (gateNote) gateNote.hidden = loggedIn;
     const dashIn = $("sbDashSignIn"), dashRole = $("sbDashRole");
-    const headOut = $("sbHeaderSignOut"); if (headOut) headOut.hidden = !loggedIn;
+    const notifBell = $("sbNotifBell"); if (notifBell) notifBell.hidden = !loggedIn;
+    paintProfileMenu();
     const qf = $("sbQueueFilter"); if (qf) qf.hidden = !(me && me.role === "admin");
     if (dashIn) dashIn.hidden = loggedIn;
     if (dashRole) {
@@ -164,6 +217,8 @@
       $("sbWho").textContent = "";
       const nl = $("sbNotifList"); if (nl) nl.textContent = "";
       const nb = $("sbNotifBadge"); if (nb) nb.textContent = "0 unread";
+      paintNotifBell(0);
+      clearProjectChat();
       const al = $("sbAttachmentList"); if (al) al.textContent = "";
       const ap = $("sbAttachments"); if (ap) ap.hidden = true;
       const pa = $("sbPendingAdmins"); if (pa) pa.textContent = "";
@@ -228,6 +283,8 @@
   function clearSession(message) {
     if (channel) { sb.removeChannel(channel); channel = null; }
     if (notifChannel) { sb.removeChannel(notifChannel); notifChannel = null; }
+    clearProjectChat();
+    notifSeq++;
     me = null; reports = []; activeReport = null;
     renderAuth();
     if (message) say(message);
@@ -267,6 +324,7 @@
     // on the live DB yet (role-profiles, then role-request).
     let data = null;
     for (const cols of [
+      "id,email,role,requested_role,role_status,display_name,wallet_address,bio,email_chat_notifications",
       "id,email,role,requested_role,role_status,display_name,wallet_address,bio",
       "id,email,role,requested_role,role_status",
       "id,email,role",
@@ -332,6 +390,8 @@
       $("sbProfileWallet").value = me.wallet_address || "";
     if (document.activeElement !== $("sbBio"))
       $("sbBio").value = me.bio || "";
+    const emailPref = $("sbEmailChatNotifications");
+    if (emailPref) emailPref.checked = me.email_chat_notifications !== false;
     const stats = $("sbProfileStats"), detail = $("sbProfileDetail");
     stats.textContent = ""; detail.textContent = "";
     const { data, error } = await sb.rpc("my_profile");
@@ -446,15 +506,24 @@
     const bio = $("sbBio").value.trim();
     const err = P() ? P().validateProfile(pseudonym, wallet, bio) : null;
     if (err) { profSay(err); return; }
-    const { error } = await sb.from("profiles")
-      .update({ display_name: pseudonym, wallet_address: wallet || null, bio: bio || null })
+    const emailChat = $("sbEmailChatNotifications")?.checked !== false;
+    let { error } = await sb.from("profiles")
+      .update({ display_name: pseudonym, wallet_address: wallet || null, bio: bio || null,
+                email_chat_notifications: emailChat })
       .eq("id", me.id);
+    if (error && /email_chat_notifications/.test(error.message || "")) {
+      ({ error } = await sb.from("profiles")
+        .update({ display_name: pseudonym, wallet_address: wallet || null, bio: bio || null })
+        .eq("id", me.id));
+      if (!error) profSay("Profile saved. Email chat preference needs migration-project-chat-email.sql.");
+    }
     if (error) {
       profSay("Save failed: " + error.message +
         " (run supabase/migration-role-profiles.sql if the wallet/bio columns are missing)");
       return;
     }
-    me = { ...me, display_name: pseudonym, wallet_address: wallet || null, bio: bio || null };
+    me = { ...me, display_name: pseudonym, wallet_address: wallet || null, bio: bio || null, email_chat_notifications: emailChat };
+    paintProfileMenu();
     profSay("Profile saved.");
     await loadMyProfile();
   };
@@ -647,7 +716,111 @@
   const maxCap = pr => Array.isArray(pr.tier_caps) && pr.tier_caps.length ? Math.max(...pr.tier_caps) : 10000;
   function el(tag, cls, text) { const n=document.createElement(tag); if(cls)n.className=cls; if(text!=null)n.textContent=text; return n; }
   function projectAvatar(pr, cls) { const a=el("span","project-avatar"+(cls?" "+cls:""),initials(pr.name)); a.setAttribute("aria-hidden","true"); return a; }
+  function projectChatSay(t) {
+    const el = $("sbProjectChatStatus"); if (el) el.textContent = t || "";
+  }
+  function clearProjectChat() {
+    projectChatSeq++;
+    activeProjectChat = null;
+    if (projectChatChannel) { sb.removeChannel(projectChatChannel); projectChatChannel = null; }
+    const thread = $("sbProjectThread"); if (thread) thread.textContent = "";
+    const input = $("sbProjectChatInput"); if (input) input.value = "";
+    projectChatSay("");
+    const chat = $("sbProjectChat"), home = $("sbProjectChatHome");
+    if (chat && home) { chat.hidden = true; home.appendChild(chat); }
+  }
+  function appendProjectMessage(m, project) {
+    const thread = $("sbProjectThread");
+    if (!thread || thread.querySelector(`[data-pmid="${m.id}"]`)) return;
+    const div = document.createElement("div");
+    div.className = "msg" + (me && m.sender_id === me.id ? " mine" : "");
+    div.dataset.pmid = m.id;
+    const who = document.createElement("span");
+    who.className = "who";
+    const role = roleLabel[m.sender_role] || m.sender_role || "Member";
+    who.textContent = (m.sender_name || "Member") + " · " + role + " · " +
+      new Date(m.created_at).toLocaleString();
+    div.appendChild(who);
+    div.appendChild(document.createTextNode(m.body || ""));
+    const canDelete = me && (m.sender_id === me.id || me.id === project.owner_id ||
+      (me.role === "admin" && myAssignedProjects.has(project.id)));
+    if (canDelete) {
+      const del = document.createElement("button");
+      del.type = "button"; del.className = "msg-delete"; del.textContent = "Delete";
+      del.setAttribute("aria-label", "Delete this project chat message");
+      del.onclick = async () => {
+        del.disabled = true;
+        const { data: removed, error } = await sb.from("project_messages")
+          .delete().eq("id", m.id).select("id");
+        if (error || !removed || !removed.length) {
+          del.disabled = false;
+          projectChatSay("Delete failed: " + (error ? error.message : "not allowed for this message"));
+          return;
+        }
+        div.remove();
+      };
+      div.appendChild(del);
+    }
+    thread.appendChild(div);
+    thread.scrollTop = thread.scrollHeight;
+  }
+  async function loadProjectChat(project, uid, seq) {
+    const thread = $("sbProjectThread");
+    if (!thread) return;
+    thread.textContent = "";
+    projectChatSay("Loading project chat…");
+    const { data, error } = await sb.from("project_messages")
+      .select("id,project_id,sender_id,sender_name,sender_role,body,created_at")
+      .eq("project_id", project.id)
+      .order("created_at", { ascending: false })
+      .limit(100);
+    if (seq !== projectChatSeq || !me || me.id !== uid ||
+        !activeProjectChat || activeProjectChat.id !== project.id) return;
+    if (error) {
+      projectChatSay("Project chat unavailable — run supabase/migration-project-chat-email.sql once. (" + error.message + ")");
+      return;
+    }
+    projectChatSay(data.length >= 100 ? "Showing the latest 100 messages." : "");
+    data.slice().reverse().forEach(m => appendProjectMessage(m, project));
+    if (!data.length) thread.textContent = "No messages yet. Ask the first scope question.";
+  }
+  function openProjectChat(project) {
+    if (!me || !project) return;
+    if (projectChatChannel) { sb.removeChannel(projectChatChannel); projectChatChannel = null; }
+    activeProjectChat = project;
+    const uid = me.id, seq = ++projectChatSeq;
+    if (me.role === "admin") {
+      sb.from("project_admins").select("project_id").eq("admin_id", uid)
+        .then(({ data }) => {
+          if (seq !== projectChatSeq || !me || me.id !== uid) return;
+          myAssignedProjects = new Set((data || []).map(r => r.project_id));
+          loadProjectChat(project, uid, seq);
+        });
+    } else {
+      loadProjectChat(project, uid, seq);
+    }
+    projectChatChannel = sb.channel("project-chat-" + project.id + "-" + uid)
+      .on("postgres_changes",
+        { event: "INSERT", schema: "public", table: "project_messages",
+          filter: "project_id=eq." + project.id },
+        payload => {
+          if (seq !== projectChatSeq || !me || me.id !== uid) return;
+          const thread = $("sbProjectThread");
+          if (thread && thread.textContent.startsWith("No messages yet")) thread.textContent = "";
+          appendProjectMessage(payload.new, project);
+        })
+      .on("postgres_changes",
+        { event: "DELETE", schema: "public", table: "project_messages",
+          filter: "project_id=eq." + project.id },
+        payload => {
+          if (seq !== projectChatSeq || !me || me.id !== uid) return;
+          const node = document.querySelector(`[data-pmid="${payload.old.id}"]`);
+          if (node) node.remove();
+        })
+      .subscribe();
+  }
   function hideProjectDetail() {
+    clearProjectChat();
     const d=$("sbProjectDetail"), feed=$("sbProjectFeed");
     const form=$("sbNewReport"), home=$("sbSubmitHome");
     if(form&&home){form.hidden=true;home.appendChild(form);}
@@ -667,6 +840,10 @@
     // Park the submit form before wiping the detail, or it is lost.
     const parkForm=$("sbNewReport"), parkHome=$("sbSubmitHome");
     if(parkForm&&parkHome)parkHome.appendChild(parkForm);
+    const parkChat=$("sbProjectChat"), parkChatHome=$("sbProjectChatHome");
+    if(parkChat&&parkChatHome){parkChat.hidden=true;parkChatHome.appendChild(parkChat);}
+    const chatInput=$("sbProjectChatInput"); if(chatInput)chatInput.value="";
+    const chatThread=$("sbProjectThread"); if(chatThread)chatThread.textContent="";
     d.hidden=false; d.textContent="";
     const back=el("a","project-back","← All projects"); back.href="#/projects";
     const head=el("div","project-detail-head");
@@ -703,6 +880,12 @@
       } else if(!me) {
         d.appendChild(el("p","hint","Sign in from the header (top right) as a Hunter to submit a sealed report."));
       }
+    }
+    if(me) {
+      const chat=$("sbProjectChat");
+      if(chat){chat.hidden=false;d.appendChild(chat);openProjectChat(pr);}
+    } else {
+      d.appendChild(el("p","hint","Sign in to join this project's chat."));
     }
     d.scrollIntoView({block:"start"});
   }
@@ -799,10 +982,10 @@
     let data, error;
     try {
       ({ data, error } = await withTimeout(sb.from("projects")
-        .select("id,slug,name,description,scope,tier_caps,status,vault_address,triager_address,auditor_address,program_wallet,out_of_scope,safe_harbor,disclosure_policy,sla_days")
+        .select("id,owner_id,slug,name,description,scope,tier_caps,status,vault_address,triager_address,auditor_address,program_wallet,out_of_scope,safe_harbor,disclosure_policy,sla_days")
         .eq("status", "active").order("created_at", { ascending: false })));
       if (error) ({ data, error } = await withTimeout(sb.from("projects")
-        .select("id,slug,name,description,scope,tier_caps,status,vault_address,triager_address,auditor_address,program_wallet")
+        .select("id,owner_id,slug,name,description,scope,tier_caps,status,vault_address,triager_address,auditor_address,program_wallet")
         .eq("status", "active").order("created_at", { ascending: false })));
     } catch (e) { error = e; }
     if (error) {
@@ -1313,19 +1496,41 @@
   async function loadNotifications() {
     const list = $("sbNotifList"), badge = $("sbNotifBadge");
     if (!list || !me) return;
-    const { data, error } = await sb.from("notifications")
-      .select("id,report_id,kind,title,body,is_read,created_at")
+    const uid = me.id, seq = ++notifSeq;
+    const stale = () => seq !== notifSeq || !me || me.id !== uid;
+    let { data, error } = await sb.from("notifications")
+      .select("id,report_id,project_id,kind,title,body,is_read,created_at")
       .order("created_at", { ascending: false })
       .limit(20);
+    if (error && /project_id/.test(error.message || "")) {
+      // Pre-migration DB: project chat column not there yet.
+      ({ data, error } = await sb.from("notifications")
+        .select("id,report_id,kind,title,body,is_read,created_at")
+        .order("created_at", { ascending: false })
+        .limit(20));
+    }
+    if (stale()) return;
     if (error) {
       list.textContent = "";
       listError(list, "Notifications unavailable (" + error.message +
         ") — run supabase/migration-attachments-notifications.sql once.", loadNotifications);
       if (badge) badge.textContent = "unavailable";
+      paintNotifBell(null);
       return;
     }
-    const unread = data.filter(n => !n.is_read).length;
-    if (badge) badge.textContent = unread + " unread";
+    let unread = data.filter(n => !n.is_read).length;
+    const { count, error: countError } = await sb.from("notifications")
+      .select("id", { count: "exact", head: true })
+      .eq("user_id", uid).eq("is_read", false);
+    if (stale()) return;
+    if (countError || !Number.isFinite(count)) {
+      if (badge) badge.textContent = "unavailable";
+      paintNotifBell(null);
+    } else {
+      unread = count;
+      if (badge) badge.textContent = unread + " unread";
+      paintNotifBell(unread);
+    }
     list.textContent = "";
     if (!data.length) list.textContent = "No notifications yet.";
     data.forEach(n => {
@@ -1340,7 +1545,10 @@
           await sb.from("notifications").update({ is_read: true }).eq("id", n.id);
         }
         await loadNotifications();
-        if (n.report_id) {
+        if (n.project_id) {
+          const pr = projects.find(x => x.id === n.project_id);
+          if (pr) openProject(pr);
+        } else if (n.report_id) {
           await loadReports();
           if (reports.some(r => r.id === n.report_id)) await openReport(n.report_id);
         }
@@ -1357,6 +1565,78 @@
         () => loadNotifications())
       .subscribe();
   }
+  const avatarBtn = $("sbAvatarBtn"), profileMenu = $("sbProfileMenu");
+  if (avatarBtn && profileMenu) {
+    avatarBtn.onclick = event => {
+      event.stopPropagation();
+      if (!me) return;
+      const open = profileMenu.hidden;
+      profileMenu.hidden = !open;
+      avatarBtn.setAttribute("aria-expanded", String(open));
+      if (open) {
+        const first = profileMenu.querySelector("button");
+        if (first) first.focus();
+      }
+    };
+    profileMenu.addEventListener("click", event => event.stopPropagation());
+    profileMenu.addEventListener("focusout", event => {
+      if (!profileMenu.contains(event.relatedTarget) &&
+          event.relatedTarget !== avatarBtn) closeProfileMenu();
+    });
+    document.addEventListener("click", closeProfileMenu);
+    document.addEventListener("keydown", event => {
+      if (profileMenu.hidden) return;
+      if (event.key === "Escape") {
+        closeProfileMenu();
+        avatarBtn.focus();
+      } else if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+        const items = [...profileMenu.querySelectorAll("button")];
+        const i = items.indexOf(document.activeElement);
+        if (i >= 0) {
+          event.preventDefault();
+          const next = event.key === "ArrowDown"
+            ? items[(i + 1) % items.length]
+            : items[(i - 1 + items.length) % items.length];
+          next.focus();
+        }
+      }
+    });
+  }
+  const profilePageBtn = $("sbProfileMenuPage");
+  if (profilePageBtn) profilePageBtn.onclick = () => {
+    if (!me) return;
+    closeProfileMenu();
+    location.hash = "#/" + me.role;
+  };
+  const profileEditBtn = $("sbProfileMenuEdit");
+  if (profileEditBtn) profileEditBtn.onclick = () => {
+    if (!me) return;
+    closeProfileMenu();
+    location.hash = "#/" + me.role;
+    const panel = $("sbProfile");
+    if (panel) panel.open = true;
+    setTimeout(() => {
+      if (!panel) return;
+      panel.scrollIntoView({ behavior: "smooth", block: "start" });
+      const field = $("sbPseudonym");
+      if (field) field.focus({ preventScroll: true });
+    }, 80);
+  };
+  const notifBellBtn = $("sbNotifBell");
+  if (notifBellBtn) notifBellBtn.onclick = () => {
+    if (!me) return;
+    const panel = $("sbNotifications");
+    const target = "#/" + me.role;
+    if (location.hash !== target) location.hash = target;
+    if (panel) panel.open = true;
+    loadNotifications();
+    setTimeout(() => {
+      if (!panel) return;
+      panel.scrollIntoView({ behavior: "smooth", block: "start" });
+      const summary = panel.querySelector("summary");
+      if (summary) summary.focus({ preventScroll: true });
+    }, 80);
+  };
   const readAllBtn = $("sbNotifReadAll");
   if (readAllBtn) readAllBtn.onclick = async () => {
     if (!me) return;
@@ -1803,13 +2083,16 @@
   });
   loadAuthSettings();
   const doSignOut = async () => {
-    await sb.auth.signOut();
-    clearSession("Signed out. App features are hidden again.");
-    location.hash = "#/home";
+    try { await sb.auth.signOut(); }
+    catch (e) { /* local session still clears below */ }
+    finally {
+      clearSession("Signed out. App features are hidden again.");
+      location.hash = "#/home";
+    }
   };
   $("sbSignOut").onclick = doSignOut;
-  const headOutBtn = $("sbHeaderSignOut");
-  if (headOutBtn) headOutBtn.onclick = doSignOut;
+  const menuOutBtn = $("sbProfileMenuSignOut");
+  if (menuOutBtn) menuOutBtn.onclick = () => { closeProfileMenu(); doSignOut(); };
 
   $("sbCreateReport").onclick = async () => {
     const title = $("sbTitle").value.trim();
@@ -1878,6 +2161,38 @@
     } catch (e) { subSay("Submit failed: " + V().friendlyError(e)); }
     finally { btn.disabled = false; }
   };
+
+  const projectChatSendBtn = $("sbProjectChatSend");
+  if (projectChatSendBtn) projectChatSendBtn.onclick = async () => {
+    if (!me || !activeProjectChat) return;
+    const input = $("sbProjectChatInput");
+    const body = input.value.trim();
+    if (!body) { projectChatSay("Write a message first."); return; }
+    if (body.length > 1000) { projectChatSay("Message is too long (1000 characters max)."); return; }
+    const project = activeProjectChat, uid = me.id;
+    projectChatSendBtn.disabled = true;
+    projectChatSay("Sending…");
+    const { data, error } = await sb.from("project_messages")
+      .insert({ project_id: project.id, sender_id: uid, body })
+      .select("id,project_id,sender_id,sender_name,sender_role,body,created_at")
+      .single();
+    projectChatSendBtn.disabled = false;
+    if (!me || me.id !== uid || !activeProjectChat || activeProjectChat.id !== project.id) return;
+    if (error) {
+      projectChatSay("Message failed: " + error.message +
+        " — project chat needs migration-project-chat-email.sql and has a rate limit.");
+      return;
+    }
+    input.value = "";
+    projectChatSay("");
+    const thread = $("sbProjectThread");
+    if (thread && thread.textContent.startsWith("No messages yet")) thread.textContent = "";
+    if (data) appendProjectMessage(data, project);
+  };
+  const projectChatInput = $("sbProjectChatInput");
+  if (projectChatInput) projectChatInput.addEventListener("keydown", e => {
+    if (e.key === "Enter") { e.preventDefault(); projectChatSendBtn.click(); }
+  });
 
   $("sbSend").onclick = async () => {
     const body = $("sbChatInput").value.trim();

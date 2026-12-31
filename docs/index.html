@@ -6,7 +6,7 @@
 <title>SealedScope — Private bug-bounty payouts</title>
 <meta name="description" content="Try SealedScope: a private bug-bounty payout demo on BNB Smart Chain testnet with Zama FHE.">
 <link rel="icon" href="logo.svg" type="image/svg+xml">
-<link rel="stylesheet" href="styles.css?v=20270101-verifyfix">
+<link rel="stylesheet" href="styles.css?v=20270101-projectchat">
 <script>/* Stamp the hash route before first paint: page blocks are
    CSS-gated on it, so Sign in never renders inside Projects (or any
    wrong page) while deferred scripts / CDNs are still loading. */
@@ -17,7 +17,7 @@ document.documentElement.dataset.route=(m&&ok[m[1]])?m[1]:"home";})();</script>
 <body>
 <main class="wrap">
 <header class="topbar">
-<div class="topbar-row"><a class="brand" href="#/home" aria-label="SealedScope home"><svg class="brand-mark" viewBox="0 0 48 48" aria-hidden="true"><defs><linearGradient id="lg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#22d3c5"/><stop offset="1" stop-color="#a3e635"/></linearGradient></defs><rect width="48" height="48" rx="11" fill="#0e1420"/><circle cx="24" cy="24" r="14.5" fill="none" stroke="url(#lg)" stroke-width="4.5"/><path d="M24 9.5 31 21.5M38.5 24 27 31M24 38.5 17 26.5M9.5 24 21 17" stroke="#eef3f8" stroke-width="3.4" stroke-linecap="round"/><circle cx="24" cy="24" r="4" fill="#a3e635"/></svg><span class="logo">Sealed<b>Scope</b></span></a><span class="topbar-actions"><a class="gh-link" href="https://github.com/Yopisaputra1/sealedscope">GitHub ↗</a><a class="header-signin" id="sbDashSignIn" href="#/login">Sign in</a><a class="header-signin" id="sbDashRole" href="#/researcher" hidden>Open my page</a><button type="button" class="header-signin" id="sbHeaderSignOut" hidden>Sign out</button></span></div>
+<div class="topbar-row"><a class="brand" href="#/home" aria-label="SealedScope home"><svg class="brand-mark" viewBox="0 0 48 48" aria-hidden="true"><defs><linearGradient id="lg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#22d3c5"/><stop offset="1" stop-color="#a3e635"/></linearGradient></defs><rect width="48" height="48" rx="11" fill="#0e1420"/><circle cx="24" cy="24" r="14.5" fill="none" stroke="url(#lg)" stroke-width="4.5"/><path d="M24 9.5 31 21.5M38.5 24 27 31M24 38.5 17 26.5M9.5 24 21 17" stroke="#eef3f8" stroke-width="3.4" stroke-linecap="round"/><circle cx="24" cy="24" r="4" fill="#a3e635"/></svg><span class="logo">Sealed<b>Scope</b></span></a><span class="topbar-actions"><a class="gh-link" href="https://github.com/Yopisaputra1/sealedscope">GitHub ↗</a><button type="button" class="notif-bell" id="sbNotifBell" hidden aria-label="Notifications" title="Notifications"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 16.5v-5.7c0-3.1-1.7-5.5-4.5-6.3V4a1.5 1.5 0 0 0-3 0v.5C7.7 5.3 6 7.7 6 10.8v5.7L4.2 19a.8.8 0 0 0 .7 1.2h14.2a.8.8 0 0 0 .7-1.2L18 16.5Zm-8.2 4.2a2.3 2.3 0 0 0 4.4 0H9.8Z"/></svg><span class="notif-count" id="sbNotifCount" hidden>0</span></button><span class="profile-menu-wrap" id="sbProfileMenuWrap" hidden><button type="button" class="profile-avatar" id="sbAvatarBtn" aria-haspopup="menu" aria-expanded="false" aria-controls="sbProfileMenu" aria-label="Profile menu" title="Profile"><span id="sbAvatarInitials" aria-hidden="true">?</span></button><span class="profile-menu" id="sbProfileMenu" role="menu" hidden><span class="profile-menu-head"><b id="sbProfileMenuName">Signed-in user</b><span id="sbProfileMenuRole"></span></span><button type="button" role="menuitem" id="sbProfileMenuPage">Open my page</button><button type="button" role="menuitem" id="sbProfileMenuEdit">Edit profile</button><button type="button" role="menuitem" id="sbProfileMenuSignOut">Sign out</button></span></span><a class="header-signin" id="sbDashSignIn" href="#/login">Sign in</a><a class="header-signin" id="sbDashRole" href="#/researcher" hidden>Open my page</a></span></div>
 <nav class="page-nav" aria-label="Pages">
   <a href="#/home" data-nav-page="home">Home</a>
   <a href="#/projects" data-nav-page="projects">Projects</a>
@@ -67,7 +67,7 @@ document.documentElement.dataset.route=(m&&ok[m[1]])?m[1]:"home";})();</script>
     <div class="box feature"><h4>Auditor receipt-only</h4><p>A disclosed auditor can decrypt only the receipt. Severity, ask and tier stay sealed. <a href="#/auditor">Open the Auditor page</a> (wallet only).</p></div>
     <div class="box feature"><h4>Pick your role on Create account</h4><p>Existing users just sign in — no role pick again. Hunter starts after email verification. Triager needs Project Owner approval, Project Owner needs SealedScope owner approval.</p></div>
     <div class="box feature"><h4>Project Owner adds Triagers</h4><p>Approve, reject or revoke Triagers for your projects. Revoke applies immediately.</p></div>
-    <div class="box feature"><h4>Private report chat</h4><p>One realtime thread per report. Access-controlled, not end-to-end encrypted.</p></div>
+    <div class="box feature"><h4>Project + report chat</h4><p>After login, ask scope questions in each project chat; report details stay in the private report thread. Chat is access-controlled, not end-to-end encrypted.</p></div>
     <div class="box feature"><h4>Attachments &amp; notifications</h4><p>Private proof files with SHA-256, plus in-app notifications the database creates itself.</p></div>
     <div class="box feature"><h4>Sign in / Create account</h4><p>New here? Create account, pick your role, then verify your email. Already registered? Sign in with email, Google, or connect wallet (signature only) — no role pick again. Edit your profile and connect/disconnect your wallet there. You confirm every transaction yourself.</p></div>
     <div class="box feature"><h4>Simulator &amp; testnet proof</h4><p>After sign-in, replay fund → submit → approve blind → claim as each role — every role sees and does something different. The executed testnet proof is public.</p></div>
@@ -160,6 +160,19 @@ document.documentElement.dataset.route=(m&&ok[m[1]])?m[1]:"home";})();</script>
       <p class="hint small" id="sbSubmitStatus" role="status"></p>
     </div>
   </div>
+  <div id="sbProjectChatHome" hidden>
+    <section class="chat project-chat" id="sbProjectChat" hidden aria-label="Project chat">
+      <h3>Project chat <span class="simtag">Login only</span></h3>
+      <p class="hint small">Ask scope and rules questions here. Visible to signed-in SealedScope users — never post report details, proof, ask amounts or secrets. Use the private report chat after submitting.</p>
+      <div class="chat-thread" id="sbProjectThread" aria-live="polite"></div>
+      <label for="sbProjectChatInput">Message</label>
+      <div class="chat-form">
+        <input id="sbProjectChatInput" type="text" maxlength="1000" placeholder="Ask about scope or rules…" autocomplete="off">
+        <button type="button" id="sbProjectChatSend">Send</button>
+      </div>
+      <p class="hint small" id="sbProjectChatStatus" role="status"></p>
+    </section>
+  </div>
 </div>
 
 <div class="card login-card" id="real-app" style="display:none">
@@ -233,7 +246,7 @@ document.documentElement.dataset.route=(m&&ok[m[1]])?m[1]:"home";})();</script>
     </section>
     <details class="fold" id="sbNotifications">
       <summary>Notifications <span class="simtag" id="sbNotifBadge">0 unread</span></summary>
-      <p class="hint small">In-app only — no email is sent. New reports, messages, status changes, disputes and attachments appear here in realtime.</p>
+      <p class="hint small">New reports, messages, status changes, disputes and attachments appear here in realtime. Chat email alerts send right away when email delivery is enabled (at most one alert per thread every 15 minutes so your inbox is not flooded); the email never contains the chat message or amounts.</p>
       <div id="sbNotifList" class="sb-reports"></div>
       <button type="button" class="retry" id="sbNotifReadAll">Mark all read</button>
     </details>
@@ -251,6 +264,7 @@ document.documentElement.dataset.route=(m&&ok[m[1]])?m[1]:"home";})();</script>
       <p class="hint small">Connect fills and saves your wallet address from MetaMask/an injected wallet — address only, no transaction or signature. Disconnect removes the saved address here; your wallet still lists this site until you revoke it in the wallet, and disconnecting does not sign you out.</p>
       <label for="sbBio">Bio</label>
       <input id="sbBio" type="text" maxlength="280" placeholder="Short bio (no amounts, no secrets)">
+      <label class="check-row" for="sbEmailChatNotifications"><input id="sbEmailChatNotifications" type="checkbox" checked><span>Email me about new chat messages (no message text or amounts in the email)</span></label>
       <button type="button" class="btn-block" id="sbSaveProfile">Save profile</button>
       <p class="hint small" id="sbProfileStatus" role="status"></p>
       <div id="sbProfileStats" class="profile-stats"></div>
@@ -642,7 +656,7 @@ document.documentElement.dataset.route=(m&&ok[m[1]])?m[1]:"home";})();</script>
 <script src="profile.js?v=20270101-signinfix" defer></script>
 <script src="auth-providers.js?v=20270101-emailverify" defer></script>
 <script src="dashboard.js?v=20270101-signinfix" defer></script>
-<script src="supabase-app.js?v=20270101-brevotrial" defer></script>
+<script src="supabase-app.js?v=20270101-projectchat" defer></script>
 <script src="wallet.js?v=20270101-signinfix" defer></script>
 </body>
 </html>

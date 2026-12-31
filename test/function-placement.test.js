@@ -57,7 +57,7 @@ ok(appJs.includes('.login-role[data-login]'), "demo picker scoped to data-login"
 ok(P.SUB_PAGES.sbOnchain.join() === "admin,researcher", "on-chain approve/claim panel not on Project Owner");
 ok(P.BLOCK_PAGES["workflow"].join() === "how" && P.BLOCK_PAGES["proof-section"].join() === "how",
    "workflow/proof explanation on How it works, readable pre-login");
-ok(html.includes('id="sbHeaderSignOut"'), "header sign out available on every page");
+ok(!html.includes('id="sbHeaderSignOut"'), "no duplicate header sign out button");
 ok(html.indexOf('id="wallet-card"') > html.indexOf('id="auditor-panel"'),
    "wallet card below role/auditor main panels");
 ok(html.includes("Sign in with wallet") && html.includes("Save wallet address"),
@@ -150,5 +150,42 @@ ok(P.BLOCK_PAGES["leaderboard-page"].join() === "leaderboard", "leaderboard own 
 ok(html.indexOf('id="sbLeaderboard"') > html.indexOf('id="leaderboard-page"') &&
    html.indexOf('id="sbLeaderboard"') < html.indexOf('id="how-page"'), "leaderboard block outside Home");
 ok(html.includes('data-nav-page="leaderboard">Leaderboard</a>'), "leaderboard nav public");
+
+
+// Notification bell logo in the top bar, signed-in only (Yopi 2027-01-01).
+const topbarBlock = html.slice(html.indexOf('class="topbar"'), html.indexOf('class="page-nav"'));
+ok(topbarBlock.includes('id="sbNotifBell" hidden') && topbarBlock.includes('class="notif-bell"') &&
+   topbarBlock.includes('id="sbNotifCount" hidden'),
+   "notification bell + unread count in top bar, hidden before login");
+ok(sbJs.includes('notifBell.hidden = !loggedIn') && sbJs.includes('paintNotifBell(unread)') &&
+   sbJs.includes('paintNotifBell(0)'),
+   "bell appears after login, count syncs, logout/error resets it");
+ok(sbJs.includes('notifBellBtn.onclick') && sbJs.includes('panel.open = true') &&
+   sbJs.includes('location.hash = target'),
+   "bell opens the notifications panel on the user's role page");
+ok(sbJs.includes('count: "exact", head: true') && css.includes('.notif-bell') &&
+   css.includes('#sbDashRole{display:none!important}'),
+   "exact unread count; bell styled and mobile top bar does not overflow");
+
+
+// Avatar profile menu in top bar; Sign out lives inside it.
+ok(topbarBlock.includes('id="sbProfileMenuWrap" hidden') &&
+   topbarBlock.includes('id="sbAvatarBtn"') &&
+   topbarBlock.includes('id="sbAvatarInitials"') &&
+   topbarBlock.includes('id="sbProfileMenu" role="menu" hidden'),
+   "avatar profile menu in top bar, hidden before login");
+ok(topbarBlock.includes('id="sbProfileMenuPage"') &&
+   topbarBlock.includes('id="sbProfileMenuEdit"') &&
+   topbarBlock.includes('id="sbProfileMenuSignOut">Sign out'),
+   "profile menu has page, edit profile and Sign out");
+ok(sbJs.includes('paintProfileMenu()') && sbJs.includes('wrap.hidden = !me') &&
+   sbJs.includes('menuOutBtn.onclick') && sbJs.includes('closeProfileMenu(); doSignOut();'),
+   "avatar paints after login, clears on logout, menu Sign out signs out");
+ok(sbJs.includes('document.addEventListener("click", closeProfileMenu)') &&
+   sbJs.includes('event.key === "Escape"') &&
+   sbJs.includes('aria-expanded'),
+   "profile menu closes outside/Esc with aria state");
+ok(css.includes('.profile-avatar') && css.includes('.profile-menu{position:absolute'),
+   "avatar + dropdown menu styled in top bar");
 
 console.log(`function-placement.test.js: ${n}/${n} PASS`);
