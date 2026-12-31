@@ -20,7 +20,7 @@ Confidential bug-bounty escrow where the triager approves blind to the ask.
 SealedScope is a confidential bug-bounty escrow on BNB Smart Chain testnet
 using the Zama Protocol and a confidential ERC-7984 token. Severity,
 requested reward, approved tier and payout stay encrypted end-to-end. The
-triager commits an encrypted tier without decrypt access to the researcher's
+triager commits an encrypted tier without decrypt access to the hunter's
 ask, and the contract clamps the payout homomorphically with
 min(requested, cap[tier]). Severity caps are committed in the constructor
 with no setter, so the program cannot move its price schedule after seeing
@@ -28,18 +28,18 @@ an offer.
 
 ## Long description
 
-Public bounty payouts leak the researcher's ask, the approved tier and the
+Public bounty payouts leak the hunter's ask, the approved tier and the
 amount, and a triager who can read the requested reward before approving can
 shade the tier against the ask. SealedScope makes confidentiality the
 fairness mechanism itself.
 
-The program funds the vault with encrypted cUSDCMock. The researcher submits
+The Project Owner funds the vault with encrypted cUSDCMock. The hunter submits
 a report hash plus encrypted severity and encrypted requested reward; only
-the researcher can decrypt their own claim. The triager deliberately gets no
+the hunter can decrypt their own claim. The triager deliberately gets no
 decrypt ACL on the ask and submits an encrypted approved tier. The contract
 selects the tier cap branch-free over encrypted values and computes the
-encrypted entitlement. The researcher claims exactly once, and the encrypted
-receipt is stored for the researcher and an optional auditor for selective
+encrypted entitlement. The hunter claims exactly once, and the encrypted
+receipt is stored for the hunter and an optional auditor for selective
 disclosure.
 
 Live proof on BSC testnet: vault
@@ -51,13 +51,13 @@ min(400, 500), grant auditor. Report 0 status is Claimed, caps read live as
 0 / 100 / 500 / 2000 / 10000, and nextReportId is 2 — report 1 stays
 Submitted as the pre-approval blind-triage test. All verified by RPC reads.
 
-Decrypt proof per role: the researcher decrypted their own severity 2, ask
+Decrypt proof per role: the hunter decrypted their own severity 2, ask
 400, entitlement and receipt 400 cUSDCMock; the granted auditor decrypted
 only entitlement/receipt (severity and ask denied); the triager was denied
 everything, including before approval on report 1; the program and
 unrelated wallets were denied.
 
-The web app also has Program / Admin / Researcher roles with email login,
+The web app also has Project Owner / Triager / Hunter roles with email login,
 reports and realtime chat (Supabase, row-level security per role); ask,
 severity and entitlement are never stored in plaintext off-chain.
 
@@ -80,7 +80,7 @@ accuracy before and after.
 Solidity, Zama Protocol FHE (@fhevm/solidity), ERC-7984 confidential token
 (cUSDCMock), Hardhat, ethers, Zama SDK relayer, HTML/CSS/JS frontend
 reading BSC testnet JSON-RPC, Rust payout model, Supabase (email auth,
-Postgres row-level security, realtime chat) for Program/Admin/Researcher
+Postgres row-level security, realtime chat) for Project Owner/Triager/Hunter
 roles.
 
 ## How to test

@@ -1,0 +1,87 @@
+1
+00:00:00,400 --> 00:00:03,244
+Bug bounties pay researchers.
+
+2
+00:00:03,194 --> 00:00:10,642
+But on a public chain, everyone can see the payout, and the triager can see how much the researcher asked for before approving.
+
+3
+00:00:10,642 --> 00:00:12,786
+That is not fair.
+
+4
+00:00:12,786 --> 00:00:19,694
+SealedScope fixes this with encrypted amounts, using Zama F H E on B N B Smart Chain testnet.
+
+5
+00:00:20,467 --> 00:00:22,469
+Here is the flow.
+
+6
+00:00:22,419 --> 00:00:27,169
+A program funds its vault, and the reward caps are fixed at the start.
+
+7
+00:00:27,169 --> 00:00:31,774
+A researcher submits severity and an ask, both encrypted.
+
+8
+00:00:31,774 --> 00:00:35,906
+An admin approves a tier blind, without seeing the ask.
+
+9
+00:00:35,906 --> 00:00:40,682
+Then the contract pays the smaller number: the minimum of ask and cap.
+
+10
+00:00:41,447 --> 00:00:44,739
+SealedScope is built for many projects.
+
+11
+00:00:44,689 --> 00:00:49,254
+Programs publish their scope and tier caps in a public directory.
+
+12
+00:00:49,254 --> 00:00:56,386
+Reports, chat, and asks stay private, gated by role: program, admin, researcher, and auditor.
+
+13
+00:00:57,147 --> 00:01:02,189
+The researcher connects a wallet, signs in, and submits a sealed report.
+
+14
+00:01:02,139 --> 00:01:07,060
+The ask is never stored in plain text, on chain or in the database.
+
+15
+00:01:07,827 --> 00:01:14,645
+The admin triages on impact and proof of concept, then approves a tier on chain, still blind to the ask.
+
+16
+00:01:14,595 --> 00:01:18,937
+The researcher claims once, and the amount stays encrypted.
+
+17
+00:01:19,707 --> 00:01:28,064
+This already ran live on testnet: funded five hundred, asked four hundred, approved blind with a cap of five hundred, claimed four hundred.
+
+18
+00:01:28,014 --> 00:01:33,054
+An auditor can decrypt only the receipt, never the severity or ask.
+
+19
+00:01:33,817 --> 00:01:39,319
+One honest limit: amounts are hidden, but addresses and timing are still public.
+
+20
+00:01:39,269 --> 00:01:42,282
+We do not claim full anonymity.
+
+21
+00:01:42,282 --> 00:01:46,388
+SealedScope hides the money, so the process stays fair.
+
+22
+00:01:46,388 --> 00:01:47,967
+Thank you.

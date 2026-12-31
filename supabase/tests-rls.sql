@@ -220,3 +220,54 @@ rollback;
 --      'receipt-only', acl_permanent true, and NO report/receipt/amount
 --      data; invalid wallet EXPECT ERROR; draft/paused projects of
 --      that auditor EXPECT absent.
+
+-- T16 attachments + notifications (migration-attachments-notifications.sql).
+-- Fixtures as T13: RESEARCHER report R-A on Project A (PROGRAM-A owner,
+-- ADMIN-A assigned); outsiders RESEARCHER-B / PROGRAM-B / ADMIN-B.
+--
+-- 16a) RESEARCHER upload object 'R-A/<uuid>-poc.png' + metadata row
+--      EXPECT ok; PROGRAM-A and ADMIN-A select metadata + storage object
+--      EXPECT rows; RESEARCHER-B / PROGRAM-B / ADMIN-B / anon EXPECT
+--      0 rows and signed-URL mint EXPECT denied.
+-- 16b) Outsider insert metadata for R-A, or object under 'R-A/...',
+--      EXPECT RLS ERROR; forged uploader_id <> auth.uid() EXPECT ERROR;
+--      object path with non-uuid prefix EXPECT denied (helper false).
+-- 16c) 11th attachment on R-A EXPECT ERROR 'attachment limit';
+--      size_bytes > 10485760 or sha256 malformed EXPECT check ERROR;
+--      bucket public=false, file_size_limit=10485760.
+-- 16d) Delete: uploader deletes own metadata+object EXPECT ok;
+--      PROGRAM-A/ADMIN-A delete researcher's EXPECT 0 rows affected.
+-- 16e) Notifications are trigger-made only: RESEARCHER insert into
+--      notifications EXPECT permission ERROR; report insert notifies
+--      PROGRAM-A + ADMIN-A, NOT researcher; message from ADMIN-A
+--      notifies researcher + PROGRAM-A, not ADMIN-A; status change
+--      notifies researcher only; attachment notifies other participants;
+--      dispute notifies PROGRAM-A + ADMIN-A.
+-- 16f) Own rows only: each user select notifications EXPECT only own;
+--      update is_read on own EXPECT ok; update title/body/user_id or
+--      another user's row EXPECT permission/RLS ERROR; delete EXPECT
+--      permission ERROR; anon EXPECT denied.
+
+-- T17 public Hunter leaderboard (migration-leaderboard.sql).
+-- 17a) hunter_leaderboard() as anon EXPECT rows only for Hunters with
+--      >=1 valid (approved/claimed) report, ordered by points desc,
+--      columns exactly pseudonym/reputation_points/reports_valid/
+--      accepted_ratio — NO email/wallet/bio/report text/ask/claim/
+--      highest_tier anywhere in the result.
+-- 17b) Hunter with only submitted/rejected reports EXPECT absent;
+--      Program/Admin profiles EXPECT absent even with reports.
+-- 17c) p_limit 0 / 10000 EXPECT clamped to 1..100 rows max;
+--      anon select profiles/reports directly EXPECT still denied
+--      (the RPC does not widen table access).
+
+-- T18 email / Google / wallet sign-in (migration-social-web3-auth.sql).
+-- 18a) New auth user with email NULL (wallet/Web3) EXPECT profile row
+--      created, role='researcher', requested_role from metadata
+--      whitelist only, Triager/Project Owner picks EXPECT pending,
+--      display_name from user_name/preferred_username or 'Hunter',
+--      never a Google full_name.
+-- 18b) Wallet/Google user updating own requested_role EXPECT pending
+--      (guard trigger), updating own role EXPECT ERROR — social and
+--      wallet sign-in grant no extra privilege.
+-- 18c) profiles.email null EXPECT no unique/lookup breakage; anon
+--      select profiles EXPECT still denied.

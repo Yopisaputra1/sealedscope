@@ -20,10 +20,10 @@ SealedScope removes that last-mover advantage.
 
 3/ How it works:
 - Caps are public policy, set once in the constructor. No setter.
-- Researcher submits encrypted severity + encrypted requested reward.
+- Hunter submits encrypted severity + encrypted requested reward.
 - Triager approves an encrypted tier blind to the ask.
 - Contract computes min(requested, cap[tier]) homomorphically.
-- Researcher claims the confidential payout exactly once.
+- Hunter claims the confidential payout exactly once.
 
 4/ Live on BSC testnet:
 Vault: 0xe95eb427c9c3106177d86ab22858d791617e2c06
@@ -31,7 +31,7 @@ Token: cUSDCMock
 
 Full flow executed: fund encrypted 500, request 400 (severity 2), approve
 tier 2 blind (cap 500), claim 400 = min(400, 500). Report 0 status:
-Claimed. Decrypt proof: researcher reads own ask/receipt, granted auditor
+Claimed. Decrypt proof: hunter reads own ask/receipt, granted auditor
 reads receipt only, triager is denied everything — even before approval.
 
 5/ Honest limits: FHE hides amounts, not actors. We do not claim address or

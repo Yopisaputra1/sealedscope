@@ -1,18 +1,40 @@
 // SealedScope role pages: one page per character, simple top nav,
 // page title at the top of the app. Hash routes so GitHub Pages works:
-//   #/home  #/projects  #/program  #/admin  #/researcher  #/auditor
-// Visibility here is presentation only — login + role gating (supabase-app.js)
-// and Supabase RLS still decide who actually sees data/tools.
+//   #/home  #/projects  #/login  #/program  #/admin  #/researcher  #/auditor
+// Before login only Home + Projects (the feed) are in the nav;
+// the login page (reached from Projects) holds the role
+// picker. Role pages + Auditor appear after login, matched to the
+// signed-in role. Visibility here is presentation only — login + role
+// gating (supabase-app.js) and Supabase RLS still decide who actually
+// sees data/tools.
 (function (global) {
   "use strict";
+  // One page, one main action — the sub-line says it in one sentence.
   var PAGES = {
-    home:       { title: "SealedScope — Private bug-bounty payouts", heading: "Private bug-bounty payouts." },
-    projects:   { title: "Projects — SealedScope", heading: "Projects." },
-    program:    { title: "Program — SealedScope", heading: "Program." },
-    admin:      { title: "Admin — SealedScope", heading: "Admin." },
-    researcher: { title: "Researcher — SealedScope", heading: "Researcher." },
-    auditor:    { title: "Auditor — SealedScope", heading: "Auditor." }
+    home:       { title: "SealedScope — Private bug-bounty payouts", heading: "Private bug-bounty payouts.",
+                  sub: "The hunter asks in secret, the triager approves in secret, and the contract pays the smaller number — revealing neither." },
+    projects:   { title: "Projects — SealedScope", heading: "Projects.",
+                  sub: "Open projects, sealed reports, blind triage." },
+    login:      { title: "Sign in — SealedScope", heading: "Sign in.",
+                  sub: "Pick your role, then sign in. Your role page appears after sign-in." },
+    program:    { title: "Project Owner — SealedScope", heading: "Project Owner.",
+                  sub: "Create a project, deploy its vault, fund it." },
+    admin:      { title: "Triager — SealedScope", heading: "Triager.",
+                  sub: "Pick a report, judge the proof, approve a tier blind." },
+    researcher: { title: "Hunter — SealedScope", heading: "Hunter.",
+                  sub: "Submit a sealed report, then claim once." },
+    auditor:    { title: "Auditor — SealedScope", heading: "Auditor.",
+                  sub: "Check a receipt — nothing else opens." }
   };
+  // Inside the signed-in app, the page's main action comes first;
+  // notifications/profile/chat sit below it. CSS makes #sbApp a flex
+  // column; these orders only move blocks, never hide or gate them.
+  var ORDER = {
+    researcher: { sbNewReport: 1, sbReportsBlock: 2, sbAttachments: 3, sbOnchain: 4, sbDispute: 5 },
+    admin:      { sbReportsBlock: 1, sbStaffTools: 2, sbOnchain: 3, sbAttachments: 4 },
+    program:    { sbProgramProjects: 1, sbReportsBlock: 2, sbProgramAdmins: 3, sbOnchain: 4, sbAttachments: 5 }
+  };
+  var ORDER_TAIL = { sbDashboard: 0, sbChatBlock: 50, sbNotifications: 90, sbProfile: 91 };
   // Which top-level blocks belong to which page.
   // Home is explanation only: hero + feature explanations, no page
   // buttons (the top nav is the only way between pages). Everything
@@ -21,7 +43,7 @@
     "home-summary": ["home"],
     "wallet-card": ["program", "admin", "researcher", "auditor"],
     "project-directory": ["projects"],
-    "real-app": ["program", "admin", "researcher"],
+    "real-app": ["login", "program", "admin", "researcher"],
     "auditor-panel": ["auditor"],
     "demo-login": ["researcher"],
     "simulator": ["researcher"],
@@ -41,6 +63,32 @@
     "sbDispute": ["researcher"],
     "sbOnchain": ["admin", "researcher", "program"]
   };
+  var ROLE_PAGES = ["program", "admin", "researcher"];
+  // Auth state fed by supabase-app.js (setAuth/setDemo). Until it is
+  // known, role/auditor routes render the login page — no role page
+  // ever flashes before login. Demo fallback (no Supabase config)
+  // unlocks every role page for the local demo.
+  var auth = { known: false, role: null, demo: false };
+  var intendedRole = null;
+  function resolvePage(page) {
+    if (ROLE_PAGES.indexOf(page) !== -1) {
+      if (auth.demo) return page;
+      if (!auth.known || !auth.role) return "login";
+      return auth.role === page ? page : auth.role;
+    }
+    if (page === "auditor" && !auth.demo && (!auth.known || !auth.role)) return "login";
+    if (page === "login" && !auth.demo && auth.known && auth.role) return auth.role;
+    return page;
+  }
+  function setAuth(role) {
+    auth = { known: true, role: role || null, demo: false };
+    if (role) intendedRole = null;
+    return apply(routeFromHash(global.location && global.location.hash));
+  }
+  function setDemo() {
+    auth = { known: true, role: null, demo: true };
+    return apply(routeFromHash(global.location && global.location.hash));
+  }
   function routeFromHash(hash) {
     var m = /^#\/([a-z]+)/.exec(String(hash || ""));
     return m && PAGES[m[1]] ? m[1] : "home";
@@ -49,18 +97,39 @@
     return !map[id] || map[id].indexOf(page) !== -1;
   }
 
-  function apply(page) {
+  function apply(requested) {
+    var page = resolvePage(requested);
     var doc = global.document;
     if (!doc) return page;
+    // Known auth + wrong page: move the hash too (deep link to a role
+    // page while signed out lands on #/login, picker preselected).
+    if (auth.known && !auth.demo && page !== requested && global.location &&
+        routeFromHash(global.location.hash) === requested) {
+      if (ROLE_PAGES.indexOf(requested) !== -1 && !auth.role) intendedRole = requested;
+      global.location.hash = "#/" + page;
+    }
     var meta = PAGES[page];
     doc.title = meta.title;
     if (doc.body) doc.body.dataset.page = page;
     var h = doc.getElementById("pageTitle");
     if (h) h.textContent = meta.heading;
     var sub = doc.getElementById("pageSub");
-    if (sub) sub.hidden = page !== "home";
+    if (sub) { sub.hidden = false; sub.textContent = meta.sub; }
+    var order = ORDER[page] || {};
+    Object.keys(ORDER_TAIL).concat(Object.keys(order)).forEach(function (id) {
+      var el = doc.getElementById(id);
+      if (el) el.style.order = String(order[id] != null ? order[id] : ORDER_TAIL[id]);
+    });
     doc.querySelectorAll("[data-nav-page]").forEach(function (a) {
-      var on = a.getAttribute("data-nav-page") === page;
+      var navPage = a.getAttribute("data-nav-page");
+      // Before login: Home + Projects only. After login: + own role
+      // page + Auditor. Demo fallback: everything.
+      a.hidden = ROLE_PAGES.indexOf(navPage) !== -1
+        ? !(auth.demo || (auth.known && auth.role === navPage))
+        : navPage === "auditor"
+          ? !(auth.demo || (auth.known && auth.role))
+          : false;
+      var on = navPage === page;
       a.classList.toggle("on", on);
       if (on) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current");
     });
@@ -75,8 +144,11 @@
     return page;
   }
 
-  var api = { PAGES: PAGES, BLOCK_PAGES: BLOCK_PAGES, SUB_PAGES: SUB_PAGES,
-              routeFromHash: routeFromHash, visibleOn: visibleOn, apply: apply };
+  var api = { PAGES: PAGES, BLOCK_PAGES: BLOCK_PAGES, SUB_PAGES: SUB_PAGES, ORDER: ORDER, ORDER_TAIL: ORDER_TAIL,
+              ROLE_PAGES: ROLE_PAGES, routeFromHash: routeFromHash, visibleOn: visibleOn, apply: apply,
+              resolvePage: resolvePage, setAuth: setAuth, setDemo: setDemo,
+              intendedRole: function () { return intendedRole; },
+              authState: function () { return { known: auth.known, role: auth.role, demo: auth.demo }; } };
   global.SealedScopePages = api;
   if (typeof module !== "undefined" && module.exports) module.exports = api;
 

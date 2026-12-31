@@ -1,6 +1,6 @@
 # SealedScope real app — Supabase setup (free, about 10 minutes)
 
-Real email login, Program / Admin / Researcher roles, reports and realtime
+Real email / Google / wallet login, Project Owner / Triager / Hunter roles, reports and realtime
 chat. Cost: $0 on the free tier. The project owner creates the account and
 project — nobody creates an account in someone else's name.
 
@@ -18,6 +18,31 @@ project — nobody creates an account in someone else's name.
 3. Menu **Authentication → Sign In / Providers → Email**: make sure it is
    enabled. For a quick test you may turn **Confirm email** off first (turn
    it back on before any public use).
+3b. **Google + connect-wallet sign-in** (the login page offers email,
+   Google, and Connect wallet; X/Telegram are intentionally not wired):
+   - Run `supabase/migration-social-web3-auth.sql` once in the SQL Editor
+     (wallet accounts have no email; profile creation must not fail).
+   - **Google**: create an OAuth client (Web application) in Google Cloud
+     Console with authorized redirect URI
+     `https://<project-ref>.supabase.co/auth/v1/callback`, then in
+     **Authentication → Sign In / Providers → Google** turn it on and paste
+     the client ID/secret. Until then the Google button probes the
+     provider and explains this step instead of redirecting to an error.
+   - **Connect wallet**: in **Authentication → Sign In / Providers** turn
+     on the **Web3 Wallet** provider (no secret needed). Sign-in is a
+     SIWE signature only — no transaction, no gas. Until it is on, the
+     button reports `web3_provider_disabled` honestly.
+   - **Authentication → URL Configuration**: Site URL = the live site,
+     redirect allowlist includes `https://yopisaputra1.github.io/sealedscope/**`
+     (Google returns to `#/login`; the role picked before redirect is
+     filed as a pending request, never self-approved).
+   - After sign-in, **My profile — edit** edits pseudonym/bio and can
+     **Connect wallet** (fills + saves the address, no signature) or
+     **Disconnect wallet** (removes the saved address; revoke the site
+     inside the wallet too — disconnect does not sign the account out).
+   - **My dashboard** (top of each role page) shows submission history
+     with submission dates, projects, and triage deadlines
+     (submitted date + project `sla_days`, default 7).
 4. Menu **Settings → API**: copy the **Project URL** and the
    **anon / publishable key**. Paste them into `frontend/config.js` **and**
    `docs/config.js` (the two files are identical; `docs/` is the copy live
@@ -36,19 +61,19 @@ project — nobody creates an account in someone else's name.
 5. Commit/push both config files. While the config is empty, the site
    automatically runs as the local demo.
 6. Open the site → **Real app** panel. Before sign-up each user picks a
-   role: **Researcher** is active immediately; **Program** / **Admin** are
+   role: **Hunter** is active immediately; **Project Owner** / **Triager** are
    saved as a pending request (`requested_role`, `role_status='pending'`)
    and grant nothing — no staff tools, no reading other people's reports —
    until approved. Nobody can self-promote, in the UI or via API.
-7. **Admin requests are approved by the Program in the web UI**: sign in as
-   an approved Program → **Admins** panel → **Approve** / **Reject** a
-   pending request, or **Revoke** a current Admin. Pending Admin requests
+7. **Triager requests are approved by the Project Owner in the web UI**: sign in as
+   an approved Project Owner → **Triagers** panel → **Approve** / **Reject** a
+   pending request, or **Revoke** a current Triager. Pending Triager requests
    expire after 14 days (reject, then they re-request). Every decision is
    audit-logged in `role_audit` with who decided. Revoking works
    immediately, even for sessions already signed in (RLS reads the profile
-   on every query). A Program can only decide Admin requests — never
-   Program requests, never itself.
-   **Program requests stay owner-only**: approve in the **SQL Editor**
+   on every query). A Project Owner can only decide Triager requests — never
+   Project Owner requests, never itself.
+   **Project Owner requests stay SealedScope-owner-only**: approve in the **SQL Editor**
    (replace the email):
 
    ```sql
@@ -62,49 +87,56 @@ project — nobody creates an account in someone else's name.
 
    On an already-live project, run each migration once in the SQL Editor:
    `supabase/migration-role-request.sql`, then
-   `supabase/migration-program-adds-admin.sql` (Program-approves-Admin
+   `supabase/migration-program-adds-admin.sql` (Project-Owner-approves-Triager
    RPCs, audit log, expiry, revoke), then
    `supabase/migration-multi-project.sql` (projects directory,
-   project-bound reports, per-project Admins), then
+   project-bound reports, per-project Triagers), then
    `supabase/migration-auto-vault.sql` (per-project vault deploy/fund
-   from the Program's own wallet, locked vault binding, audit log), then
+   from the Project Owner's own wallet, locked vault binding, audit log), then
    `supabase/migration-role-profiles.sql` (role profiles, decision
-   history, disputes, auditor grant lookup).
+   history, disputes, auditor grant lookup), then
+   `supabase/migration-attachments-notifications.sql` (private
+   `report-attachments` storage bucket + metadata, trigger-created
+   in-app notifications with realtime; no email is sent), then
+   `supabase/migration-leaderboard.sql` (public Hunter leaderboard RPC:
+   pseudonym + reputation points only, no amounts), then
+   `supabase/migration-social-web3-auth.sql` (Google/wallet sign-in:
+   nullable profile email, provider-handle display name).
 
-8. **Many projects**: an approved Program signs in → **My projects** →
+8. **Many projects**: an approved Project Owner signs in → **My projects** →
    create Project A, Project B, … (name, slug, description, public scope,
    tier caps, status). Set a project **Active** and it appears in the
    public **Projects** directory (search + detail; only name/scope/tier
    caps/status are public). The Solana/Bitcoin cards there are labelled
    team-made examples/demos — not official programs, not open for reports.
-   Assign approved Admins per project in **Project Admins**. A Researcher
+   Assign approved Triagers per project in **Project Triagers**. A Hunter
    picks a project when submitting; the report is bound to that project.
-   Only that project's Program owner and its assigned Admins can read or
+   Only that project's Project Owner and its assigned Triagers can read or
    triage it — cross-project access is denied by RLS, including direct
    API calls.
-8b. **Vault per project (testnet, mock token)**: set the Admin/Triager
+8b. **Vault per project (testnet, mock token)**: set the Triager
    wallet (and optional Auditor wallet) on the project, then click
-   **Deploy vault (wallet)** — the Program's own wallet deploys the locked
+   **Deploy vault (wallet)** — the Project Owner's own wallet deploys the locked
    `SealedScopeVault` template on BSC testnet (chain 97) with the project
-   caps; `vault_address`, deploy tx and Program wallet are saved
+   caps; `vault_address`, deploy tx and Project Owner wallet are saved
    automatically (owner-only RLS, locked once set). Click **Fund vault**
-   to mint/wrap cUSDCMock and fund encrypted. A Researcher then submits
-   severity + ask sealed on-chain from their wallet, the Admin approves a
-   tier blind from the Triager wallet, and the Researcher claims once.
+   to mint/wrap cUSDCMock and fund encrypted. A Hunter then submits
+   severity + ask sealed on-chain from their wallet, the Triager approves a
+   tier blind from the Triager wallet, and the Hunter claims once.
    Every step is an explicit wallet confirmation — no server key, no
    automatic signing. Steps are audit-logged in `vault_events`.
 8c. **Role profiles**: after sign-in, **My profile** shows each role its
-   own view. Researcher: pseudonym, self-declared wallet (not
+   own view. Hunter: pseudonym, self-declared wallet (not
    signature-verified yet, deliberately not unique), bio, and reputation
    **points** (10 per valid report + 5 per tier level), valid count,
    highest tier and accepted ratio — never money; ask/claim amounts are
-   stored nowhere and shown nowhere. Program: its projects with scope,
+   stored nowhere and shown nowhere. Project Owner: its projects with scope,
    tier caps, vault, fund events (count + last tx; amount stays
-   encrypted), assigned Admins and auditor disclosure. Admin: assigned
+   encrypted), assigned Triagers and auditor disclosure. Triager: assigned
    projects, append-only decision history (status/tier + written reason;
-   rejecting requires a reason), and disputes. A Researcher may appeal
+   rejecting requires a reason), and disputes. A Hunter may appeal
    once per report after an approve/reject decision; a second reviewer
-   (an assigned Admin who did not make the original decision) resolves
+   (an assigned Triager who did not make the original decision) resolves
    it — overturned means they re-decide with the normal tools, logging a
    fresh decision. The **Auditor** page also has a public grant lookup
    by wallet: which active projects disclosed that auditor, receipt-only
@@ -112,16 +144,16 @@ project — nobody creates an account in someone else's name.
    only, no reports or amounts. Profiles are own-row-only via the API;
    cross-role views go through the narrow `my_profile()` /
    `auditor_profile()` RPCs.
-9. Test the flow: sign in as the researcher → pick a project → create a
-   report → send a chat message. Sign in as an Admin assigned to that
+9. Test the flow: sign in as the hunter → pick a project → create a
+   report → send a chat message. Sign in as a Triager assigned to that
    project in another browser/phone → the same report is visible → reply
-   in chat (realtime) → update status/tier. A different researcher, another
-   project's Program, and an unassigned Admin cannot see that report.
+   in chat (realtime) → update status/tier. A different hunter, another
+   project's Project Owner, and an unassigned Triager cannot see that report.
 
 ## Security (honest limits)
 
-- Row-level security: a researcher only sees their own reports/chat; a
-  Program only sees reports of projects it owns; an Admin only sees
+- Row-level security: a hunter only sees their own reports/chat; a
+  Project Owner only sees reports of projects it owns; a Triager only sees
   reports of projects they are assigned to; chat is append-only; roles
   cannot be changed through the API. Anon can read only the active-project
   directory, never reports/chat/profiles.

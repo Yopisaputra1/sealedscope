@@ -20,14 +20,14 @@ finished product.** Yopi and Salsa are right: it is still raw.
 | Scope + out-of-scope + safe harbor + disclosure + SLA | yes | **added this audit** (was scope text only) |
 | Report search/filter, age/SLA visibility | yes | **added this audit** (client-side) |
 | Duplicate / N/A / needs-info triage categories | yes | **added** as decision category (status enum still coarse) |
-| Attachments / PoC files | yes | **missing** |
-| Notifications (email/in-app), @mentions | yes | **missing** (realtime chat only, "Other side" labels) |
-| Researcher reputation / leaderboard | yes | points in profile; no public leaderboard |
+| Attachments / PoC files | yes | **built 2027-01-01** (private bucket, RLS per report, SHA-256) — migration not yet run live |
+| Notifications (email/in-app), @mentions | yes | **in-app built 2027-01-01** (trigger-created, realtime; no email/@mentions) — migration not yet run live |
+| Researcher reputation / leaderboard | yes | points in profile + public leaderboard built 2027-01-01 (points only) — migration not yet run live |
 | Private/invite programs, program stats/analytics | yes | missing |
 | KYC, real payout, tax, mediation by platform | yes | mock token testnet only; dispute = second reviewer only |
 | 2FA, API, webhooks, integrations (Jira/Slack) | yes | missing |
 | Wallet-signature identity binding | Immunefi-ish | profile wallet self-declared, not verified |
-| Auditor decrypt in UI | n/a | **missing** — auditor page reads handle only, no decrypt button |
+| Auditor decrypt in UI | n/a | **built 2027-01-01** (auditor-wallet check + permit decrypt of entitlement/receipt; needs real auditor wallet to prove live) |
 | Fund reclaim / refund / pause if expired | escrow norms | **missing** — vault funds can lock forever |
 | Password reset | yes | **added this audit** |
 
@@ -62,6 +62,68 @@ finished product.** Yopi and Salsa are right: it is still raw.
    auditor ACL permanent (disclosed).
 
 ## Next build order
-E2E with real accounts first (finds the real breakage), then attachments,
-notifications, auditor decrypt UI, vault refund/pause, leaderboard,
-then video/X/HackQuest. Do not claim submit-ready before E2E passes.
+Attachments, notifications and auditor decrypt UI built 2027-01-01;
+run migration-attachments-notifications.sql live + re-run
+scripts/e2e-check.js, then vault refund/pause, leaderboard,
+video/X/HackQuest. Do not claim submit-ready before E2E passes.
+
+## Simple layout pass (2027-01-01)
+One main action per page, SealedScope identity kept (not a Conflux copy):
+Researcher = submit form first, Admin = reports first, Program = My
+projects first, Projects = directory, Auditor = receipt check with
+workflow/proof/matrix/hidden folded shut. Notifications, profile,
+attachments, Admins and dispute fold shut by default; wallet is a slim
+bar; Home keeps all 14 feature explanations at one sentence each.
+Verified: node --check all JS, pages order assertions, vault helpers
+27/27, profile 6/6, HTML nesting/unique ids, all 136 JS-referenced ids
+present, frontend == docs, e2e-check 16 PASS / 0 FAIL / 7
+PENDING-MIGRATION (unchanged). No screenshot: no local browser here.
+Not pushed, migration still not run live.
+
+## Login-gated nav + Projects dashboard (2027-01-01)
+Before login the nav is Home + Projects only; Projects is the
+dashboard (active/vault/highest-cap stats, project list, "Sign in &
+pick your role" CTA). The login page (#/login) holds the role picker
+(Project Owner/Triager/Hunter). Role pages + Auditor appear only
+after login, nav shows only the signed-in role's page; wrong-role or
+signed-out deep links redirect to #/login (picker preselected) or to
+the own role page. Pending Triager/Project Owner requests stay on the
+Hunter page until approved. Demo fallback (no Supabase config)
+unlocks all role pages locally. Verified: fake-DOM gate harness
+20/20, node --check all JS, vault helpers 27/27, profile 6/6, ids
+161 unique / 144 JS refs present, frontend == docs, e2e-check live
+16 PASS / 0 FAIL / 7 PENDING-MIGRATION (unchanged). Not pushed.
+
+- 2027-01-01: Projects changed from dashboard/stats to a bug-bounty project feed: clickable project cards (avatar initials, name, slug/status, description, scope, highest cap, vault state) open a dedicated project detail view at `#/projects/<slug>` with back link, reward facts, scope/rules, vault/auditor, and role-aware submit/sign-in CTA. Verified JS syntax, frontend=docs, HTML nesting/unique IDs, vault helpers 27/27, profile 6/6, live e2e-check 16 PASS / 0 FAIL / 7 PENDING-MIGRATION. Not pushed; attachments/notifications migration still pending live.
+
+- 2027-01-01: Public Home (before login) now carries How it works
+  (4 steps), Testnet proof summary (fund 500 / ask 400 / cap 500 /
+  claim 400 + BscScan links + decrypt summary), Hunter leaderboard
+  and FAQ (ask visibility, payout formula, public vs private, roles,
+  dispute/duplicates, testnet honesty). Leaderboard reads the narrow
+  anon RPC `hunter_leaderboard()` (`supabase/migration-leaderboard.sql`,
+  also in schema.sql, T17 tests): pseudonym + points/valid/accepted
+  ratio only, no email/wallet/amount/highest-tier. Until that
+  migration runs live the leaderboard shows a clear load error with
+  Retry; e2e-check reports it PENDING-MIGRATION. Not pushed.
+
+- 2027-01-01: Sign-in focused to email + Google + connect wallet
+  (X/Telegram dropped from the login UI). Google = Supabase OAuth
+  'google' with PKCE (hash router preserved), authorize-URL probe so a
+  disabled provider explains the owner setup step instead of stranding
+  the user on an error page, role pick stashed across the redirect and
+  filed as a pending request. Connect wallet = Supabase Web3 SIWE
+  signature (no tx/gas). Live probe 2027-01-01: only email enabled —
+  Google `provider is not enabled`, Web3 `web3_provider_disabled`;
+  owner must enable Google (OAuth client ID/secret) + Web3 Wallet
+  toggle and run `supabase/migration-social-web3-auth.sql` (nullable
+  profile email — wallet accounts have none; display name from
+  provider handle, never Google full name). Profile edit gains
+  Connect wallet (address only, saved) / Disconnect wallet (saved
+  address removed + local state; wallet-side revoke and sign-out are
+  separate, stated in UI). User dashboard at top of each role page:
+  submission history with submission dates, projects, triage
+  deadlines (submitted + project sla_days, default 7), nearest
+  deadline; RLS-scoped data only, amounts never shown. Verified:
+  auth-login helpers 27/27, node --check, frontend == docs,
+  e2e-check live (see report). Not pushed; migration not run live.

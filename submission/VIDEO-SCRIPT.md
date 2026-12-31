@@ -5,10 +5,10 @@ Testnet only. Do not show any private key, seed phrase, or wallet balance.
 
 ## 1. Problem (0:00–0:25)
 
-**Visual:** Page title: "Private bug-bounty payouts". Point at the Program / Admin / Researcher roles.
+**Visual:** Page title: "Private bug-bounty payouts". Point at the Project Owner / Triager / Hunter roles.
 
 **Say:**
-> "Bug bounties pay researchers. But on a public chain, everyone can see the payout. The triager can also see how much the researcher asked for, before approving. That is not fair. SealedScope fixes this with encrypted amounts on BNB Smart Chain testnet."
+> "Bug bounties pay hunters. But on a public chain, everyone can see the payout. The triager can also see how much the hunter asked for, before approving. That is not fair. SealedScope fixes this with encrypted amounts on BNB Smart Chain testnet."
 
 ## 2. Demo (0:25–1:15)
 
@@ -17,11 +17,11 @@ Testnet only. Do not show any private key, seed phrase, or wallet balance.
 **Say:**
 > "Here is the flow. First, the program funds the vault. The reward caps are fixed at the start. Nobody can change them later.
 >
-> Next, the researcher submits a report and asks for 80. The ask is encrypted. The triager cannot read it.
+> Next, the hunter submits a report and asks for 80. The ask is encrypted. The triager cannot read it.
 >
 > The triager approves a tier. That tier has a cap of 50. The triager still cannot see the ask.
 >
-> Then the researcher claims. The contract pays the smaller number: min of 80 and 50. So the payout is 50. The ask was never opened on-chain."
+> Then the hunter claims. The contract pays the smaller number: min of 80 and 50. So the payout is 50. The ask was never opened on-chain."
 
 ## 3. Live proof (1:15–1:40)
 

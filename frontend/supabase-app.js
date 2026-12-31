@@ -1,4 +1,5 @@
-// SealedScope real app: Supabase email auth + reports + realtime chat.
+// SealedScope real app: Supabase auth (email / Google / wallet
+// sign-in) + reports + realtime chat.
 // If config is empty (or the CDN failed), the local demo above stays in
 // charge and this panel just explains the fallback. No service_role key
 // ever belongs in the browser; RLS in supabase/schema.sql is the guard.
@@ -19,19 +20,27 @@
     statusEl.textContent =
       "Demo fallback active — Supabase config is empty, so the local demo is used. " +
       "See SUPABASE-SETUP.md to switch on real login + chat.";
+    if (window.SealedScopePages) window.SealedScopePages.setDemo();
     const proj = $("sbProjects");
     if (proj) proj.textContent = "Project directory unavailable in demo fallback.";
+    const lb = $("sbLeaderboard");
+    if (lb) lb.textContent = "Leaderboard unavailable in demo fallback.";
     return;
   }
 
-  const sb = window.supabase.createClient(cfg.url, cfg.anonKey);
-  const roleLabel = { program: "Program", admin: "Admin", researcher: "Researcher" };
+  // PKCE: OAuth/Google returns with ?code= in the query, so the hash
+  // router (#/login, #/researcher, ...) is never clobbered by tokens.
+  const sb = window.supabase.createClient(cfg.url, cfg.anonKey,
+    { auth: { flowType: "pkce", detectSessionInUrl: true, persistSession: true } });
+  const A = () => window.SealedScopeAuth;
+  const roleLabel = { program: "Project Owner", admin: "Triager", researcher: "Hunter" };
   let me = null;        // { id, email, role, requested_role, role_status }
   let pickedRole = "researcher";
   let pickedDirty = false; // user explicitly clicked the picker this visit
   let reports = [];
   let activeReport = null;
   let channel = null;
+  let notifChannel = null;
   let projects = []; let myProjects = []; let adminsList = []; let editingProject = null;
   let activeReportRow = null; const V = () => window.SealedScopeVault;
   async function audit(projectId, action, tx, wallet) {
@@ -53,9 +62,9 @@
     el.append(span, b);
   }
 
-  // Role picker (before login): the pick is only a REQUEST. Researcher is
-  // active immediately; Admin stays pending until an approved Program
-  // approves it in the UI, Program until the owner approves in SQL. The
+  // Role picker (before login): the pick is only a REQUEST. Hunter is
+  // active immediately; Triager stays pending until an approved Project Owner
+  // approves it in the UI, Project Owner until the owner approves in SQL. The
   // client can never grant itself a privileged role — the
   // database trigger + RLS enforce that even against direct API calls.
   function paintPicker() {
@@ -71,7 +80,9 @@
   function syncPickerFromHash() {
     if (me) return;
     const m = /^#\/(program|admin|researcher)/.exec(location.hash || "");
+    const intended = window.SealedScopePages?.intendedRole?.();
     if (m) { pickedRole = m[1]; paintPicker(); }
+    else if (intended) { pickedRole = intended; paintPicker(); }
   }
   window.addEventListener("hashchange", syncPickerFromHash);
   document.querySelectorAll("[data-requested-role]").forEach(btn => {
@@ -86,12 +97,41 @@
     };
   });
 
+  // Role picked before a Google redirect: restore it as an explicit
+  // pick so loadProfile files the (pending) role request. Cleared on
+  // read, so it can never apply twice.
+  try {
+    const pendingRole = A() && A().takePendingRole(window.localStorage);
+    if (pendingRole) { pickedRole = pendingRole; pickedDirty = true; paintPicker(); }
+  } catch (e) { /* storage unavailable: default Hunter */ }
+
   // UI gate: app features stay hidden until a session AND profile role are
   // loaded. This is presentation only, NOT the security boundary — RLS in
   // supabase/schema.sql (default-deny, per-row policies) is the real guard
   // against anon/direct-API access and client-side tampering.
+  let lastNotifiedRole = undefined;
   function applyGate() {
     const loggedIn = !!me;
+    // Role pages/nav follow the signed-in role (pages.js guard).
+    const roleNow = me ? me.role : null;
+    if (window.SealedScopePages && roleNow !== lastNotifiedRole) {
+      lastNotifiedRole = roleNow;
+      window.SealedScopePages.setAuth(roleNow);
+      syncPickerFromHash();
+    }
+    const title = $("sbAppTitle");
+    if (title) title.textContent = loggedIn ? (roleLabel[me.role] || me.role) : "Sign in";
+    const gateNote = $("sbGateNote");
+    if (gateNote) gateNote.hidden = loggedIn;
+    const dashIn = $("sbDashSignIn"), dashRole = $("sbDashRole");
+    if (dashIn) dashIn.hidden = loggedIn;
+    if (dashRole) {
+      dashRole.hidden = !loggedIn;
+      if (loggedIn) {
+        dashRole.href = "#/" + me.role;
+        dashRole.textContent = "Open my " + (roleLabel[me.role] || me.role) + " page";
+      }
+    }
     // Wallet + simulator unlock after login for every role. The demo role
     // switcher stays hidden once real login exists, so nobody can confuse
     // a demo role with their real profiles.role.
@@ -106,10 +146,17 @@
       $("sbReports").textContent = "";
       $("sbThread").textContent = "";
       $("sbWho").textContent = "";
+      const nl = $("sbNotifList"); if (nl) nl.textContent = "";
+      const nb = $("sbNotifBadge"); if (nb) nb.textContent = "0 unread";
+      const al = $("sbAttachmentList"); if (al) al.textContent = "";
+      const ap = $("sbAttachments"); if (ap) ap.hidden = true;
       const pa = $("sbPendingAdmins"); if (pa) pa.textContent = "";
       const ca = $("sbCurrentAdmins"); if (ca) ca.textContent = "";
       const mp = $("sbMyProjects"); if (mp) mp.textContent = "";
       const ps = $("sbProfileStats"); if (ps) ps.textContent = "";
+      ["sbDashStats", "sbDashHistory", "sbDashProjects"].forEach(id => {
+        const el = $(id); if (el) el.textContent = "";
+      });
       const pd = $("sbProfileDetail"); if (pd) pd.textContent = "";
       ["sbPseudonym", "sbProfileWallet", "sbBio"].forEach(id => {
         const el = $(id); if (el) el.value = "";
@@ -118,9 +165,11 @@
     }
     const prof = $("sbProfile");
     if (prof) prof.hidden = !loggedIn;
+    const dash = $("sbDashboard");
+    if (dash) dash.hidden = !loggedIn;
     const disp = $("sbDispute");
     if (disp) disp.hidden = !(me && me.role === "researcher");
-    // Role features: researcher creates own reports; admin triages
+    // Role features: hunter creates own reports; admin triages
     // (status + blind tier); program reads/chats only — no approve tools.
     $("sbNewReport").hidden = !(me && me.role === "researcher");
     $("sbStaffTools").hidden = !(me && me.role === "admin");
@@ -137,7 +186,7 @@
         me.requested_role && me.requested_role !== me.role);
       pend.hidden = !isPending;
       if (isPending) pend.textContent =
-        `⏳ ${roleLabel[me.requested_role] || me.requested_role} role requested — pending ${me.requested_role === "admin" ? "Program" : "owner"} approval. ` +
+        `⏳ ${roleLabel[me.requested_role] || me.requested_role} role requested — pending ${me.requested_role === "admin" ? "Project Owner" : "SealedScope owner"} approval. ` +
         `Until it is approved you are signed in as ${roleLabel[me.role] || me.role} and privileged tools stay locked.`;
     }
   }
@@ -146,17 +195,25 @@
     applyGate();
     if (me) {
       $("sbWho").textContent =
-        `${me.email} · ${roleLabel[me.role] || me.role}`;
+        `${A() ? A().identityLabel(me) : (me.display_name || me.email || "Signed-in user")} · ${roleLabel[me.role] || me.role}`;
     }
   }
 
   function clearSession(message) {
     if (channel) { sb.removeChannel(channel); channel = null; }
+    if (notifChannel) { sb.removeChannel(notifChannel); notifChannel = null; }
     me = null; reports = []; activeReport = null;
     renderAuth();
     if (message) say(message);
   }
 
+  let profileLoading = null;
+  function loadProfileOnce(user) {
+    if (me && me.id === user.id) return Promise.resolve();
+    if (profileLoading) return profileLoading;
+    profileLoading = loadProfile(user).finally(() => { profileLoading = null; });
+    return profileLoading;
+  }
   async function loadProfile(user) {
     // Widest select first; fall back stepwise if a migration has not run
     // on the live DB yet (role-profiles, then role-request).
@@ -186,6 +243,8 @@
     renderAuth();
     await loadProjects();
     await loadReports();
+    await loadNotifications();
+    subscribeNotifications();
     if (me.role === "program" && me.role_status === "approved") {
       await loadAdmins();
       await loadMyProjects();
@@ -217,8 +276,8 @@
     if (!me || !$("sbProfile")) return;
     $("sbProfileRole").textContent = roleLabel[me.role] || me.role;
     $("sbPseudonymLabel").textContent =
-      me.role === "program" ? "Program name" :
-      me.role === "admin" ? "Admin name" : "Pseudonym";
+      me.role === "program" ? "Project Owner name" :
+      me.role === "admin" ? "Triager name" : "Pseudonym";
     if (document.activeElement !== $("sbPseudonym"))
       $("sbPseudonym").value = me.display_name || "";
     if (document.activeElement !== $("sbProfileWallet"))
@@ -352,7 +411,58 @@
     await loadMyProfile();
   };
 
-  // Decision history: logged when an Admin applies status/tier (web or
+  // Connect/disconnect wallet from the profile. Connect only reads
+  // the address (eth_requestAccounts) and saves it to the profile —
+  // no transaction, no signature. Disconnect clears the saved
+  // address and the local wallet-card state; it does not sign the
+  // account out and cannot revoke the site inside the wallet itself.
+  async function saveProfileWallet(wallet) {
+    const { error } = await sb.from("profiles")
+      .update({ wallet_address: wallet || null }).eq("id", me.id);
+    if (error) throw new Error(error.message +
+      " (run supabase/migration-role-profiles.sql if the wallet column is missing)");
+    me = { ...me, wallet_address: wallet || null };
+    const input = $("sbProfileWallet"); if (input) input.value = wallet || "";
+  }
+  const profileConnectBtn = $("sbProfileConnectWallet");
+  if (profileConnectBtn) profileConnectBtn.onclick = async () => {
+    if (!me) return;
+    if (!window.ethereum) {
+      profSay("No injected wallet found. Install MetaMask (or another injected wallet), then reload — or paste your 0x… address above and Save profile.");
+      return;
+    }
+    profileConnectBtn.disabled = true;
+    profSay("Waiting for wallet approval… address only, no transaction, no signature.");
+    try {
+      const accounts = await window.ethereum.request({ method: "eth_requestAccounts" });
+      const addr = accounts && accounts[0];
+      if (!addr || !/^0x[0-9a-fA-F]{40}$/.test(addr)) throw new Error("wallet returned no valid address");
+      await saveProfileWallet(addr);
+      profSay("Wallet connected and saved to your profile: " + addr);
+      await loadMyProfile();
+    } catch (e) {
+      profSay(e && e.code === 4001
+        ? "Wallet connection rejected. Nothing was saved."
+        : "Connect wallet failed: " + (e.message || e));
+    } finally { profileConnectBtn.disabled = false; }
+  };
+  const profileDisconnectBtn = $("sbProfileDisconnectWallet");
+  if (profileDisconnectBtn) profileDisconnectBtn.onclick = async () => {
+    if (!me) return;
+    profileDisconnectBtn.disabled = true;
+    try {
+      await saveProfileWallet(null);
+      const disc = $("walletDisconnect");
+      if (disc && !disc.hidden) disc.click(); // local wallet-card state
+      profSay("Wallet disconnected here — saved address removed from your profile. " +
+        "Your wallet still lists this site until you revoke it in the wallet. You are still signed in; use Sign out to end the session.");
+      await loadMyProfile();
+    } catch (e) {
+      profSay("Disconnect wallet failed: " + (e.message || e));
+    } finally { profileDisconnectBtn.disabled = false; }
+  };
+
+  // Decision history: logged when a Triager applies status/tier (web or
   // on-chain). Best-effort like vault_events — the on-chain tx / report
   // status remains the source of truth if the migration has not run.
   async function logDecision(reportId, decision, tier, reason) {
@@ -415,8 +525,8 @@
         [` · ${p.status} · /${p.slug} · caps ${capsText(p.tier_caps)} · vault ${p.vault_address || "not deployed yet"}`, false]])));
   };
 
-  // Program manages Admins. The RPCs re-check on the server that the
-  // caller is an approved Program and the target is a pending Admin
+  // Project Owner manages Triagers. The RPCs re-check on the server that the
+  // caller is an approved Project Owner and the target is a pending Triager
   // request — hiding this panel is presentation, not the guard.
   async function loadAdmins() {
     const pendEl = $("sbPendingAdmins"), curEl = $("sbCurrentAdmins");
@@ -427,114 +537,200 @@
     ]);
     if (pend.error || cur.error) {
       pendEl.textContent =
-        "Admin list unavailable — run supabase/migration-program-adds-admin.sql once in the Supabase SQL Editor.";
+        "Triager list unavailable — run supabase/migration-program-adds-admin.sql once in the Supabase SQL Editor.";
       curEl.textContent = "";
       return;
     }
     pendEl.textContent = "";
-    if (!pend.data.length) pendEl.textContent = "No pending Admin requests.";
+    if (!pend.data.length) pendEl.textContent = "No pending Triager requests.";
     pend.data.forEach(r => {
       const row = document.createElement("div");
       row.className = "sb-admin-row";
       const label = document.createElement("span");
-      label.textContent = `⏳ ${r.email} · requested ${new Date(r.role_requested_at).toLocaleDateString()}` +
+      label.textContent = `⏳ ${r.display_name || r.email || "Triager candidate"} · requested ${new Date(r.role_requested_at).toLocaleDateString()}` +
         (r.expired ? " · expired — reject and ask them to re-request" : "");
       const acts = document.createElement("span");
       acts.className = "acts";
       const ok = document.createElement("button");
       ok.type = "button"; ok.textContent = "Approve";
       ok.disabled = !!r.expired;
-      ok.onclick = () => decideAdmin("approve_admin_request", r, "Admin approved: ");
+      ok.onclick = () => decideAdmin("approve_admin_request", r, "Triager approved: ");
       const no = document.createElement("button");
       no.type = "button"; no.textContent = "Reject";
-      no.onclick = () => decideAdmin("reject_admin_request", r, "Admin request rejected: ");
+      no.onclick = () => decideAdmin("reject_admin_request", r, "Triager request rejected: ");
       acts.append(ok, no);
       row.append(label, acts);
       pendEl.appendChild(row);
     });
     curEl.textContent = "";
-    if (!cur.data.length) curEl.textContent = "No approved Admins yet.";
+    if (!cur.data.length) curEl.textContent = "No approved Triagers yet.";
     cur.data.forEach(r => {
       const row = document.createElement("div");
       row.className = "sb-admin-row";
       const label = document.createElement("span");
-      label.textContent = `${r.email} · Admin`;
+      label.textContent = `${r.display_name || r.email || "Triager"} · Triager`;
       const acts = document.createElement("span");
       acts.className = "acts";
       const rv = document.createElement("button");
       rv.type = "button"; rv.textContent = "Revoke";
-      rv.onclick = () => decideAdmin("revoke_admin", r, "Admin revoked: ");
+      rv.onclick = () => decideAdmin("revoke_admin", r, "Triager revoked: ");
       acts.appendChild(rv);
       row.append(label, acts);
       curEl.appendChild(row);
     });
     adminsList = cur.data;
     const sel = $("sbAssignAdmin");
-    if (sel) { sel.textContent = ""; const o=document.createElement("option"); o.value=""; o.textContent="Pick an approved Admin…"; sel.appendChild(o);
-      adminsList.forEach(a=>{ const op=document.createElement("option"); op.value=a.id; op.textContent=a.email; sel.appendChild(op); }); }
+    if (sel) { sel.textContent = ""; const o=document.createElement("option"); o.value=""; o.textContent="Pick an approved Triager…"; sel.appendChild(o);
+      adminsList.forEach(a=>{ const op=document.createElement("option"); op.value=a.id; op.textContent=a.display_name || a.email || "Triager"; sel.appendChild(op); }); }
   }
 
   async function decideAdmin(fn, r, doneMsg) {
     const { error } = await sb.rpc(fn, { target: r.id });
-    if (error) { say("Admin decision failed: " + error.message); return; }
-    say(doneMsg + r.email + " (audit-logged).");
+    if (error) { say("Triager decision failed: " + error.message); return; }
+    say(doneMsg + (r.display_name || r.email || "Triager") + " (audit-logged).");
     await loadAdmins();
   }
 
 
   // Public directory: RLS exposes only ACTIVE projects' public fields to
   // anon. Reports/chat/ask have no anon grant and stay private.
-  const capsText = c => Array.isArray(c) ? c.join("/") : "0/100/500/2000/10000";
-  function showProjectDetail(pr, example) {
-    const d = $("sbProjectDetail"); if (!d) return;
-    d.hidden = false; d.textContent = "";
-    const h = document.createElement("h3");
-    h.textContent = pr.name + (example ? " — layout example only" : "");
-    const body = document.createElement("p"); body.className = "hint";
-    body.textContent = example
-      ? "Layout example made by our team — not a real program, not open for reports."
-      : (pr.description || "") + " Scope: " + (pr.scope || "—") + " · Tier caps: " + capsText(pr.tier_caps) +
-        " · Status: " + pr.status + (pr.vault_address ? " · Vault: " + pr.vault_address + " (BSC testnet)" : " · Vault: not deployed yet — reports open after the Program deploys + funds it") + (pr.auditor_address ? " · Auditor: " + pr.auditor_address + " (receipt-only decrypt)" : " · No auditor") +
-        (pr.out_of_scope ? " · Out of scope: " + pr.out_of_scope : "") +
-        (pr.safe_harbor ? " · Safe harbor: " + pr.safe_harbor : "") +
-        (pr.disclosure_policy ? " · Disclosure: " + pr.disclosure_policy : "") +
-        (pr.sla_days ? " · Triage SLA: " + pr.sla_days + " days" : "");
-    d.append(h, body);
-    if (!example && me && me.role === "researcher") {
-      const b = document.createElement("button"); b.type = "button";
-      b.textContent = "Report to this project";
-      b.onclick = () => { const sel = $("sbReportProject"); if (sel) sel.value = pr.id; say("Project selected: " + pr.name); };
-      d.appendChild(b);
-    }
+  const capsText = c => Array.isArray(c) ? c.join(" / ") : "0 / 100 / 500 / 2000 / 10000";
+  const initials = name => String(name || "?").trim().split(/\s+/).slice(0,2).map(w => w[0]).join("").toUpperCase() || "?";
+  const maxCap = pr => Array.isArray(pr.tier_caps) && pr.tier_caps.length ? Math.max(...pr.tier_caps) : 10000;
+  function el(tag, cls, text) { const n=document.createElement(tag); if(cls)n.className=cls; if(text!=null)n.textContent=text; return n; }
+  function projectAvatar(pr, cls) { const a=el("span","project-avatar"+(cls?" "+cls:""),initials(pr.name)); a.setAttribute("aria-hidden","true"); return a; }
+  function hideProjectDetail() {
+    const d=$("sbProjectDetail"), feed=$("sbProjectFeed"), ex=$("sbProjectExamples");
+    if(d){d.hidden=true;d.textContent="";}
+    if(feed)feed.hidden=false;
+    if(ex)ex.hidden=false;
   }
+  function detailSection(title, text) {
+    if(!text) return null;
+    const sec=el("section","project-detail-section");
+    sec.append(el("h3",null,title), el("p",null,text));
+    return sec;
+  }
+  function showProjectDetail(pr, example) {
+    const d=$("sbProjectDetail"); if(!d)return;
+    const feed=$("sbProjectFeed"), ex=$("sbProjectExamples");
+    if(feed)feed.hidden=true;
+    if(ex)ex.hidden=true;
+    d.hidden=false; d.textContent="";
+    const back=el("a","project-back","← All projects"); back.href="#/projects";
+    const head=el("div","project-detail-head");
+    const titleWrap=el("div");
+    titleWrap.append(el("h2",null,pr.name+(example?" — layout example only":"")),
+      el("p","project-meta",(example?"Layout example":pr.status||"active")+" · /"+(pr.slug||"project")));
+    head.append(projectAvatar(pr,"large"),titleWrap);
+    d.append(back,head);
+    if(pr.description) d.appendChild(el("p","project-description",pr.description));
+    if(example) d.appendChild(el("p","hint","Layout example made by our team — not a real project, not open for reports."));
+    const facts=el("div","project-facts");
+    [["Highest reward cap",String(maxCap(pr))+" cUSDCMock"],["Tier caps",capsText(pr.tier_caps)],
+     ["Vault",pr.vault_address?"Deployed · BSC testnet":"Not deployed yet"],
+     ["Reports",pr.vault_address?"Open after funding":"Open after vault deploy + fund"]]
+     .forEach(([k,v])=>{const f=el("div","project-fact");f.append(el("span",null,k),el("b",null,v));facts.appendChild(f);});
+    d.appendChild(facts);
+    [detailSection("Scope",pr.scope),detailSection("Out of scope",pr.out_of_scope),
+     detailSection("Safe harbor",pr.safe_harbor),detailSection("Disclosure policy",pr.disclosure_policy),
+     detailSection("Triage SLA",pr.sla_days?pr.sla_days+" days":null),
+     detailSection("Vault address",pr.vault_address?pr.vault_address+" (BSC testnet)":null),
+     detailSection("Auditor",pr.auditor_address?pr.auditor_address+" — receipt-only decrypt":"No auditor disclosed")]
+     .forEach(sec=>{if(sec)d.appendChild(sec);});
+    if(!example) {
+      if(me && me.role==="researcher") {
+        const b=el("button","btn-block","Submit a sealed report"); b.type="button";
+        b.onclick=()=>{const sel=$("sbReportProject"); if(sel)sel.value=pr.id; location.hash="#/researcher"; say("Project selected: "+pr.name);};
+        d.appendChild(b);
+      } else if(!me) {
+        const a=el("a","btn-block dash-cta","Sign in as Hunter to submit"); a.href="#/login"; d.appendChild(a);
+      }
+    }
+    d.scrollIntoView({block:"start"});
+  }
+  function openProject(pr) {
+    const target="#/projects/"+encodeURIComponent(pr.slug||pr.id);
+    if(location.hash===target) showProjectDetail(pr,false); else location.hash=target;
+  }
+  function syncProjectRoute() {
+    const m=/^#\/projects\/(.+)$/.exec(location.hash||"");
+    if(m) {
+      const key=decodeURIComponent(m[1]);
+      const pr=projects.find(x=>x.slug===key||String(x.id)===key);
+      if(pr) showProjectDetail(pr,false);
+    } else if((location.hash||"")==="#/projects") hideProjectDetail();
+  }
+  window.addEventListener("hashchange",syncProjectRoute);
   document.querySelectorAll("[data-example-project]").forEach(btn => {
     btn.onclick = () => showProjectDetail({
       name: btn.dataset.exampleProject,
+      slug: btn.dataset.exampleProject.toLowerCase().replace(/\s+/g,"-"),
+      description: "Example project card showing how a listing looks in the feed.",
       scope: btn.dataset.exampleProject.startsWith("Solana") ? "example programs & wallets" : "example nodes & wallets",
-      tier_caps: [0,100,500,2000,10000]
+      tier_caps: [0,100,500,2000,10000], status:"example"
     }, true);
   });
   function renderProjects() {
-    const q = ($("sbProjectSearch")?.value || "").toLowerCase();
-    const list = $("sbProjects"); if (!list) return;
-    list.textContent = "";
-    const shown = projects.filter(pr => !q ||
-      (pr.name + " " + (pr.scope||"") + " " + (pr.description||"")).toLowerCase().includes(q));
-    if (!shown.length) list.textContent = "No active projects yet. A Program can create Project A / Project B after login.";
-    shown.forEach(pr => {
-      const row = document.createElement("div"); row.className = "sb-admin-row";
-      const label = document.createElement("span");
-      label.textContent = `${pr.name} · ${pr.status} · caps ${capsText(pr.tier_caps)}`;
-      const acts = document.createElement("span"); acts.className = "acts";
-      const v = document.createElement("button"); v.type = "button"; v.textContent = "View";
-      v.onclick = () => showProjectDetail(pr, false);
-      acts.appendChild(v); row.append(label, acts); list.appendChild(row);
+    const q=($("sbProjectSearch")?.value||"").toLowerCase();
+    const list=$("sbProjects"); if(!list)return;
+    list.textContent="";
+    const shown=projects.filter(pr=>!q||(pr.name+" "+(pr.scope||"")+" "+(pr.description||"")).toLowerCase().includes(q));
+    if(!shown.length) list.appendChild(el("p","hint","No active projects yet. A Project Owner can create Project A / Project B after login."));
+    shown.forEach(pr=>{
+      const card=el("button","project-card"); card.type="button";
+      card.setAttribute("aria-label","Open project "+pr.name);
+      const head=el("span","project-card-head");
+      const who=el("span","project-card-who");
+      who.append(el("b",null,pr.name),el("small",null,"/"+(pr.slug||"project")+" · "+(pr.status||"active")));
+      head.append(projectAvatar(pr),who,el("span","project-status",pr.vault_address?"Vault live":"Vault pending"));
+      card.append(head,
+        el("span","project-card-desc",pr.description||"Private bug-bounty project with sealed reports and blind triage."),
+        el("span","project-card-scope",pr.scope?"Scope: "+pr.scope:"Scope published on the project page"));
+      const foot=el("span","project-card-foot");
+      foot.append(el("span",null,"Up to "+maxCap(pr)+" cUSDCMock"),el("span","project-open","View project →"));
+      card.appendChild(foot);
+      card.onclick=()=>openProject(pr);
+      list.appendChild(card);
     });
-    const sel = $("sbReportProject");
-    if (sel) { const cur = sel.value; sel.textContent = "";
-      const o = document.createElement("option"); o.value = ""; o.textContent = "Pick a project…"; sel.appendChild(o);
-      projects.forEach(pr => { const op = document.createElement("option"); op.value = pr.id; op.textContent = pr.name; sel.appendChild(op); });
-      sel.value = cur; }
+    const sel=$("sbReportProject");
+    if(sel){const cur=sel.value;sel.textContent="";
+      const o=document.createElement("option");o.value="";o.textContent="Pick a project…";sel.appendChild(o);
+      projects.forEach(pr=>{const op=document.createElement("option");op.value=pr.id;op.textContent=pr.name;sel.appendChild(op);});
+      sel.value=cur;}
+  }
+  // Public Hunter leaderboard (before login): reputation points only.
+  // hunter_leaderboard() is a narrow security-definer RPC returning
+  // pseudonym + points/valid/accepted-ratio aggregates — never email,
+  // wallet, report text, ask or claim amounts.
+  async function loadLeaderboard() {
+    const list = $("sbLeaderboard"); if (!list) return;
+    let data, error;
+    try {
+      ({ data, error } = await withTimeout(sb.rpc("hunter_leaderboard", { p_limit: 20 })));
+    } catch (e) { error = e; }
+    if (error) {
+      listError(list, "Leaderboard could not load (" + error.message + ").", loadLeaderboard);
+      return;
+    }
+    const rows = Array.isArray(data) ? data : [];
+    list.textContent = "";
+    if (!rows.length) {
+      list.appendChild(el("p", "hint small",
+        "No ranked Hunters yet — the first valid report takes the top spot."));
+      return;
+    }
+    rows.forEach((r, i) => {
+      const row = el("div", "sb-admin-row");
+      const name = String(r.pseudonym || "").trim() || "Anonymous Hunter";
+      const ratio = r.accepted_ratio == null ? "—"
+        : Math.round(Number(r.accepted_ratio) * 100) + "% accepted";
+      row.append(
+        el("span", null, "#" + (i + 1) + " " + name),
+        el("span", null, Number(r.reputation_points || 0) + " pts · " +
+          Number(r.reports_valid || 0) + " valid · " + ratio));
+      list.appendChild(row);
+    });
   }
   async function loadProjects() {
     const list = $("sbProjects");
@@ -552,7 +748,7 @@
       listError(list, "Projects could not load (" + error.message + ").", loadProjects);
       return;
     }
-    projects = data; renderProjects();
+    projects = data; renderProjects(); syncProjectRoute();
   }
   const searchEl = $("sbProjectSearch");
   if (searchEl) searchEl.addEventListener("input", renderProjects);
@@ -570,6 +766,7 @@
     const list = $("sbMyProjects"); if (!list) return;
     if (error) { list.textContent = "My projects unavailable — run supabase/migration-multi-project.sql once."; return; }
     myProjects = data; list.textContent = "";
+    renderDashboard();
     if (!data.length) list.textContent = "No projects yet — create Project A below.";
     data.forEach(pr => {
       const row = document.createElement("div"); row.className = "sb-admin-row";
@@ -618,7 +815,7 @@
     const { data, error } = await sb.from("project_admins")
       .select("project_id,admin_id").in("project_id", myProjects.map(p=>p.id));
     if (error) { el.textContent = ""; return; }
-    el.textContent = data.length ? "" : "No Admins assigned yet.";
+    el.textContent = data.length ? "" : "No Triagers assigned yet.";
     data.forEach(r => {
       const pr = myProjects.find(p=>p.id===r.project_id);
       const ad = adminsList.find(a=>a.id===r.admin_id);
@@ -631,7 +828,7 @@
         const { error } = await sb.from("project_admins").delete()
           .eq("project_id", r.project_id).eq("admin_id", r.admin_id);
         if (error) { say("Remove failed: " + error.message); return; }
-        say("Admin removed from project."); await loadProjectAdmins();
+        say("Triager removed from project."); await loadProjectAdmins();
       };
       acts.appendChild(rm); row.append(label, acts); el.appendChild(row);
     });
@@ -640,7 +837,7 @@
     if (!V()) { say("Vault module failed to load — reload the page."); return; }
     const triager = ($("sbProjTriager")?.value || pr.triager_address || "").trim();
     const auditor = ($("sbProjAuditor")?.value || pr.auditor_address || "").trim();
-    if (!V().isAddress(triager)) { say("Set the Admin/Triager wallet address first (Edit project), then Deploy vault."); return; }
+    if (!V().isAddress(triager)) { say("Set the Triager wallet address first (Edit project), then Deploy vault."); return; }
     btn.disabled = true;
     try {
       const r = await V().deployVault({ caps: pr.tier_caps, triager, auditor },
@@ -664,7 +861,7 @@
     try {
       const r = await V().fundVault(pr.vault_address, amount, m => say(pr.name + " — " + m));
       await audit(pr.id, "fund", r.tx, pr.program_wallet);
-      say("Vault funded with " + amount + " cUSDCMock (encrypted) for " + pr.name + ". Researchers can submit now.");
+      say("Vault funded with " + amount + " cUSDCMock (encrypted) for " + pr.name + ". Hunters can submit now.");
     } catch (e) { say("Fund failed: " + V().friendlyError(e)); }
     finally { btn.disabled = false; }
   }
@@ -709,11 +906,11 @@
   const assignBtn = $("sbAssignBtn");
   if (assignBtn) assignBtn.onclick = async () => {
     const pid = $("sbAssignProject").value, aid = $("sbAssignAdmin").value;
-    if (!pid || !aid) { say("Pick a project and an Admin first."); return; }
+    if (!pid || !aid) { say("Pick a project and a Triager first."); return; }
     const { error } = await sb.from("project_admins")
       .insert({ project_id: pid, admin_id: aid, assigned_by: me.id });
     if (error) { say("Assign failed: " + error.message); return; }
-    say("Admin assigned to project."); await loadProjectAdmins();
+    say("Triager assigned to project."); await loadProjectAdmins();
   };
 
   // A revoked/demoted role must hit already-open sessions too: RLS stops
@@ -739,8 +936,12 @@
     let data, error;
     try {
       ({ data, error } = await withTimeout(sb.from("reports")
-        .select("id,title,summary,status,created_at,researcher_id,project_id,sealed_ask_ref,projects(name,vault_address)")
+        .select("id,title,summary,status,created_at,researcher_id,project_id,sealed_ask_ref,projects(name,vault_address,sla_days)")
         .order("created_at", { ascending: false })));
+      if (error && /sla_days/.test(error.message || ""))
+        ({ data, error } = await withTimeout(sb.from("reports")
+          .select("id,title,summary,status,created_at,researcher_id,project_id,sealed_ask_ref,projects(name,vault_address)")
+          .order("created_at", { ascending: false })));
     } catch (e) { error = e; }
     if (error) {
       say("Could not load reports: " + error.message);
@@ -765,11 +966,60 @@
       b.className = "sb-report" + (activeReport === r.id ? " on" : "");
       // Approved tier is never shown: it stays sealed (see AUDIT.md).
       const ageD = Math.max(0, Math.floor((Date.now() - new Date(r.created_at)) / 864e5));
-      b.textContent = `${r.projects?.name ? r.projects.name + " · " : ""}${r.title} · ${r.status} · ${ageD}d old`;
+      b.textContent = `${r.projects?.name ? r.projects.name + " · " : ""}${r.title} · ${r.status} · submitted ${new Date(r.created_at).toLocaleDateString()} · ${ageD}d old`;
       b.onclick = () => openReport(r.id);
       list.appendChild(b);
     });
+    renderDashboard();
     applyGate(); // role tools follow profiles.role, refreshed on every load
+  }
+
+  // User dashboard: submission history (with submission dates),
+  // projects, and triage deadlines (submitted + project SLA days).
+  // Data is the RLS-scoped report list already loaded — Hunter sees
+  // own submissions, Triager assigned projects, Project Owner own
+  // projects. Amounts never render here.
+  function renderDashboard() {
+    const D = window.SealedScopeDashboard;
+    const statsEl = $("sbDashStats"), histEl = $("sbDashHistory"), projEl = $("sbDashProjects");
+    if (!D || !statsEl || !histEl || !projEl || !me) return;
+    const sum = D.summarize(reports, myProjects, Date.now());
+    const fmt = t => t === null ? "—" : new Date(t).toLocaleDateString();
+    statsEl.textContent = "";
+    statsEl.append(
+      statBox("Submissions", sum.total),
+      statBox("Open", sum.open),
+      statBox("Decided", sum.decided),
+      statBox("Projects", sum.projectCount),
+      statBox("Nearest deadline", sum.nearest
+        ? fmt(sum.nearest.deadline) + " (" + sum.nearest.label + ")" : "—"));
+    histEl.textContent = "";
+    if (!sum.history.length) {
+      histEl.textContent = me.role === "researcher"
+        ? "No submissions yet — submit your first sealed report below."
+        : "No submissions yet.";
+    }
+    sum.history.forEach(r => {
+      const b = document.createElement("button");
+      b.type = "button"; b.className = "sb-report";
+      const dl = D.isOpen(r.status)
+        ? " · deadline " + fmt(D.deadlineAt(r)) + " (" + D.deadlineLabel(r) + ")"
+        : "";
+      b.textContent = `${fmt(D.submittedAt(r))} · ${D.projectName(r)} · ${r.title} · ${r.status}${dl}`;
+      b.onclick = () => openReport(r.id);
+      histEl.appendChild(b);
+    });
+    projEl.textContent = "";
+    if (!sum.projects.length) projEl.textContent = "No projects yet.";
+    sum.projects.forEach(pr => {
+      const row = document.createElement("div"); row.className = "sb-admin-row";
+      const label = document.createElement("span");
+      label.textContent = `${pr.name}${pr.status ? " · " + pr.status : ""} · ` +
+        `${pr.reports} submission(s) · ${pr.open} open` +
+        (pr.nearestDeadline ? " · nearest deadline " + fmt(pr.nearestDeadline) : "");
+      row.appendChild(label);
+      projEl.appendChild(row);
+    });
   }
 
   async function loadMessages() {
@@ -801,6 +1051,177 @@
     thread.scrollTop = thread.scrollHeight;
   }
 
+  // ---- Attachments (private bucket, RLS = can_access_report) --------
+  // Files go to storage path "<report_id>/<uuid>-<name>"; the metadata
+  // row carries name/size/SHA-256. Downloads mint a 60-second signed
+  // URL. The database + storage policies are the guard — this UI only
+  // validates early so users get a clear message instead of an RLS error.
+  const ATTACH_MAX_BYTES = 10485760;
+  const ATTACH_TYPES = ["image/png", "image/jpeg", "image/gif", "image/webp",
+    "application/pdf", "text/plain", "text/markdown", "application/json",
+    "application/zip", "text/x-log", ""];
+  function attachSay(t) { const el = $("sbAttachmentStatus"); if (el) el.textContent = t; }
+  function formatBytes(n) {
+    if (n < 1024) return n + " B";
+    if (n < 1048576) return (n / 1024).toFixed(1) + " KB";
+    return (n / 1048576).toFixed(1) + " MB";
+  }
+  async function sha256Hex(file) {
+    try {
+      const buf = await crypto.subtle.digest("SHA-256", await file.arrayBuffer());
+      return [...new Uint8Array(buf)].map(b => b.toString(16).padStart(2, "0")).join("");
+    } catch (e) { return null; }
+  }
+  async function uploadAttachment(reportId, file) {
+    if (file.size > ATTACH_MAX_BYTES)
+      throw new Error(file.name + " is " + formatBytes(file.size) + " — max 10 MB per file.");
+    if (!ATTACH_TYPES.includes(file.type))
+      throw new Error(file.name + ": type " + (file.type || "unknown") +
+        " not allowed (images, PDF, text/log, JSON, ZIP).");
+    const safeName = file.name.replace(/[^\w.\-]+/g, "_").slice(0, 120) || "file";
+    const path = reportId + "/" + crypto.randomUUID() + "-" + safeName;
+    const up = await sb.storage.from("report-attachments")
+      .upload(path, file, { contentType: file.type || "application/octet-stream" });
+    if (up.error) throw new Error("Upload failed: " + up.error.message +
+      " (run supabase/migration-attachments-notifications.sql if the bucket is missing)");
+    const ins = await sb.from("report_attachments").insert({
+      report_id: reportId, uploader_id: me.id, storage_path: path,
+      file_name: file.name.slice(0, 200),
+      mime_type: file.type || "application/octet-stream",
+      size_bytes: file.size, sha256: await sha256Hex(file),
+    });
+    if (ins.error) {
+      // Do not leave an orphan object nobody can list.
+      await sb.storage.from("report-attachments").remove([path]).catch(() => {});
+      throw new Error("Saving attachment failed: " + ins.error.message);
+    }
+  }
+  async function loadAttachments() {
+    const panel = $("sbAttachments"), list = $("sbAttachmentList");
+    if (!panel || !list) return;
+    panel.hidden = !activeReport;
+    if (!activeReport) return;
+    list.textContent = "Loading attachments…";
+    const { data, error } = await sb.from("report_attachments")
+      .select("id,file_name,mime_type,size_bytes,sha256,storage_path,uploader_id,created_at")
+      .eq("report_id", activeReport)
+      .order("created_at", { ascending: true });
+    if (error) {
+      list.textContent = "";
+      listError(list, "Attachments unavailable (" + error.message +
+        ") — run supabase/migration-attachments-notifications.sql once.", loadAttachments);
+      return;
+    }
+    list.textContent = "";
+    if (!data.length) list.textContent = "No attachments yet — add proof below.";
+    data.forEach(a => {
+      const row = document.createElement("div"); row.className = "sb-admin-row";
+      const label = document.createElement("span");
+      label.textContent = a.file_name + " · " + formatBytes(a.size_bytes) +
+        (a.sha256 ? " · sha256 " + a.sha256.slice(0, 12) + "…" : "") +
+        " · " + new Date(a.created_at).toLocaleDateString();
+      const acts = document.createElement("span"); acts.className = "acts";
+      const dl = document.createElement("button");
+      dl.type = "button"; dl.textContent = "Download";
+      dl.onclick = async () => {
+        dl.disabled = true;
+        const { data: signed, error: sErr } = await sb.storage
+          .from("report-attachments").createSignedUrl(a.storage_path, 60);
+        dl.disabled = false;
+        if (sErr || !signed?.signedUrl) { attachSay("Download failed: " + (sErr?.message || "no URL")); return; }
+        window.open(signed.signedUrl, "_blank", "noopener");
+      };
+      acts.appendChild(dl);
+      if (me && a.uploader_id === me.id) {
+        const del = document.createElement("button");
+        del.type = "button"; del.textContent = "Delete";
+        del.onclick = async () => {
+          del.disabled = true;
+          await sb.storage.from("report-attachments").remove([a.storage_path]).catch(() => {});
+          const { error: dErr } = await sb.from("report_attachments").delete().eq("id", a.id);
+          if (dErr) { attachSay("Delete failed: " + dErr.message); del.disabled = false; return; }
+          attachSay("Attachment deleted.");
+          await loadAttachments();
+        };
+        acts.appendChild(del);
+      }
+      row.append(label, acts);
+      list.appendChild(row);
+    });
+  }
+  const uploadBtn = $("sbUploadAttachment");
+  if (uploadBtn) uploadBtn.onclick = async () => {
+    const input = $("sbAttachmentFile");
+    const file = input?.files?.[0];
+    if (!activeReport) { attachSay("Pick a report first."); return; }
+    if (!file) { attachSay("Choose a file first."); return; }
+    uploadBtn.disabled = true;
+    attachSay("Uploading " + file.name + "…");
+    try {
+      await uploadAttachment(activeReport, file);
+      input.value = "";
+      attachSay("Attachment uploaded ✓ Only this report's participants can open it.");
+      await loadAttachments();
+    } catch (e) { attachSay(e.message); }
+    finally { uploadBtn.disabled = false; }
+  };
+
+  // ---- Notifications (trigger-created, own rows only) ----------------
+  async function loadNotifications() {
+    const list = $("sbNotifList"), badge = $("sbNotifBadge");
+    if (!list || !me) return;
+    const { data, error } = await sb.from("notifications")
+      .select("id,report_id,kind,title,body,is_read,created_at")
+      .order("created_at", { ascending: false })
+      .limit(20);
+    if (error) {
+      list.textContent = "";
+      listError(list, "Notifications unavailable (" + error.message +
+        ") — run supabase/migration-attachments-notifications.sql once.", loadNotifications);
+      if (badge) badge.textContent = "unavailable";
+      return;
+    }
+    const unread = data.filter(n => !n.is_read).length;
+    if (badge) badge.textContent = unread + " unread";
+    list.textContent = "";
+    if (!data.length) list.textContent = "No notifications yet.";
+    data.forEach(n => {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "sb-report" + (n.is_read ? "" : " on");
+      b.textContent = (n.is_read ? "" : "● ") + n.title +
+        (n.body ? " — " + n.body : "") +
+        " · " + new Date(n.created_at).toLocaleString();
+      b.onclick = async () => {
+        if (!n.is_read) {
+          await sb.from("notifications").update({ is_read: true }).eq("id", n.id);
+        }
+        await loadNotifications();
+        if (n.report_id) {
+          await loadReports();
+          if (reports.some(r => r.id === n.report_id)) await openReport(n.report_id);
+        }
+      };
+      list.appendChild(b);
+    });
+  }
+  function subscribeNotifications() {
+    if (!me || notifChannel) return;
+    notifChannel = sb.channel("notifications-" + me.id)
+      .on("postgres_changes",
+        { event: "INSERT", schema: "public", table: "notifications",
+          filter: "user_id=eq." + me.id },
+        () => loadNotifications())
+      .subscribe();
+  }
+  const readAllBtn = $("sbNotifReadAll");
+  if (readAllBtn) readAllBtn.onclick = async () => {
+    if (!me) return;
+    await sb.from("notifications").update({ is_read: true })
+      .eq("user_id", me.id).eq("is_read", false);
+    await loadNotifications();
+  };
+
   async function openReport(id) {
     activeReport = id;
     activeReportRow = reports.find(r => r.id === id) || null;
@@ -817,6 +1238,7 @@
     renderOnchainPanel();
     await loadReports();
     await loadMessages();
+    await loadAttachments();
     if (channel) sb.removeChannel(channel);
     // Realtime: new chat rows for this report stream in without refresh.
     channel = sb.channel("report-" + id)
@@ -824,6 +1246,10 @@
         { event: "INSERT", schema: "public", table: "messages",
           filter: "report_id=eq." + id },
         payload => appendMessage(payload.new))
+      .on("postgres_changes",
+        { event: "INSERT", schema: "public", table: "report_attachments",
+          filter: "report_id=eq." + id },
+        () => loadAttachments())
       .on("postgres_changes",
         { event: "UPDATE", schema: "public", table: "reports",
           filter: "id=eq." + id },
@@ -850,7 +1276,7 @@
     if (!ref) { ocSay("No on-chain submission for this report."); return; }
     try {
       const [v, r] = await Promise.all([V().readVault(ref.vault), V().readReport(ref.vault, ref.reportId)]);
-      ocSay("On-chain: " + r.status + " · researcher " + r.researcher + " · caps " + v.caps.join("/") +
+      ocSay("On-chain: " + r.status + " · hunter " + r.researcher + " · caps " + v.caps.join("/") +
         " · triager " + v.triager + (v.auditor && !/^0x0+$/.test(v.auditor) ? " · auditor " + v.auditor + " (receipt-only)" : " · no auditor") +
         " · receipt handle " + String(r.receiptHandle).slice(0, 18) + "… (amount sealed)");
     } catch (e) { ocSay("On-chain read failed: " + V().friendlyError(e)); }
@@ -867,7 +1293,7 @@
       await audit(activeReportRow.project_id, "approve", r.tx, null);
       await logDecision(activeReportRow.id, "approved", tier, $("sbDecisionReason")?.value.trim());
       await sb.from("reports").update({ status: "approved", approved_tier: +tier }).eq("id", activeReportRow.id);
-      ocSay("Approved blind on-chain at tier " + tier + " ✓ Claim = min(ask, cap). Researcher can claim now.");
+      ocSay("Approved blind on-chain at tier " + tier + " ✓ Claim = min(ask, cap). Hunter can claim now.");
       await loadReports(); renderOnchainPanel();
     } catch (e) { ocSay("Approve failed: " + V().friendlyError(e)); }
     finally { ocA.disabled = false; }
@@ -895,10 +1321,10 @@
     try {
       const r = await V().claimOnchain(ref.vault, ref.reportId, ocSay);
       await audit(activeReportRow.project_id, "claim", r.tx, null);
-      // Sync web status (researcher cannot UPDATE reports directly;
+      // Sync web status (hunter cannot UPDATE reports directly;
       // mark_report_claimed RPC only allows approved -> claimed for owner).
       const sync = await sb.rpc("mark_report_claimed", { p_report_id: activeReportRow.id });
-      if (sync.error) ocSay("Claimed on-chain, but web status sync failed (" + sync.error.message + ") — run supabase/migration-audit-fixes.sql, then ask Admin to refresh.");
+      if (sync.error) ocSay("Claimed on-chain, but web status sync failed (" + sync.error.message + ") — run supabase/migration-audit-fixes.sql, then ask Triager to refresh.");
       ocSay("Claimed ✓ Payout sent encrypted to your wallet (min(ask, cap)). Receipt handle is on-chain for you/auditor.");
       await loadReports(); await ocRefresh();
       await loadMyProfile();
@@ -915,6 +1341,74 @@
     return m;
   }
 
+  // Google OAuth. Probes the authorize URL first: a disabled
+  // provider answers 400 JSON, so we explain the owner setup step
+  // here instead of stranding the user on a Supabase error page.
+  async function googleSignIn() {
+    const p = A() && A().providerById("google");
+    if (!p) { say("Google sign-in module failed to load — reload the page."); return; }
+    try { A().savePendingRole(window.localStorage, pickedRole, pickedDirty); } catch (e) {}
+    say("Redirecting to Google…");
+    const { data, error } = await sb.auth.signInWithOAuth({
+      provider: p.provider,
+      options: {
+        redirectTo: A().redirectUrl(location.origin, location.pathname),
+        skipBrowserRedirect: true,
+      },
+    });
+    if (error || !data || !data.url) {
+      try { A().clearPendingRole(window.localStorage); } catch (e) {}
+      say((A().friendlyProviderError(p.label, error) || (error && error.message) ||
+        "Google sign-in failed.") + " " + p.setup);
+      return;
+    }
+    try {
+      const r = await fetch(data.url, { redirect: "manual" });
+      let txt = ""; try { txt = await r.text(); } catch (e) {}
+      if (A().classifyAuthorizeProbe(r.status, txt, r.type) === "disabled") {
+        try { A().clearPendingRole(window.localStorage); } catch (e) {}
+        say("Google sign-in is not enabled yet on this Supabase project — " + p.setup +
+          " Email and connect wallet still work.");
+        return;
+      }
+    } catch (e) { /* probe inconclusive (CORS/network): proceed */ }
+    location.assign(data.url);
+  }
+
+  // Connect wallet = sign in with wallet (SIWE signature via
+  // Supabase Web3). Signature only: no transaction, no gas, no
+  // token approval. Needs the Web3 Wallet provider enabled by the
+  // owner; the server error is translated honestly if it is off.
+  async function walletSignIn() {
+    if (!window.ethereum) {
+      say("No injected wallet found. Install MetaMask (or another injected wallet), then reload — or sign in with email/Google.");
+      return;
+    }
+    if (!sb.auth.signInWithWeb3) {
+      say("Wallet sign-in needs a newer Supabase JS library — reload the page, or sign in with email/Google.");
+      return;
+    }
+    say("Connect wallet: approve the sign-in signature in your wallet. No transaction, no gas.");
+    try {
+      const { data, error } = await sb.auth.signInWithWeb3({
+        chain: "ethereum",
+        statement: "Sign in to SealedScope (BSC testnet demo). This signature only proves wallet ownership — no transaction, no gas, no token approval.",
+      });
+      if (error) {
+        say((A() && A().friendlyProviderError("Wallet", error)) ||
+          ("Wallet sign-in failed: " + error.message));
+        return;
+      }
+      if (data && data.session) {
+        await loadProfileOnce(data.session.user);
+        say("Signed in with wallet.");
+      }
+    } catch (e) {
+      say((A() && A().friendlyProviderError("Wallet", e)) ||
+        ("Wallet sign-in failed: " + (e.message || e)));
+    }
+  }
+
   async function auth(mode) {
     const email = $("sbEmail").value.trim();
     const password = $("sbPassword").value;
@@ -928,17 +1422,19 @@
     if (error) { say(friendlyAuthError(error)); return; }
     if (!data.session) {
       say(pickedRole === "researcher"
-        ? "Account created. Confirm your email, then sign in as Researcher."
-        : `Account created. Confirm your email, then sign in — your ${roleLabel[pickedRole]} request will show as pending ${pickedRole === "admin" ? "Program" : "owner"} approval.`);
+        ? "Account created. Confirm your email, then sign in as Hunter."
+        : `Account created. Confirm your email, then sign in — your ${roleLabel[pickedRole]} request will show as pending ${pickedRole === "admin" ? "Project Owner" : "SealedScope owner"} approval.`);
       return;
     }
-    try { await loadProfile(data.session.user); say("Signed in."); }
+    try { await loadProfileOnce(data.session.user); say("Signed in."); }
     catch (e) { clearSession("Signed in, but profile failed: " + e.message); }
   }
 
   const refreshAdmins = $("sbRefreshAdmins");
   if (refreshAdmins) refreshAdmins.onclick = () => loadAdmins();
   $("sbSignIn").onclick = () => auth("in");
+  const googleBtn = $("sbGoogle"); if (googleBtn) googleBtn.onclick = googleSignIn;
+  const walletBtn = $("sbWalletSignIn"); if (walletBtn) walletBtn.onclick = walletSignIn;
   $("sbSignUp").onclick = () => auth("up");
   const forgotBtn = $("sbForgot");
   if (forgotBtn) forgotBtn.onclick = async () => {
@@ -980,7 +1476,7 @@
     if (!projectId) { subSay("Pick a project first — reports are bound to one project."); return; }
     const project = projects.find(pr => pr.id === projectId);
     if (!project) { subSay("Project not found — refresh the directory."); return; }
-    if (!project.vault_address) { subSay("This project has no vault yet. The Program must Deploy vault + Fund first — pick another project."); return; }
+    if (!project.vault_address) { subSay("This project has no vault yet. The Project Owner must Deploy vault + Fund first — pick another project."); return; }
     if (!V()) { subSay("Vault module failed to load — reload the page."); return; }
     const ask = $("sbAsk")?.value, severity = $("sbSeverity")?.value;
     if (!ask || Number(ask) <= 0) { subSay("Enter your ask amount (sealed on-chain, never stored in plain text)."); return; }
@@ -1003,12 +1499,21 @@
       const { data, error } = ins;
       if (error) {
         subSay("On-chain report #" + oc.reportId + " submitted (" + oc.tx + ") but saving the web report failed: " +
-          error.message + " — keep this reference and tell the Program: " + sealedRef);
+          error.message + " — keep this reference and tell the Project Owner: " + sealedRef);
         return;
       }
       await audit(projectId, "submit", oc.tx, oc.researcher);
-      ["sbTitle","sbSummary","sbAsset","sbImpact","sbSteps","sbAsk"].forEach(id => { if ($(id)) $(id).value = ""; });
-      subSay("Sealed report submitted on-chain (#" + oc.reportId + ") and saved ✓ Chat with the Admin below.");
+      // Optional proof files: uploaded to the private bucket now that
+      // the report row exists. A failed file never loses the report.
+      const files = [...($("sbReportFiles")?.files || [])].slice(0, 10);
+      let attachNote = "";
+      for (const f of files) {
+        try { await uploadAttachment(data.id, f); }
+        catch (e) { attachNote += " Attachment " + f.name + " failed: " + e.message; }
+      }
+      if (files.length && !attachNote) attachNote = " " + files.length + " attachment(s) uploaded ✓";
+      ["sbTitle","sbSummary","sbAsset","sbImpact","sbSteps","sbAsk","sbReportFiles"].forEach(id => { if ($(id)) $(id).value = ""; });
+      subSay("Sealed report submitted on-chain (#" + oc.reportId + ") and saved ✓" + attachNote + " Chat with the Triager below.");
       await loadReports();
       await openReport(data.id);
     } catch (e) { subSay("Submit failed: " + V().friendlyError(e)); }
@@ -1061,28 +1566,45 @@
 
   // Session expiry or sign-out in another tab: hide features and drop
   // any loaded report/chat data right away.
-  sb.auth.onAuthStateChange((event) => {
+  sb.auth.onAuthStateChange((event, session) => {
     if (event === "SIGNED_OUT" && me) {
       clearSession("Session ended. Sign in again to use the app.");
     }
+    if (event === "SIGNED_IN" && session && !me) {
+      loadProfileOnce(session.user)
+        .then(() => say("Signed in."))
+        .catch(e => clearSession("Signed in, but profile failed: " + e.message));
+    }
   });
+
+  // OAuth failure returns with ?error_description=... — show it
+  // plainly and clean the URL (hash route is kept).
+  let authUrlError = null;
+  try {
+    const q = new URLSearchParams(location.search);
+    authUrlError = q.get("error_description") || q.get("error");
+    if (authUrlError) history.replaceState(null, "", location.pathname + location.hash);
+  } catch (e) { /* ignore */ }
 
   // Restore an existing session on page load. Features stay hidden while
   // this is loading, and stay hidden if it errors — no data leak on error.
   applyGate();
   syncPickerFromHash();
   loadProjects();
+  loadLeaderboard();
   let sessionSettled = false;
   setTimeout(() => { if (!sessionSettled && !me)
     say("Connection is slow — you can still try signing in, or reload."); }, 8000);
   sb.auth.getSession().then(async ({ data }) => {
     sessionSettled = true;
     if (data.session) {
-      try { await loadProfile(data.session.user); say("Signed in."); }
+      try { await loadProfileOnce(data.session.user); say("Signed in."); }
       catch (e) { clearSession("Session found, profile failed: " + e.message); }
     } else {
       renderAuth();
-      say("Ready — sign in or create an account.");
+      say(authUrlError
+        ? "Sign-in failed: " + authUrlError + " — try email, Google, or connect wallet again."
+        : "Ready — sign in with email, Google, or connect wallet.");
     }
   });
 })();

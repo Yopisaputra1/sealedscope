@@ -1,10 +1,10 @@
 const caps = [0, 100, 500, 2000, 10000]; // same caps as the real vault — one set of numbers everywhere
 const $ = id => document.getElementById(id);
 const stepLabels = [
-  "Program funds the vault, amount hidden",
-  "Researcher sends sealed report",
+  "Project Owner funds the vault, amount hidden",
+  "Hunter sends sealed report",
   "Triager approves, cannot see ask",
-  "Researcher gets paid once",
+  "Hunter gets paid once",
 ];
 let step = 0;
 let askSnapshot = null;   // locked at Submit, like the sealed on-chain ask
@@ -13,9 +13,9 @@ let role = "researcher";
 
 // Demo login + local report chat. No wallet, no password, nothing leaves the browser.
 const roleNames = {
-  program: "Program",
-  triager: "Admin",
-  researcher: "Researcher",
+  program: "Project Owner",
+  triager: "Triager",
+  researcher: "Hunter",
 };
 let currentRole = "researcher"; // who is "logged in" in the demo
 const CHAT_KEY = "sealedscope-demo-chat";
@@ -54,19 +54,19 @@ function renderDashboard() {
   const askNow = askSnapshot ?? +$("ask").value;
   const status = ["Not started", "Funded", "Submitted", "Approved", "Claimed"][step];
   const panels = {
-    program: `<h3>Program dashboard</h3>
+    program: `<h3>Project Owner dashboard</h3>
       You fund the vault and set the cap policy.
       <ul><li>Report status: <b>${status}</b></li>
       <li>Cap policy: public (${caps.join(" / ")})</li>
-      <li>Researcher ask: <b>••• hidden</b> — never shown to you</li>
+      <li>Hunter ask: <b>••• hidden</b> — never shown to you</li>
       <li>Next: fund the vault (step 1), then watch status only</li></ul>`,
-    triager: `<h3>Admin dashboard</h3>
+    triager: `<h3>Triager dashboard</h3>
       You review the report and pick the tier — blind.
       <ul><li>Report status: <b>${status}</b></li>
       <li>Report hash &amp; severity discussion: in the chat below</li>
-      <li>Researcher ask: <b>••• hidden</b> — you cannot see it, before or after approving</li>
+      <li>Hunter ask: <b>••• hidden</b> — you cannot see it, before or after approving</li>
       <li>Next: approve a tier (step 3) without seeing the ask</li></ul>`,
-    researcher: `<h3>Researcher dashboard</h3>
+    researcher: `<h3>Hunter dashboard</h3>
       You submit the sealed report and claim once.
       <ul><li>Report status: <b>${status}</b></li>
       <li>Your ask: <b>${askNow}</b> — only you see this number</li>
@@ -116,14 +116,14 @@ function render() {
   const capNow = caps[tierSnapshot ?? +$("tier").value];
   const payNow = Math.min(askNow, capNow);
   const views = {
-    program: `As <b>Program</b> you see: your funding, the public cap policy, report status. You cannot see the ask, tier or payout.`,
+    program: `As <b>Project Owner</b> you see: your funding, the public cap policy, report status. You cannot see the ask, tier or payout.`,
     researcher: step >= 4
-      ? `As <b>Researcher</b> you see your own ask (<b>${askNow}</b>) and payout (<b>${payNow}</b>). Nobody else does.`
-      : `As <b>Researcher</b> you know your ask (<b>${askNow}</b>). It stays sealed from the triager and the public.`,
+      ? `As <b>Hunter</b> you see your own ask (<b>${askNow}</b>) and payout (<b>${payNow}</b>). Nobody else does.`
+      : `As <b>Hunter</b> you know your ask (<b>${askNow}</b>). It stays sealed from the triager and the public.`,
     triager: `As <b>Triager</b> you see the report hash and status, and you pick the tier. You <b>cannot</b> see the ask — so you cannot shade the tier against it.`,
     auditor: step >= 4
       ? `As <b>Auditor</b> (only if granted) you can decrypt the receipt: payout <b>${payNow}</b>. Without a grant, you see public metadata only.`
-      : `As <b>Auditor</b> you see public metadata only, unless the researcher grants you decrypt access to the receipt.`,
+      : `As <b>Auditor</b> you see public metadata only, unless the hunter grants you decrypt access to the receipt.`,
   };
   $("sees").innerHTML = views[role];
   renderDashboard();
@@ -249,7 +249,7 @@ async function loadProof() {
     $("status").textContent =
       "Could not read the chain right now (" +
       (e.name === "AbortError" ? "timed out" : e.message) +
-      "). The simulator on the Researcher page still works.";
+      "). The simulator on the Hunter page still works.";
     $("retryProof").hidden = false;
   }
 }

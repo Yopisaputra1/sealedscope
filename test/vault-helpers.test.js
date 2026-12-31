@@ -28,11 +28,20 @@ ok(V.parseSealedRef(null) === null, "null sealed ref -> null");
 // Error states are clear and role-specific (every step, every POV).
 ok(/Rejected in wallet/.test(V.friendlyError({ code: 4001 })), "wallet rejection message");
 ok(/tBNB/.test(V.friendlyError(new Error("insufficient funds for gas"))), "gas message");
-ok(/Program wallet/.test(V.friendlyError(new Error("execution reverted: NotProgram"))), "NotProgram message");
+ok(/Project Owner wallet/.test(V.friendlyError(new Error("execution reverted: NotProgram"))), "NotProgram message");
 ok(/Triager wallet/.test(V.friendlyError(new Error("NotTriager"))), "NotTriager message");
 ok(/did not submit/.test(V.friendlyError(new Error("NotResearcher"))), "NotResearcher message");
 ok(/already approved/.test(V.friendlyError(new Error("BadStatus"))), "BadStatus message");
 ok(/replay guard/.test(V.friendlyError(new Error("ReportHashReplay"))), "replay message");
 ok(V.STATUS.join() === "None,Submitted,Approved,Claimed,Rejected", "status names match contract enum");
+
+// Auditor decrypt helpers.
+ok(V.isZeroHandle("0x" + "0".repeat(64)), "zero handle detected");
+ok(!V.isZeroHandle("0x" + "0".repeat(63) + "1"), "non-zero handle detected");
+ok(V.formatBaseUnits(400000000n) === "400", "receipt 400 formatted");
+ok(V.formatBaseUnits(0n) === "0", "zero formatted");
+ok(V.formatBaseUnits(1500000n) === "1.5", "fraction formatted without float");
+ok(V.formatBaseUnits(1n) === "0.000001", "one base unit formatted");
+ok(typeof V.decryptReceipt === "function", "decryptReceipt exported");
 
 console.log(`\n${n}/${n} PASS`);

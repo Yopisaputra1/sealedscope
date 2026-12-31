@@ -89,3 +89,43 @@ Program approved, example project active in directory (anon sees it).
   change nothing (status stayed `submitted`); `approved_tier` select 403.
 - Dummy reports created: `168cf174-1357-4feb-9aab-6d9713f64d36` (minimal,
   chat thread), `abbc7a58-a1ba-4757-b8ef-870847426c8d` (structured).
+
+## Retest after migration-e2e-rls-fixes live (2026-12-31 16:33-16:34 WIB)
+- Assign Admin: Program POST project_admins 201, Admin ter-assign ke sealedscope-example; list Program/Admin 200.
+- Submit RETURNING UI-exact (insert + select=id): Researcher 201, report 0a5bbd30-f63e-4544-91df-427853f73d9c.
+  Catatan: RETURNING full-representation tetap 403 karena approved_tier sengaja di-revoke (tier tidak bocor) — UI hanya select=id, jadi jalur UI lolos.
+- Admin baca report terstruktur 200, baca chat 200, balas chat 201; Researcher baca balasan Admin 200; Program baca report 200.
+- Negatif: select approved_tier 403.
+- Alur web Program/Admin/Researcher + chat utuh live. On-chain submit/blind-approve/claim tetap butuh wallet asli + tBNB + FHE browser.
+
+## Attachments + notifications + auditor decrypt UI (2027-01-01)
+Built locally, NOT submitted anywhere:
+- `supabase/migration-attachments-notifications.sql`: private storage
+  bucket `report-attachments` (10 MB, mime allowlist), metadata table
+  with SHA-256, storage+table RLS via `can_access_report()`, 10-file
+  cap; `notifications` table created only by security-definer triggers
+  (report submitted / message / status changed / dispute / attachment),
+  own-row read + mark-read, realtime publication. Appended to
+  `schema.sql`; negative scenarios T16 in `tests-rls.sql`.
+- Frontend: attachment panel on the selected report (upload/list/
+  signed-URL download/delete-own), optional proof files on the submit
+  form, notification bell list + unread badge + realtime + mark-all,
+  Home feature card. Pre-migration the panels degrade to a clear
+  "run the migration" message with Retry.
+- Auditor decrypt UI: `vault.js decryptReceipt()` checks the connected
+  wallet IS the vault auditor, then `sdk.decryption.decryptValues()`
+  on entitlement+receipt handles only (permit signature, no tx/gas);
+  SDK cache is now per-account. Button on the Auditor page.
+- Verified: node --check all JS; vault helpers 27/27; profile 6/6;
+  Hardhat 6/6; frontend == docs identical; on-chain read of proof
+  vault (caps 0/100/500/2000/10000, auditor set, report 0 Claimed with
+  non-zero receipt handle, report 1 Submitted zero handle); decrypt
+  without a wallet blocked with a clear message.
+- Live E2E `node scripts/e2e-check.js` (dummy accounts, read-only):
+  16 PASS, 0 FAIL, 7 PENDING-MIGRATION — notifications/attachments
+  tables return HTTP 404 live because the migration has not been run
+  in the Supabase SQL Editor yet (owner session step). After running
+  it, re-run the script: the 7 pending checks must turn PASS, then do
+  one write pass (upload a dummy attachment + chat message) to prove
+  triggers fire. Real-wallet auditor decrypt still needs the auditor
+  wallet itself (human signing step).

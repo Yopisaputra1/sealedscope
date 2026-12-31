@@ -127,6 +127,7 @@ button:disabled{opacity:.42;cursor:not-allowed}
 .retry{display:inline-block;padding:7px 14px;font-size:13px;border-radius:999px}
 .reset{width:100%;margin-top:14px;padding:12px;font-size:14px;color:var(--muted)}
 .login-card{max-width:640px}
+.dash-cta{display:block;text-align:center;text-decoration:none;padding:13px 18px;border-radius:var(--r-s);font-weight:700}
 #project-directory,#simulator{max-width:none}
 
 /* role picker: one segmented row */
@@ -243,3 +244,114 @@ footer a{color:var(--muted);font-weight:600}
   .login-role{font-size:13.5px}
 }
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important}}
+
+/* ---------- simple layout: one main action per page ----------
+   Narrow column, flat cards, plain nav. Secondary panels fold shut;
+   the page's main action is first and outlined. Identity unchanged. */
+body::before{display:none}
+.wrap{max-width:800px}
+.hero{padding:40px 0 4px}
+h1{font-size:clamp(32px,5.5vw,44px)}
+.sub{font-size:16.5px;margin-bottom:18px}
+body:not([data-page="home"]) .hero{padding-top:28px}
+body:not([data-page="home"]) h1{font-size:clamp(26px,4.5vw,34px)}
+body:not([data-page="home"]) .sub{font-size:15.5px;color:var(--muted);margin:2px 0 0}
+.page-nav{gap:2px}
+.page-nav a{border-radius:8px;padding:7px 12px}
+.page-nav a.on{background:transparent;color:var(--ink);box-shadow:inset 0 -2px 0 var(--accent);border-radius:0}
+.card{padding:22px;margin:18px 0}
+.box{padding:18px}
+section{margin-top:32px}
+#home-summary{margin-top:24px}
+.btn-block{background:var(--accent)}
+.login-card{max-width:none}
+
+/* wallet: slim bar, not a second hero card */
+#wallet-card{padding:14px 18px}
+#wallet-card h2{font-size:15px;margin:0}
+#wallet-card .hint{margin:4px 0 8px;font-size:13.5px}
+#wallet-card .hint.small{display:none}
+#wallet-card .result{margin:0;border:0;padding:0;display:flex;gap:24px;flex-wrap:wrap}
+#wallet-card .row{border:0;padding:2px 0;gap:8px;justify-content:flex-start}
+#wallet-card .btn-row{margin-top:10px}
+#wallet-card .btn-row button{flex:0 1 auto;padding:9px 16px;font-size:14px}
+
+/* signed-in app: main action first (order set by pages.js) */
+#sbApp{display:flex;flex-direction:column}
+#sbApp[hidden]{display:none!important}
+body[data-page="researcher"] #sbNewReport,
+body[data-page="admin"] #sbReportsBlock,
+body[data-page="program"] #sbProgramProjects{
+  border:1px solid rgba(46,230,168,.45);border-radius:var(--r);
+  padding:18px;margin:14px 0;background:var(--bg-2)}
+#sbNewReport>label:first-child{margin-top:0}
+
+/* folded secondary panels */
+details.fold{border-top:1px solid var(--line);margin-top:22px;padding-top:6px}
+details.fold>summary{cursor:pointer;font-weight:700;font-size:15.5px;
+  padding:10px 0;list-style:none;display:flex;align-items:center;gap:10px}
+details.fold>summary::-webkit-details-marker{display:none}
+details.fold>summary::after{content:"+";margin-left:auto;color:var(--muted);font-size:18px}
+details.fold[open]>summary::after{content:"–"}
+details.fold>summary:hover{color:var(--accent)}
+details.card-fold{background:var(--card);border:1px solid var(--line);
+  border-radius:var(--r);padding:6px 22px 18px;margin:16px 0}
+details.card-fold>summary{font-size:17px}
+
+/* ---------- projects feed + detail ---------- */
+.project-directory{margin:18px 0}
+.project-feed-head{display:flex;justify-content:space-between;align-items:flex-start;gap:18px;flex-wrap:wrap}
+.project-feed-head h2{margin:0;font-size:24px;letter-spacing:-.02em}
+.project-feed-head .dash-cta{width:auto;margin-top:2px;padding:11px 18px}
+.project-feed{display:grid;gap:14px;margin:16px 0}
+@media(min-width:680px){.project-feed{grid-template-columns:1fr 1fr}}
+.project-card{display:flex;flex-direction:column;gap:12px;text-align:left;padding:20px;
+  background:var(--card);border:1px solid var(--line);border-radius:16px;min-height:210px}
+.project-card:hover{border-color:rgba(46,230,168,.55);transform:translateY(-1px)}
+.project-card-head{display:flex;align-items:center;gap:12px;width:100%}
+.project-avatar{display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto;
+  width:46px;height:46px;border-radius:50%;background:var(--accent-soft);color:var(--accent);
+  border:1px solid rgba(46,230,168,.4);font-weight:800;letter-spacing:.02em}
+.project-avatar.large{width:64px;height:64px;font-size:20px}
+.project-card-who{display:flex;flex-direction:column;min-width:0;flex:1}
+.project-card-who b{font-size:17px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.project-card-who small,.project-meta{color:var(--muted);font-size:13px}
+.project-status{flex:0 0 auto;font-size:11px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;
+  color:var(--accent);background:var(--accent-soft);border-radius:999px;padding:5px 9px}
+.project-card-desc{color:var(--ink);font-weight:500;line-height:1.55;display:-webkit-box;
+  -webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.project-card-scope{color:var(--muted);font-size:13.5px;font-weight:500;line-height:1.5;display:-webkit-box;
+  -webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.project-card-foot{margin-top:auto;padding-top:12px;border-top:1px solid var(--line);width:100%;
+  display:flex;justify-content:space-between;gap:12px;color:var(--muted);font-size:13.5px}
+.project-open{color:var(--accent);font-weight:800}
+.project-detail{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:26px;margin:18px 0}
+.project-back{display:inline-block;margin-bottom:22px;text-decoration:none;font-weight:700}
+.project-detail-head{display:flex;align-items:center;gap:16px}
+.project-detail-head h2{margin:0;font-size:30px;letter-spacing:-.025em}
+.project-detail-head p{margin:3px 0 0}
+.project-description{font-size:17px;line-height:1.65;color:var(--ink);margin:22px 0}
+.project-facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:20px 0}
+.project-fact{border:1px solid var(--line);background:var(--bg-2);border-radius:12px;padding:14px}
+.project-fact span{display:block;color:var(--muted);font-size:11.5px;font-weight:800;
+  letter-spacing:.05em;text-transform:uppercase;margin-bottom:5px}
+.project-fact b{font-size:14.5px;overflow-wrap:anywhere}
+.project-detail-section{border-top:1px solid var(--line);padding:18px 0 4px;margin:0}
+.project-detail-section h3{margin:0 0 7px;font-size:16px}
+.project-detail-section p{margin:0;color:var(--muted);line-height:1.65;overflow-wrap:anywhere;white-space:pre-line}
+@media(max-width:560px){.project-detail{padding:20px 16px}.project-detail-head h2{font-size:24px}
+  .project-feed-head .dash-cta{width:100%}}
+
+/* sign-in methods: email / Google / connect wallet */
+.auth-divider{display:flex;align-items:center;gap:12px;margin:16px 0 4px;color:var(--muted);font-size:13px}
+.auth-divider::before,.auth-divider::after{content:"";flex:1;border-top:1px solid var(--line)}
+.social-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
+.social-btn{padding:13px 10px;font-weight:700}
+@media (max-width:520px){.social-grid{grid-template-columns:1fr}}
+.profile-wallet-row{margin-top:10px}
+.profile-wallet-row button{flex:1 1 160px;padding:11px 14px;font-weight:700}
+
+/* user dashboard: history / projects / deadlines */
+.dashboard{border:1px solid var(--line);border-radius:var(--r);padding:18px;margin:14px 0;background:var(--bg-2)}
+.dashboard h3{margin-top:0}
+.dashboard h4{margin:16px 0 8px}

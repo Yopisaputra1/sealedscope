@@ -7,17 +7,17 @@ ERC-7984 token (cUSDCMock).
 
 Severity, requested reward, approved tier and payout amount stay encrypted
 end-to-end. The public chain only sees the report hash, the
-researcher/triager addresses, timing and lifecycle status.
+hunter/triager addresses, timing and lifecycle status.
 
 ## Why confidentiality is essential
 
-A public bounty payout leaks the researcher's ask, the approved tier and the
+A public bounty payout leaks the hunter's ask, the approved tier and the
 amount. Worse, a triager who can read the requested reward before approving
 is a last mover who can shade the approved tier against the ask.
 SealedScope removes that advantage:
 
-- The researcher submits an encrypted severity claim and encrypted requested
-  reward. Only the researcher can decrypt their own claim.
+- The hunter submits an encrypted severity claim and encrypted requested
+  reward. Only the hunter can decrypt their own claim.
 - The triager deliberately gets **no decrypt ACL** on the ask. The triager
   evaluates the report off-chain and commits an encrypted approved tier
   blind to the ask.
@@ -48,25 +48,25 @@ auditor. Report 0 status is `3 = Claimed`, caps read live as
 stays `Submitted` as the pre-approval blind-triage test. All verified by
 direct RPC reads; payout = `min(400, 500) = 400` cUSDCMock.
 
-Decrypt proof per role (testnet): the researcher decrypted own severity 2,
+Decrypt proof per role (testnet): the hunter decrypted own severity 2,
 ask 400, entitlement and receipt 400; the granted auditor decrypted only
 entitlement/receipt (severity/ask denied); the triager was denied
-everything, including before approval on report 1; program and unrelated
+everything, including before approval on report 1; Project Owner and unrelated
 wallets were denied.
 
 ## Run it end to end (web app, testnet)
 
-1. **Program** (approved) creates a project (scope + tier caps), sets the
-   Admin/Triager wallet, clicks **Deploy vault** — their own wallet deploys
+1. **Project Owner** (approved) creates a project (scope + tier caps), sets the
+   Triager wallet, clicks **Deploy vault** — their own wallet deploys
    the locked vault template on BSC testnet; the address is saved to the
    project automatically — then **Fund vault** (mint/wrap cUSDCMock, fund
    encrypted).
-2. **Researcher** picks the project, writes the report, enters severity +
+2. **Hunter** picks the project, writes the report, enters severity +
    ask, and submits from their wallet (both sealed with Zama FHE; the ask
    is never stored in plain text).
-3. **Admin/Triager** approves a tier blind from the Triager wallet (or
+3. **Triager** approves a tier blind from the Triager wallet (or
    rejects with a written reason in chat).
-4. **Researcher** claims once: `min(ask, cap[tier])`, amount encrypted.
+4. **Hunter** claims once: `min(ask, cap[tier])`, amount encrypted.
 5. **Auditor** (if set at deploy, disclosed in the directory) can decrypt
    only the entitlement/receipt. **Public** sees scope, caps, vault,
    status and timing — never amounts.
@@ -79,11 +79,11 @@ not audited, no real funds.
 
 | Value | Encrypted | Can decrypt |
 |---|---|---|
-| Claimed severity | Yes (`euint8`) | Researcher only |
-| Requested reward | Yes (`euint64`) | Researcher only |
+| Claimed severity | Yes (`euint8`) | Hunter only |
+| Requested reward | Yes (`euint64`) | Hunter only |
 | Approved tier | Yes (`euint8` input) | Nobody via ACL; used homomorphically |
-| Entitlement / payout | Yes (`euint64`) | Researcher + optional auditor |
-| Receipt (actual transferred) | Yes (`euint64`) | Researcher + optional auditor |
+| Entitlement / payout | Yes (`euint64`) | Hunter + optional auditor |
+| Receipt (actual transferred) | Yes (`euint64`) | Hunter + optional auditor |
 | Report hash, addresses, timing, status | No | Public |
 | Severity caps (policy) | No | Public by design |
 
@@ -149,7 +149,7 @@ excludes the local dummy wallet file and env files.
 - X thread/article: draft in `submission/X-THREAD.md`.
 ## Real app (login, roles, realtime chat)
 
-Email auth, Program/Admin/Researcher roles, reports and realtime chat run on
+Email auth, Project Owner/Triager/Hunter roles, reports and realtime chat run on
 Supabase (free tier) with row-level security per role. Setup in ±10 minutes:
 see [SUPABASE-SETUP.md](SUPABASE-SETUP.md), schema in
 [`supabase/schema.sql`](supabase/schema.sql), RLS negative tests in

@@ -1,9 +1,9 @@
 // SealedScope on-chain actions (BSC testnet chain 97, Zama FHE, mock token).
 // Every transaction is signed by the user's own injected wallet after an
 // explicit click — no server key, no automatic signing, no custody.
-// Flow: Program deploys a locked-template vault per project -> funds it
-// with cUSDCMock -> Researcher submits sealed severity+ask -> Admin/Triager
-// approves a tier blind -> Researcher claims once -> Auditor reads receipt.
+// Flow: Project Owner deploys a locked-template vault per project -> funds it
+// with cUSDCMock -> Hunter submits sealed severity+ask -> Triager
+// approves a tier blind -> Hunter claims once -> Auditor reads receipt.
 (function (global) {
   "use strict";
   var CHAIN_ID = 97;
@@ -42,14 +42,22 @@
   function makeSealedRef(vault, reportId, tx) {
     return "vault:" + vault + ":id:" + reportId + ":tx:" + tx;
   }
+  function isZeroHandle(h) { return /^0x0{64}$/.test(String(h || "")); }
+  // cUSDCMock base units (6 decimals) -> human string, no float rounding.
+  function formatBaseUnits(v) {
+    var n = BigInt(v);
+    var whole = n / 1000000n, frac = n % 1000000n;
+    if (frac === 0n) return whole.toString();
+    return whole.toString() + "." + frac.toString().padStart(6, "0").replace(/0+$/, "");
+  }
   function friendlyError(e) {
     if (!e) return "Unknown error.";
     if (e.code === 4001 || e.code === "ACTION_REJECTED") return "Rejected in wallet — nothing was sent.";
     var msg = String(e.shortMessage || e.reason || e.message || e);
     if (/insufficient funds/i.test(msg)) return "Not enough tBNB for gas. Get free BSC testnet tBNB from a faucet, then retry.";
-    if (/NotProgram/.test(msg)) return "This wallet is not the vault Program wallet. Switch to the wallet that deployed the vault.";
-    if (/NotTriager/.test(msg)) return "This wallet is not the vault Triager wallet. Switch to the Admin wallet set at deploy.";
-    if (/NotResearcher/.test(msg)) return "This wallet did not submit that report. Switch to the Researcher wallet that submitted it.";
+    if (/NotProgram/.test(msg)) return "This wallet is not the vault Project Owner wallet. Switch to the wallet that deployed the vault.";
+    if (/NotTriager/.test(msg)) return "This wallet is not the vault Triager wallet. Switch to the Triager wallet set at deploy.";
+    if (/NotResearcher/.test(msg)) return "This wallet did not submit that report. Switch to the Hunter wallet that submitted it.";
     if (/BadStatus/.test(msg)) return "Wrong on-chain status for this step (already approved/claimed/rejected?). Refresh the on-chain status.";
     if (/Expired/.test(msg)) return "Report deadline passed on-chain.";
     if (/ReportHashReplay/.test(msg)) return "That exact report was already submitted on-chain (replay guard). Change the title/summary and retry.";
@@ -104,11 +112,15 @@
     return { tx: tx, receipt: rc };
   }
 
-  // FHE encryption via the Zama SDK (browser build, loaded on demand).
-  var sdkPromise = null;
-  async function encrypt(values, contractAddress, userAddress) {
-    if (!sdkPromise) {
-      sdkPromise = (async function () {
+  // FHE via the Zama SDK (browser build, loaded on demand). The SDK is
+  // bound to one wallet account (permits are per-account), so the cache
+  // is keyed by address: switching wallet rebuilds it instead of
+  // decrypting/encrypting under the previous account's permit.
+  var sdkCache = { address: null, promise: null };
+  async function getSdk(userAddress) {
+    var key = String(userAddress || "").toLowerCase();
+    if (!sdkCache.promise || sdkCache.address !== key) {
+      sdkCache = { address: key, promise: (async function () {
         var viem = await import("https://esm.sh/viem@2.58.18");
         var sdkMod = await import("https://esm.sh/@zama-fhe/sdk@3.10.0?deps=viem@2.58.18");
         var webMod = await import("https://esm.sh/@zama-fhe/sdk@3.10.0/web?deps=viem@2.58.18");
@@ -131,9 +143,15 @@
           walletClient: walletClient, relayers: { [CHAIN_ID]: webMod.web() }
         });
         return new sdkMod.ZamaSDK(config);
-      })().catch(function (e) { sdkPromise = null; throw new Error("Zama FHE SDK failed to load: " + friendlyError(e)); });
+      })().catch(function (e) {
+        sdkCache = { address: null, promise: null };
+        throw new Error("Zama FHE SDK failed to load: " + friendlyError(e));
+      }) };
     }
-    var sdk = await sdkPromise;
+    return sdkCache.promise;
+  }
+  async function encrypt(values, contractAddress, userAddress) {
+    var sdk = await getSdk(userAddress);
     return sdk.encrypt({ values: values, contractAddress: contractAddress, userAddress: userAddress });
   }
 
@@ -146,7 +164,7 @@
   // ---- actions (each step = one explicit wallet confirmation) ----
   async function deployVault(opts, onStep) {
     // opts: { caps, triager, auditor } — program = connected wallet (owner binding)
-    if (!isAddress(opts.triager)) throw new Error("Triager/Admin wallet address is invalid (0x…).");
+    if (!isAddress(opts.triager)) throw new Error("Triager wallet address is invalid (0x…).");
     var auditor = opts.auditor && isAddress(opts.auditor) ? opts.auditor
       : "0x0000000000000000000000000000000000000000";
     var caps = capsToBaseUnits(opts.caps);
@@ -154,7 +172,7 @@
     var art = global.SEALEDSCOPE_VAULT;
     if (!art) throw new Error("Vault template failed to load. Reload the page.");
     var factory = new (ethersLib().ContractFactory)(art.abi, art.bytecode, w.signer);
-    if (onStep) onStep("Deploy vault: confirm in your wallet… (Program = " + w.address + ")");
+    if (onStep) onStep("Deploy vault: confirm in your wallet… (Project Owner = " + w.address + ")");
     var vault = await factory.deploy(CUSDC, w.address, opts.triager, auditor, caps);
     var tx = vault.deploymentTransaction();
     if (onStep) onStep("Deploy vault: sent " + tx.hash.slice(0, 10) + "… waiting…");
@@ -178,7 +196,7 @@
     var vault = vaultContract(vaultAddress, w.signer);
     var program = await vault.program();
     if (program.toLowerCase() !== w.address.toLowerCase()) {
-      throw new Error("This wallet is not the vault Program wallet (" + program + "). Switch wallet to fund.");
+      throw new Error("This wallet is not the vault Project Owner wallet (" + program + "). Switch wallet to fund.");
     }
     var usdc = new E.Contract(USDC, TOKEN_ABI, w.signer);
     var cusdc = new E.Contract(CUSDC, TOKEN_ABI, w.signer);
@@ -200,7 +218,7 @@
   }
 
   async function submitOnchain(vaultAddress, reportHash, severity, ask, onStep) {
-    if (!isAddress(vaultAddress)) throw new Error("This project has no vault yet — the Program must deploy it first.");
+    if (!isAddress(vaultAddress)) throw new Error("This project has no vault yet — the Project Owner must deploy it first.");
     var sev = Number(severity);
     if (!Number.isInteger(sev) || sev < 0 || sev > 4) throw new Error("Severity must be a tier from 0 to 4.");
     var askBase = amountToBaseUnits(ask);
@@ -233,7 +251,7 @@
     var vault = vaultContract(vaultAddress, w.signer);
     var triager = await vault.triager();
     if (triager.toLowerCase() !== w.address.toLowerCase()) {
-      throw new Error("This wallet is not the vault Triager wallet (" + triager + "). Switch to the Admin wallet set at deploy.");
+      throw new Error("This wallet is not the vault Triager wallet (" + triager + "). Switch to the Triager wallet set at deploy.");
     }
     if (onStep) onStep("Encrypting approved tier with Zama FHE (blind — the ask stays sealed)…");
     var enc = await encrypt([{ value: BigInt(t), type: "euint8" }], vaultAddress, w.address);
@@ -254,7 +272,7 @@
     var vault = vaultContract(vaultAddress, w.signer);
     var rep = await vault.getReport(reportId);
     if (rep[0].toLowerCase() !== w.address.toLowerCase()) {
-      throw new Error("This wallet did not submit that report (" + rep[0] + "). Switch to the Researcher wallet that submitted it.");
+      throw new Error("This wallet did not submit that report (" + rep[0] + "). Switch to the Hunter wallet that submitted it.");
     }
     if (Number(rep[7]) !== 2) throw new Error("Report is " + STATUS[Number(rep[7])] + " on-chain, not Approved — nothing to claim yet.");
     var r = await waitTx("Claim payout (encrypted)", vault.claim(reportId), onStep);
@@ -285,6 +303,52 @@
     };
   }
 
+  // Auditor decrypt: the connected wallet must BE the auditor set at
+  // deploy. Decryption is an off-chain permit signature (EIP-712) plus a
+  // relayer round-trip — no transaction, no gas. Only the entitlement
+  // and receipt handles are requested; severity/ask/tier have no ACL
+  // grant for the auditor and are never asked for here.
+  async function decryptReceipt(vaultAddress, reportId, onStep) {
+    if (!isAddress(vaultAddress)) throw new Error("Enter a valid vault address (0x…).");
+    var id = Number(reportId);
+    if (!Number.isInteger(id) || id < 0) throw new Error("Enter the on-chain report ID (0, 1, …).");
+    var w = await signer();
+    var v = await readVault(vaultAddress);
+    if (!v.auditor || /^0x0+$/.test(v.auditor)) {
+      throw new Error("This vault has no auditor set — nobody can decrypt receipts for it.");
+    }
+    if (v.auditor.toLowerCase() !== w.address.toLowerCase()) {
+      throw new Error("Connected wallet " + w.address + " is not this vault's auditor (" +
+        v.auditor + "). Switch to the auditor wallet set at deploy.");
+    }
+    var r = await readReport(vaultAddress, id);
+    if (isZeroHandle(r.receiptHandle) && isZeroHandle(r.entitlementHandle)) {
+      throw new Error("Report #" + id + " is " + r.status +
+        " — no entitlement/receipt exists yet (decrypt opens after blind approve).");
+    }
+    if (onStep) onStep("Sign the decryption permit in your wallet (no transaction, no gas)…");
+    var sdk = await getSdk(w.address);
+    var inputs = [];
+    if (!isZeroHandle(r.entitlementHandle))
+      inputs.push({ encryptedValue: r.entitlementHandle, contractAddress: vaultAddress });
+    if (!isZeroHandle(r.receiptHandle))
+      inputs.push({ encryptedValue: r.receiptHandle, contractAddress: vaultAddress });
+    var values;
+    try {
+      values = await sdk.decryption.decryptValues(inputs);
+    } catch (e) {
+      throw new Error("Decrypt failed — the auditor grant may not cover this report, " +
+        "or the permit signature was rejected. " + friendlyError(e));
+    }
+    return {
+      auditor: w.address, status: r.status, researcher: r.researcher,
+      entitlement: isZeroHandle(r.entitlementHandle) ? null
+        : formatBaseUnits(values[r.entitlementHandle]),
+      receipt: isZeroHandle(r.receiptHandle) ? null
+        : formatBaseUnits(values[r.receiptHandle])
+    };
+  }
+
   function reportHashFor(projectId, title, summary, wallet) {
     var E = ethersLib();
     return E.keccak256(E.toUtf8Bytes(
@@ -297,9 +361,11 @@
     isAddress: isAddress, capsToBaseUnits: capsToBaseUnits,
     amountToBaseUnits: amountToBaseUnits, parseSealedRef: parseSealedRef,
     makeSealedRef: makeSealedRef, friendlyError: friendlyError,
+    isZeroHandle: isZeroHandle, formatBaseUnits: formatBaseUnits,
     deployVault: deployVault, fundVault: fundVault, submitOnchain: submitOnchain,
     approveOnchain: approveOnchain, rejectOnchain: rejectOnchain,
     claimOnchain: claimOnchain, readVault: readVault, readReport: readReport,
+    decryptReceipt: decryptReceipt,
     reportHashFor: reportHashFor
   };
   global.SealedScopeVault = api;
