@@ -27,8 +27,8 @@ project — nobody creates an account in someone else's name.
    emails/hour for the whole project (`email_address_not_authorized` /
    `over_email_send_rate_limit` for everyone else), which would lock
    public users out. Safe order: enable **custom SMTP**
-   (**Authentication → Emails → SMTP Settings**, e.g. Resend/Brevo with
-   a verified sender domain) → prove delivery to a **non-team** inbox →
+   (**Authentication → Emails → SMTP Settings**; free trial path in
+   step 3a) → prove delivery to a **non-team** inbox →
    add `https://yopisaputra1.github.io/sealedscope/**` to
    **Authentication → URL Configuration** redirect allowlist → turn
    **Confirm email** on → verify `/auth/v1/settings` now shows
@@ -47,6 +47,72 @@ project — nobody creates an account in someone else's name.
    are not retroactively verified. Sign-up, resend and password-reset links all
    return to `#/login`. Google uses Google's verified email identity;
    wallet accounts have no email.
+3a. **Free trial SMTP (Brevo, no custom domain yet)**: the chosen
+   zero-cost path for the trial is Brevo's free plan (300 emails/day,
+   no credit card; sending starts only after Brevo approves the
+   account, and some accounts must ask Brevo support to activate SMTP
+   for transactional mail). The project owner creates the Brevo
+   account personally — password/verification stay in the owner's
+   hands — then:
+   - **Settings → Senders, Domains, IPs → Senders → Add a sender**:
+     From name `SealedScope`, From email an inbox the owner controls.
+     Verify it with the 6-digit code Brevo sends to that inbox. A
+     free-provider address (e.g. `@gmail.com`) cannot be
+     domain-authenticated, so Brevo rewrites the visible sender domain
+     to `@brevosend.com`, and free-plan mail carries a "Sent with
+     Brevo" sticker; that is acceptable for a labelled trial
+     only. Before public launch/mainnet, authenticate a real domain
+     (Brevo code + DKIM + DMARC) and switch the sender — the SMTP
+     credentials do not change.
+   - **Settings → SMTP & API → SMTP tab**: generate a dedicated
+     **SMTP key** named for SealedScope (not an API key; the relay
+     rejects API keys, and an API key has wider scope). Enable 2FA on
+     the Brevo account. The key is pasted only into Supabase — never
+     into chat, this repo, screenshots, or frontend code. Note its
+     creation date/expiry; Brevo deactivates an SMTP key after 90
+     days without a successful send, so send a periodic test and
+     re-check the key first if auth mail suddenly stops. Rotate by
+     creating the new key, installing it in Supabase, proving a send,
+     then disabling the old key. Do **not** enable Brevo Authorized
+     IP blocking until Supabase's egress IPs are proven stable and
+     registered, or auth mail locks itself out. Turn Brevo link/open
+     tracking off for auth mail so confirmation links are not
+     rewritten.
+   - Supabase **Authentication → Emails → SMTP Settings** → enable
+     custom SMTP **through the Dashboard** (enabling via the
+     Management API can leave the email rate limit at 2/hour until
+     `rate_limit_email_sent` is set manually; verify 30/hour under
+     **Authentication → Rate Limits** afterwards). Keep auth email
+     templates plain — no marketing copy, few links/images. Sender
+     name `SealedScope`; Sender email exactly the
+     verified Brevo sender; Host `smtp-relay.brevo.com`; Port `587`;
+     Username the exact SMTP login shown on Brevo's SMTP tab (it may
+     look like `xxxx@smtp-brevo.com`, not the account email);
+     Password the SMTP key; minimum interval per user stays `60`
+     seconds. Keep Supabase's default post-SMTP rate limit
+     (30 emails/hour) for the trial — do not raise it to match
+     Brevo's 300/day.
+   - Add the redirect allowlist from step 3, then prove delivery
+     **before** flipping Confirm email: trigger a password reset for
+     an existing confirmed test account whose inbox is **not** a
+     Supabase organization team member, and confirm it arrives
+     (check spam; Brevo **Transactional → Email logs** shows the
+     attempt). Only then turn **Confirm email** on and run the fresh
+     non-team sign-up E2E in step 3, checking inbox/spam placement
+     and SPF/DKIM/DMARC headers at more than one mailbox provider.
+     Before opening public sign-up, enable Supabase CAPTCHA
+     (Turnstile/hCaptcha) for sign-up/resend/reset or keep the trial
+     to an invite/allowlist cohort: the public anon key lets bots
+     call Auth directly, and email-bombing many addresses can burn
+     the 300/day quota and get the Brevo platform suspended. Watch
+     Brevo bounce/complaint/quota logs. Snapshot the auth config
+     (autoconfirm, SMTP, rate limits, templates, redirect URLs,
+     CAPTCHA) before changing it. If delivery fails after Confirm
+     email is on, pause Create account **and** disable new sign-ups
+     server-side, fix SMTP, then resend to pending users — do **not**
+     roll back to autoconfirm, which would silently confirm new
+     accounts; existing confirmed accounts keep signing in either
+     way.
 3b. **Google + connect-wallet sign-in** (the login page offers email,
    Google, and Connect wallet; X/Telegram are intentionally not wired):
    - Run `supabase/migration-social-web3-auth.sql` once in the SQL Editor

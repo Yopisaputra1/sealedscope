@@ -1516,7 +1516,7 @@
     if (emailConfirmRequired === false) {
       note.textContent = "Email verification is required for email accounts, but verified email delivery isn't active on this demo yet — account creation is paused. Existing accounts can still sign in.";
     } else if (emailConfirmRequired === true) {
-      note.textContent = "Email verification is required: Create account sends a confirmation link to your email. Open it (check spam), then sign in — you can't use SealedScope until your email is verified. No link after a minute? Resend at the bottom of this page.";
+      note.textContent = "Email verification is required: Create account sends a confirmation link to your email. On this trial it comes from SealedScope via an @brevosend.com address. Open it (check spam), then sign in — you can't use SealedScope until your email is verified. No link after a minute? Resend at the bottom of this page.";
     } else {
       note.textContent = "Email verification is required for email accounts. Checking whether verified email delivery is active…";
     }
@@ -1608,7 +1608,7 @@
   function paintVerify(state, gateMessage) {
     const vi = $("sbVerifyIntro"), vn = $("sbVerifyNote");
     if (state === "sent") {
-      if (vi) vi.textContent = "We sent a confirmation link to your email. Open it (check spam), then sign in — you can't use SealedScope until your email is verified.";
+      if (vi) vi.textContent = "We sent a confirmation link to your email. On this trial it comes from SealedScope via an @brevosend.com address. Open it (check spam), then sign in — you can't use SealedScope until your email is verified.";
       if (vn) vn.textContent = "No link after a minute? Resend it below. Wait 60 seconds between resends.";
     } else if (state === "paused") {
       if (vi) vi.textContent = "Verify your email to continue. No confirmation email has been sent yet — verified email delivery is not active on this demo, so account creation is paused and no account was created. We also can't check yet whether this email is already registered.";
@@ -1617,7 +1617,7 @@
       if (vi) vi.textContent = "Verify your email to continue. SealedScope could not verify the auth settings, so no confirmation email was sent and no account was created. Check your connection and try Create account again.";
       if (vn) vn.textContent = (gateMessage || "") + " Already registered? Sign in instead.";
     } else {
-      if (vi) vi.textContent = "If a confirmation link was sent to your email, open it (check spam), then sign in — you can't use SealedScope until your email is verified.";
+      if (vi) vi.textContent = "If a confirmation link was sent to your email, open it (check spam), then sign in — you can't use SealedScope until your email is verified. On this trial it comes from SealedScope via an @brevosend.com address.";
       if (vn) vn.textContent = "No link after a minute? Resend it below if verified email delivery is active. Wait 60 seconds between resends.";
     }
   }
