@@ -17,6 +17,60 @@
 
 <p class="formula">payout = <b>min(ask, cap)</b></p>
 
+<div class="card login-card" id="real-app">
+  <h2>Real app <span class="simtag">Supabase</span></h2>
+  <p class="hint" id="sbStatus" role="status">Checking real-app config…</p>
+  <div id="sbAuthForm">
+    <label for="sbEmail">Email</label>
+    <input id="sbEmail" type="email" autocomplete="email" placeholder="you@example.com">
+    <label for="sbPassword">Password</label>
+    <input id="sbPassword" type="password" autocomplete="current-password" placeholder="Password">
+    <div class="chat-form" style="margin-top:12px">
+      <button type="button" id="sbSignIn">Sign in</button>
+      <button type="button" id="sbSignUp">Create account</button>
+    </div>
+    <p class="hint small">New accounts start as User Researcher. Penyelenggara/Admin roles are granted by the project owner — nobody can self-promote.</p>
+  </div>
+  <div id="sbApp" hidden>
+    <p class="hint"><b id="sbWho"></b> <button type="button" class="retry" id="sbSignOut">Sign out</button></p>
+    <h3>Reports</h3>
+    <div id="sbReports" class="sb-reports"></div>
+    <div id="sbNewReport">
+      <label for="sbTitle">New report title</label>
+      <input id="sbTitle" type="text" maxlength="200" placeholder="Short title (no amounts)">
+      <label for="sbSummary">Summary</label>
+      <input id="sbSummary" type="text" maxlength="5000" placeholder="What is broken? Never write the ask amount here.">
+      <button type="button" id="sbCreateReport" style="margin-top:12px">Submit sealed report</button>
+    </div>
+    <div id="sbStaffTools" hidden>
+      <label for="sbStatusSelect">Staff: set status</label>
+      <select id="sbStatusSelect">
+        <option value="submitted">Submitted</option>
+        <option value="triaging">Triaging</option>
+        <option value="approved">Approved</option>
+        <option value="rejected">Rejected</option>
+        <option value="claimed">Claimed</option>
+      </select>
+      <label for="sbTierSelect">Staff: approved tier (blind)</label>
+      <select id="sbTierSelect">
+        <option value="">—</option><option value="0">Reject</option>
+        <option value="1">Low</option><option value="2">Medium</option>
+        <option value="3">High</option><option value="4">Critical</option>
+      </select>
+      <button type="button" id="sbApplyStatus" style="margin-top:12px">Apply status / tier</button>
+    </div>
+    <div class="chat">
+      <h3>Report chat <span class="simtag">Realtime</span></h3>
+      <div class="chat-thread" id="sbThread" aria-live="polite"></div>
+      <label for="sbChatInput">Message</label>
+      <div class="chat-form">
+        <input id="sbChatInput" type="text" maxlength="2000" placeholder="Type a message…" autocomplete="off">
+        <button type="button" id="sbSend">Send</button>
+      </div>
+    </div>
+  </div>
+</div>
+
 <div class="card login-card" id="demo-login">
   <h2>Demo login <span class="simtag">Demo only</span></h2>
   <p class="hint"><b>Pick a role to try the dashboard and report chat.</b> This is a local demo login — no real wallet, no password, no account is created.</p>
@@ -135,6 +189,9 @@
 </footer>
 </main>
 
+<script src="config.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="app.js" defer></script>
+<script src="supabase-app.js" defer></script>
 </body>
 </html>

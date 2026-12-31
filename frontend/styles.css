@@ -78,3 +78,8 @@ input:disabled,select:disabled{opacity:.55;cursor:not-allowed}
 .chat-form input{flex:1;min-width:0;padding:14px;border:1px solid var(--line);border-radius:12px;background:#fff;font-size:16px}
 .chat-form button{text-align:center;background:var(--green);border-color:var(--green);color:#fff}
 .chat-clear{margin-top:10px}
+
+#real-app input[type=email],#real-app input[type=password],#real-app input[type=text]{width:100%;padding:14px;border:1px solid var(--line);border-radius:12px;background:#fff;font-size:16px}
+.sb-reports{display:grid;gap:8px;margin:10px 0}
+.sb-report{text-align:left;padding:12px 14px;font-size:14.5px}
+.sb-report.on{background:var(--soft);border-color:var(--green)}

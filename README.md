@@ -126,3 +126,12 @@ excludes the local dummy wallet file and env files.
 - Documentation: this README.
 - 3-minute video demo: script in `submission/VIDEO-SCRIPT.md`.
 - X thread/article: draft in `submission/X-THREAD.md`.
+## Real app (login, roles, realtime chat)
+
+Email auth, Penyelenggara/Admin/User roles, reports and realtime chat run on
+Supabase (free tier) with row-level security per role. Setup in ±10 minutes:
+see [SUPABASE-SETUP.md](SUPABASE-SETUP.md), schema in
+[`supabase/schema.sql`](supabase/schema.sql), RLS negative tests in
+[`supabase/tests-rls.sql`](supabase/tests-rls.sql). With empty config in
+`frontend/config.js` the site falls back to the local demo. Ask/severity/
+entitlement are never stored in plaintext — only sealed on-chain references.
