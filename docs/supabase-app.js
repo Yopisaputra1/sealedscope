@@ -1698,16 +1698,18 @@
   const walletBtn = $("sbWalletSignIn"); if (walletBtn) walletBtn.onclick = walletSignIn;
   $("sbSignUp").onclick = () => auth("up");
   const forgotBtn = $("sbForgot");
-  if (forgotBtn) forgotBtn.onclick = async () => {
+  if (forgotBtn) forgotBtn.onclick = async (event) => {
+    event.preventDefault();
+    if (forgotBtn.getAttribute("aria-disabled") === "true") return;
     const email = $("sbEmail").value.trim();
     if (!email) { say("Fill your email first, then Forgot password."); return; }
-    forgotBtn.disabled = true;
+    forgotBtn.setAttribute("aria-disabled", "true");
     try {
       const { error } = await sb.auth.resetPasswordForEmail(email,
         { redirectTo: emailRedirect() });
       say(error ? friendlyAuthError(error)
         : "If that email has an account, a password-reset link is on its way — check inbox/spam. Wait 60 seconds before asking again.");
-    } finally { forgotBtn.disabled = false; }
+    } finally { forgotBtn.removeAttribute("aria-disabled"); }
   };
   const resendBtn = $("sbResend");
   if (resendBtn) resendBtn.onclick = async () => {

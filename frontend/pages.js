@@ -2,9 +2,9 @@
 // page title at the top of the app. Hash routes so GitHub Pages works:
 //   #/home  #/projects  #/how  #/leaderboard  #/login  #/signup  #/program  #/admin
 //   #/researcher  #/auditor
-// Before login only Home + Projects + How it works are in the nav;
-// the login page (reached from the header Sign in) holds the role
-// picker. Role pages appear after login, matched to the signed-in
+// Before login only Home + Projects + How it works + Leaderboard are
+// in the nav. Sign in is for existing accounts (no role picker);
+// Create account holds the role picker. Role pages appear after login, matched to the signed-in
 // role. Auditor is its own wallet-only page (no account): it never
 // sits in the Hunter/Triager/Project Owner nav. Visibility here is presentation only — login + role
 // gating (supabase-app.js) and Supabase RLS still decide who actually
@@ -22,7 +22,7 @@
     leaderboard:{ title: "Leaderboard — SealedScope", heading: "Leaderboard.",
                   sub: "Hunter reputation points from valid reports — points, never money." },
     login:      { title: "Sign in — SealedScope", heading: "Sign in.",
-                  sub: "Welcome back. Your role page appears after sign-in." },
+                  sub: "Welcome back. Sign in with your existing account — no role pick again." },
     signup:     { title: "Create account — SealedScope", heading: "Create account.",
                   sub: "Pick your role, add name, email and password — then verify your email." },
     verify:     { title: "Verify your email — SealedScope", heading: "Verify your email.",

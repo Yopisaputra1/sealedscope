@@ -23,7 +23,13 @@ ok("home: no account needed", home.includes("no account needed to look around"))
 ok("home: client path", home.includes("For project teams (clients)") && home.includes("pick <b>Project Owner</b>"));
 ok("home: hunter path", home.includes("For Hunters") && home.includes("pick <b>Hunter</b>"));
 ok("home: public vs private", home.includes("What stays public?") && home.includes("What stays private?"));
-ok("home: pre-signin checklist", home.includes("Before you sign in — 30-second checklist"));
+ok("home: pre-signup checklist", home.includes("Before you create an account — 30-second checklist"));
+ok("wording: role pick only on Create account", home.includes("Pick your role on Create account") &&
+   how.includes("Pick your role on the Create account page") &&
+   !html.includes("Pick your role on the sign-in page") &&
+   !html.includes("Sign in</b> at the top right and pick"));
+ok("wording: existing users sign in without role pick", home.includes("Already have an account?") &&
+   home.includes("no role pick again") && html.includes("Already registered? Sign in"));
 ok("home: honest testnet limit in guide", home.includes("mock token — no real money, not audited"));
 ok("home: no duplicate sign-in button in guide", !home.includes('href="#/login"'));
 ok("projects: browse without account", projects.includes("no account needed"));

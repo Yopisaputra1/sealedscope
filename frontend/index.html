@@ -45,12 +45,12 @@ document.documentElement.dataset.route=(m&&ok[m[1]])?m[1]:"home";})();</script>
   </div>
   <h3>Start here — no account needed to look around</h3>
   <div class="guide-grid" aria-label="Guide for clients and hunters">
-    <div class="box"><h4>For project teams (clients)</h4><p>You publish what may be tested, set public reward caps, fund a vault, and assign Triagers. You can follow report status and fix/retest progress, but you never see the Hunter's ask or the approved amount.</p><p><b>Your first steps:</b> read a project page, then use <b>Sign in</b> at the top right and pick <b>Project Owner</b>. Approval is required before listing.</p></div>
-    <div class="box"><h4>For Hunters</h4><p>You browse open projects first — no account needed. Open a project to check its scope, out-of-scope rules, reward caps, SLA and auditor before testing anything.</p><p><b>Your first steps:</b> choose a project, then use <b>Sign in</b> at the top right and pick <b>Hunter</b>. Hunter access starts after email verification.</p></div>
+    <div class="box"><h4>For project teams (clients)</h4><p>You publish what may be tested, set public reward caps, fund a vault, and assign Triagers. You can follow report status and fix/retest progress, but you never see the Hunter's ask or the approved amount.</p><p><b>Your first steps:</b> read a project page, then <b>Create account</b>, pick <b>Project Owner</b>, and verify your email. Approval is required before listing. Already have an account? Use <b>Sign in</b> at the top right — no role pick again.</p></div>
+    <div class="box"><h4>For Hunters</h4><p>You browse open projects first — no account needed. Open a project to check its scope, out-of-scope rules, reward caps, SLA and auditor before testing anything.</p><p><b>Your first steps:</b> choose a project, then <b>Create account</b>, pick <b>Hunter</b>, and verify your email. Hunter access starts after email verification. Already have an account? Use <b>Sign in</b> at the top right — no role pick again.</p></div>
     <div class="box"><h4>What stays public?</h4><p>Project scope, rules, tier caps, status, wallet addresses and timing. Anyone can verify the rules and that the vault exists.</p></div>
     <div class="box"><h4>What stays private?</h4><p>Severity, ask, approved tier and payout amount are FHE-sealed on-chain — only the Hunter sees their own numbers, and a disclosed Auditor can check the receipt only. Report text, chat and attachments are access-controlled in the database, <b>not</b> end-to-end encrypted, so never put amounts or secrets there.</p></div>
   </div>
-  <details class="fold"><summary>Before you sign in — 30-second checklist</summary>
+  <details class="fold"><summary>Before you create an account — 30-second checklist</summary>
     <div class="box"><ul>
       <li><b>Project team:</b> decide scope, out-of-scope, reward caps, triage SLA, Triager wallet and whether to disclose an Auditor.</li>
       <li><b>Hunter:</b> test only what the project lists as in scope, keep proof reproducible, and never put your ask amount or secrets in report text or chat.</li>
@@ -65,11 +65,11 @@ document.documentElement.dataset.route=(m&&ok[m[1]])?m[1]:"home";})();</script>
     <div class="box feature"><h4>Blind triage &amp; approve</h4><p>Full lifecycle — needs-info, duplicate-of, blind tier, retest, resolved — judged on impact and proof, never the ask.</p></div>
     <div class="box feature"><h4>Claim once</h4><p>The contract pays <b>min(ask, cap)</b> once, amount still encrypted.</p></div>
     <div class="box feature"><h4>Auditor receipt-only</h4><p>A disclosed auditor can decrypt only the receipt. Severity, ask and tier stay sealed. <a href="#/auditor">Open the Auditor page</a> (wallet only).</p></div>
-    <div class="box feature"><h4>Pick your role, gated access</h4><p>Hunter starts after email verification. Triager needs Project Owner approval, Project Owner needs SealedScope owner approval.</p></div>
+    <div class="box feature"><h4>Pick your role on Create account</h4><p>Existing users just sign in — no role pick again. Hunter starts after email verification. Triager needs Project Owner approval, Project Owner needs SealedScope owner approval.</p></div>
     <div class="box feature"><h4>Project Owner adds Triagers</h4><p>Approve, reject or revoke Triagers for your projects. Revoke applies immediately.</p></div>
     <div class="box feature"><h4>Private report chat</h4><p>One realtime thread per report. Access-controlled, not end-to-end encrypted.</p></div>
     <div class="box feature"><h4>Attachments &amp; notifications</h4><p>Private proof files with SHA-256, plus in-app notifications the database creates itself.</p></div>
-    <div class="box feature"><h4>Sign in your way</h4><p>Email, Google, or connect wallet (signature only). Edit your profile and connect/disconnect your wallet there. You confirm every transaction yourself.</p></div>
+    <div class="box feature"><h4>Sign in / Create account</h4><p>New here? Create account, pick your role, then verify your email. Already registered? Sign in with email, Google, or connect wallet (signature only) — no role pick again. Edit your profile and connect/disconnect your wallet there. You confirm every transaction yourself.</p></div>
     <div class="box feature"><h4>Simulator &amp; testnet proof</h4><p>After sign-in, replay fund → submit → approve blind → claim as each role — every role sees and does something different. The executed testnet proof is public.</p></div>
     <div class="box feature"><h4>Role profiles</h4><p>Reputation from valid reports and tiers — points, never money. Amounts appear nowhere.</p></div>
     <div class="box feature"><h4>Hunter leaderboard</h4><p>Public reputation points from valid reports. Points only — ask and claim amounts never rank anyone.</p></div>
@@ -109,7 +109,7 @@ document.documentElement.dataset.route=(m&&ok[m[1]])?m[1]:"home";})();</script>
   <details class="fold"><summary>Who can see my ask?</summary><p class="note">Only you. Severity, ask, approved tier and payout are FHE-sealed on-chain. The Triager approves blind, the Project Owner cannot decrypt them, and a disclosed auditor can decrypt only the receipt. Never paste the ask amount into the report text or chat — those are access-controlled, not end-to-end encrypted.</p></details>
   <details class="fold"><summary>How is the payout decided?</summary><p class="note">Payout = <b>min(ask, cap)</b>. The Triager assigns a tier from impact and proof, each tier has a public cap fixed when the vault is deployed, and the contract pays the smaller number once. Asking more than the cap never pays more than the cap.</p></details>
   <details class="fold"><summary>What is public, what is private?</summary><p class="note">Public: project scope, tier caps, wallet addresses, timing, status and report hash. Sealed on-chain: severity, ask, tier and payout amount. Access-controlled but stored as plaintext in the database (row-level security, not end-to-end encrypted): report text, chat and attachments. Amounts are private, metadata is not.</p></details>
-  <details class="fold"><summary>How do roles work?</summary><p class="note">Pick your role on the sign-in page. Hunter starts after email verification. Triager needs approval from a Project Owner, who assigns Triagers per project. Project Owner needs SealedScope owner approval. Your role page appears after sign-in.</p></details>
+  <details class="fold"><summary>How do roles work?</summary><p class="note">Pick your role on the Create account page. Existing users just sign in — no role pick again. Hunter starts after email verification. Triager needs approval from a Project Owner, who assigns Triagers per project. Project Owner needs SealedScope owner approval. Your role page appears after sign-in.</p></details>
   <details class="fold"><summary>What if I disagree with the tier?</summary><p class="note">Every decision needs a written reason. You may appeal once with new evidence; a second reviewer — not the original Triager — resolves it. Duplicates: the first valid report of the same root cause wins.</p></details>
   <details class="fold"><summary>Is this real money?</summary><p class="note">No. This is a BSC testnet demo with a mock token (cUSDCMock), not audited, no real funds. Every transaction is confirmed in your own wallet — no server key, no automatic signing.</p></details>
   <p class="note">BSC testnet demo with a mock token — not audited, no real funds. Amounts stay sealed; addresses, timing and status are public.</p>
@@ -165,15 +165,15 @@ document.documentElement.dataset.route=(m&&ok[m[1]])?m[1]:"home";})();</script>
 <div class="card login-card" id="real-app" style="display:none">
   <h2 id="sbAppTitle">Sign in</h2>
   <p class="hint small" id="sbStatus" role="status">Checking session…</p>
-  <p class="hint small" id="sbGateNote">Your role page appears after sign-in. New here? Create account first, then verify your email. Row-level security enforces access server-side.</p>
+  <p class="hint small" id="sbGateNote">Already registered? Sign in — your role page appears after sign-in, no role pick again. New here? Create account, pick your role, then verify your email. Row-level security enforces access server-side.</p>
   <div id="sbAuthForm">
     <div id="sbSignInForm">
       <label for="sbEmail">Email</label>
       <input id="sbEmail" type="email" autocomplete="email" placeholder="you@example.com">
       <label for="sbPassword">Password</label>
       <input id="sbPassword" type="password" autocomplete="current-password" placeholder="Password">
-      <button type="button" class="reset" id="sbForgot">Forgot password?</button>
-      <button type="button" class="btn-block" id="sbSignIn">Sign in with email</button>
+      <p class="hint"><a href="#/login" id="sbForgot">Forgot password?</a></p>
+      <button type="button" class="btn-block" id="sbSignIn">Login with email</button>
       <p class="hint">New here? <a href="#/signup">Create account</a></p>
       <div class="auth-divider"><span>or</span></div>
       <div class="social-grid">
@@ -208,7 +208,6 @@ document.documentElement.dataset.route=(m&&ok[m[1]])?m[1]:"home";})();</script>
       <p class="hint">Already verified? <a href="#/login">Sign in</a></p>
       <button type="button" class="btn-block" id="sbResend">Resend confirmation email</button>
     </div>
-    <p class="hint small">Auditor? No account needed — <a href="#/auditor">check a receipt with your auditor wallet</a>.</p>
   </div>
   <div id="sbApp" hidden>
     <p class="hint"><b id="sbWho"></b> <button type="button" class="retry" id="sbSignOut">Sign out</button></p>
@@ -633,7 +632,7 @@ document.documentElement.dataset.route=(m&&ok[m[1]])?m[1]:"home";})();</script>
 <script src="https://cdn.jsdelivr.net/npm/ethers@6.18.0/dist/ethers.umd.min.js"></script>
 <script src="vault-artifact.js?v=20270101-signinfix"></script>
 <script src="vault.js?v=20270101-signinfix" defer></script>
-<script src="pages.js?v=20270101-verifyfix" defer></script>
+<script src="pages.js?v=20270101-forgotlink" defer></script>
 <script src="auditor.js?v=20270101-signinfix" defer></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="simulator.js?v=20270101-verifyfix" defer></script>
@@ -641,7 +640,7 @@ document.documentElement.dataset.route=(m&&ok[m[1]])?m[1]:"home";})();</script>
 <script src="profile.js?v=20270101-signinfix" defer></script>
 <script src="auth-providers.js?v=20270101-emailverify" defer></script>
 <script src="dashboard.js?v=20270101-signinfix" defer></script>
-<script src="supabase-app.js?v=20270101-verifyfix" defer></script>
+<script src="supabase-app.js?v=20270101-forgotlink" defer></script>
 <script src="wallet.js?v=20270101-signinfix" defer></script>
 </body>
 </html>

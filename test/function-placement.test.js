@@ -70,7 +70,7 @@ ok(P.resolvePage("auditor") === "auditor", "auditor page needs no account login"
 const pagesJs = fs.readFileSync(path.join(__dirname, "../frontend/pages.js"), "utf8");
 ok(pagesJs.includes('page === "auditor"'), "auditor nav only on Auditor page itself");
 ok(!/navPage === "auditor"\s*\? !\(auth\.demo \|\| \(auth\.known/.test(pagesJs), "auditor nav not shown to every signed-in role");
-ok(html.includes('href="#/auditor">check a receipt'), "auditor entry from login page");
+ok(!html.includes('href="#/auditor">check a receipt'), "no auditor entry from login page");
 ok(html.includes('href="#/auditor">Open the Auditor page'), "auditor entry from How it works");
 const css = fs.readFileSync(path.join(__dirname, "../frontend/styles.css"), "utf8");
 ok(css.includes(':not([data-route="how"]) #simulator'), "pre-paint gate: simulator only on How");
@@ -94,6 +94,13 @@ ok(signInBlock.includes('id="sbEmail"') && signInBlock.includes('id="sbPassword"
 ok(signInBlock.indexOf('id="sbPassword"') < signInBlock.indexOf('id="sbForgot"') &&
    signInBlock.indexOf('id="sbForgot"') < signInBlock.indexOf('id="sbSignIn"'),
    "forgot password directly under password, above sign-in button");
+ok(signInBlock.includes('<p class="hint"><a href="#/login" id="sbForgot">Forgot password?</a></p>') &&
+   !/<button[^>]*id="sbForgot"/.test(signInBlock),
+   "forgot password is a text link like New here, not a button");
+ok(sbJs.includes("event.preventDefault()") && sbJs.includes('forgotBtn.getAttribute("aria-disabled")'),
+   "forgot link resets password in place without navigating or double-sending");
+ok(signInBlock.includes('id="sbSignIn">Login with email</button>'),
+   "email login button label is Login with email");
 ok(signInBlock.includes('href="#/signup">Create account'), "sign-in links to create account page");
 ok(signInBlock.indexOf('New here?') < signInBlock.indexOf('id="sbGoogle"'),
    "New here / Create account sits above Google");
@@ -104,6 +111,10 @@ ok(signUpBlock.includes("data-requested-role") && signUpBlock.includes('href="#/
    "role picker on signup, links back to sign in");
 ok(!signUpBlock.includes('id="sbForgot"') && !signUpBlock.includes('id="sbGoogle"'),
    "no forgot/social inside create account form");
+const authBlock = html.slice(html.indexOf('id="sbAuthForm"'), html.indexOf('id="sbApp"'));
+ok(!authBlock.includes("#/auditor") && !authBlock.includes("Auditor?"),
+   "no Auditor entry inside sign-in/create/verify forms");
+ok(html.includes('Open the Auditor page'), "Auditor still reachable from Home/How, not sign-in");
 ok(P.PAGES.signup && P.resolvePage("signup") === "signup", "signup own route");
 ok(css.includes(':not([data-route="signup"])'), "pre-paint gate knows signup route");
 const verifyBlock = html.slice(html.indexOf('id="sbVerifyForm"'), html.indexOf('id="sbApp"'));
