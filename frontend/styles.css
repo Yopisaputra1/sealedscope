@@ -366,6 +366,7 @@ details.card-fold>summary{font-size:17px}
    never appear inside Projects, even while deferred scripts or CDN
    files are still loading. Presentation only; RLS is the real gate. */
 html[data-route]:not([data-route="home"]) #home-summary{display:none!important}
+html[data-route]:not([data-route="how"]) #how-page{display:none!important}
 html[data-route]:not([data-route="projects"]) #project-directory{display:none!important}
 html[data-route]:not([data-route="login"]):not([data-route="program"]):not([data-route="admin"]):not([data-route="researcher"]) #real-app{display:none!important}
 html[data-route]:not([data-route="auditor"]) #auditor-panel,
@@ -378,3 +379,12 @@ html[data-route]:not([data-route="researcher"]) #simulator{display:none!importan
 /* Header Sign in stays top-right on every width, never in the nav row. */
 .topbar-actions{margin-left:auto}
 html[data-route]:not([data-route="program"]):not([data-route="admin"]):not([data-route="researcher"]):not([data-route="auditor"]) #wallet-card{display:none!important}
+
+/* pre-login client guide (Home + Projects) */
+.guide-grid{display:grid;gap:12px;margin:14px 0}
+@media(min-width:680px){.guide-grid{grid-template-columns:1fr 1fr}}
+.guide-grid .box h4{margin:0 0 8px;font-size:15.5px}
+.guide-grid .box p+p{margin-top:10px}
+.project-guide{margin:16px 0 6px}
+
+#how-page{margin-top:24px}
