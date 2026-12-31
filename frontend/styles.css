@@ -93,3 +93,7 @@ code{font-family:ui-monospace,Menlo,monospace;background:var(--soft);padding:1px
 #project-directory input[type=text]{width:100%;padding:14px;border:1px solid var(--line);border-radius:12px;background:#fff;font-size:16px}
 .sb-project-detail{border:1px solid var(--line);border-radius:12px;padding:14px;margin:10px 0;background:var(--soft);overflow-wrap:anywhere}
 .sb-project-detail h3{margin:0 0 6px}
+
+.page-nav{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0 4px}
+.page-nav a{padding:7px 13px;border:1px solid var(--line,#2a2f3a);border-radius:999px;text-decoration:none;font-size:.92rem;opacity:.85}
+.page-nav a.on{opacity:1;font-weight:700;border-color:currentColor}

@@ -10,10 +10,18 @@
 <body>
 <main class="wrap">
 <nav><span class="logo">SealedScope</span><a href="https://github.com/Yopisaputra1/sealedscope">GitHub ↗</a></nav>
+<nav class="page-nav" aria-label="Pages">
+  <a href="#/home" data-nav-page="home">Home</a>
+  <a href="#/projects" data-nav-page="projects">Projects</a>
+  <a href="#/program" data-nav-page="program">🏛️ Program</a>
+  <a href="#/admin" data-nav-page="admin">🛡️ Admin</a>
+  <a href="#/researcher" data-nav-page="researcher">🔍 Researcher</a>
+  <a href="#/auditor" data-nav-page="auditor">🧾 Auditor</a>
+</nav>
 
-<h1>Private bug-bounty <em>payouts.</em></h1>
+<h1 id="pageTitle">Private bug-bounty payouts.</h1>
 <div class="badges"><span>Zama FHE</span><span>BSC testnet</span><span>Wallet optional</span></div>
-<p class="sub">The researcher asks for a reward in secret. The triager approves in secret. The contract pays the smaller number — without revealing either one.</p>
+<p class="sub" id="pageSub">The researcher asks for a reward in secret. The triager approves in secret. The contract pays the smaller number — without revealing either one.</p>
 
 <p class="formula">payout = <b>min(ask, cap)</b></p>
 
@@ -171,6 +179,17 @@
   </div>
 </div>
 
+<div class="card login-card" id="auditor-panel">
+  <h2>Auditor <span class="simtag">Receipt-only</span></h2>
+  <p class="hint">Check a vault and a report receipt on BSC testnet. Amounts stay sealed: only the auditor wallet set at deploy (shown in the project directory before anyone submits) can decrypt the entitlement/receipt — never severity, ask or tier. FHE ACL grants are permanent, so the auditor is chosen narrowly, up front.</p>
+  <label for="audVault">Vault address</label>
+  <input id="audVault" type="text" placeholder="0x…">
+  <label for="audReportId">Report ID (optional)</label>
+  <input id="audReportId" type="number" min="0" placeholder="0">
+  <button type="button" id="audRead" style="margin-top:12px">Read vault / receipt</button>
+  <p class="hint small" id="audStatus" role="status"></p>
+</div>
+
 <div class="card login-card" id="demo-login" hidden>
   <h2>Demo login <span class="simtag">Demo only</span></h2>
   <p class="hint"><b>Pick a role to try the dashboard and report chat.</b> This is a local demo login — no real wallet, no password, no account is created.</p>
@@ -282,7 +301,7 @@
   <p class="note">⚠️ <b>Honest limits.</b> Amounts are private, metadata is not: wallet addresses, timing, status and report hash are public. Report title/summary and chat in the web app are stored as <b>plaintext</b> in the Supabase database, protected by row-level security — <b>not</b> end-to-end encrypted. Only the on-chain severity/ask/tier/claim handles are FHE-sealed, so never paste an ask amount or secrets into a report or chat. This is a BSC <b>testnet</b> demo with a <b>mock token</b> (cUSDCMock), not audited, no real funds. Auditor FHE ACL grants are permanent and cannot be revoked; the auditor is set by the program and must be disclosed before submit, so submitting is consent to that auditor decrypting the receipt/entitlement only; changing the auditor later does not revoke grants already given.</p>
 </section>
 
-<section>
+<section id="proof-section">
   <h2>Already done on testnet</h2>
   <p class="note">Real contract on BNB Smart Chain testnet, full lifecycle executed: funded <b>500</b> cUSDCMock (encrypted) → researcher asked <b>400</b> (encrypted, severity 2) → triager approved tier 2 blind, cap <b>500</b> → researcher claimed <b>400</b> = min(400, 500). A second report was then submitted only to prove the triager still cannot decrypt before approval. Read live from the chain:</p>
   <div class="box proof">
@@ -310,7 +329,7 @@
   </div>
 </section>
 
-<section>
+<section id="matrix-section">
   <h2>Who sees what</h2>
   <div class="box">
     <div class="matrix-wrap"><table class="matrix">
@@ -325,7 +344,7 @@
   <p class="note"><b>Why FHE?</b> The contract itself must compute min(ask, cap) while both numbers stay sealed — no trusted server, no reveal-then-pay step. A triager who could read the ask first could shade the tier against it; FHE removes that last-mover advantage, and caps committed in the constructor (no setter) stop the program moving the price after seeing an offer. Without FHE, the fairness property breaks.</p>
 </section>
 
-<section>
+<section id="hidden-section">
   <h2>What is hidden?</h2>
   <div class="two">
     <div class="box"><h3>🔒 Hidden</h3><ul><li>Severity</li><li>Ask</li><li>Approved tier</li><li>Payout</li></ul></div>
@@ -344,6 +363,8 @@
 <script src="https://cdn.jsdelivr.net/npm/ethers@6.18.0/dist/ethers.umd.min.js"></script>
 <script src="vault-artifact.js"></script>
 <script src="vault.js" defer></script>
+<script src="pages.js" defer></script>
+<script src="auditor.js" defer></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="app.js" defer></script>
 <script src="supabase-app.js" defer></script>
