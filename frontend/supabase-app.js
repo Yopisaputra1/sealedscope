@@ -17,8 +17,10 @@
     });
     const auth = $("sbAuthForm"); if (auth) auth.hidden = true;
     statusEl.textContent =
-      "Demo fallback active — Supabase config is empty, so the local demo above is used. " +
+      "Demo fallback active — Supabase config is empty, so the local demo is used. " +
       "See SUPABASE-SETUP.md to switch on real login + chat.";
+    const proj = $("sbProjects");
+    if (proj) proj.textContent = "Project directory unavailable in demo fallback.";
     return;
   }
 
@@ -38,12 +40,40 @@
 
   const say = t => { statusEl.textContent = t; };
   const esc = t => String(t ?? "");
+  // No loading state may hang forever: every list load times out into a
+  // clear message with a Retry button.
+  const withTimeout = (p, ms = 8000) => Promise.race([p,
+    new Promise((_, rej) => setTimeout(() => rej(new Error("timed out")), ms))]);
+  function listError(el, msg, retryFn) {
+    if (!el) return;
+    el.textContent = "";
+    const span = document.createElement("span"); span.textContent = msg + " ";
+    const b = document.createElement("button"); b.type = "button"; b.textContent = "Retry";
+    b.onclick = retryFn;
+    el.append(span, b);
+  }
 
   // Role picker (before login): the pick is only a REQUEST. Researcher is
   // active immediately; Admin stays pending until an approved Program
   // approves it in the UI, Program until the owner approves in SQL. The
   // client can never grant itself a privileged role — the
   // database trigger + RLS enforce that even against direct API calls.
+  function paintPicker() {
+    document.querySelectorAll("[data-requested-role]").forEach(b => {
+      const on = b.dataset.requestedRole === pickedRole;
+      b.classList.toggle("on", on);
+      b.setAttribute("aria-checked", on ? "true" : "false");
+    });
+  }
+  // Landing on #/admin or #/program preselects that role in the picker.
+  // This is NOT an explicit pick (pickedDirty stays false), so signing in
+  // to an existing account never silently sends a role request.
+  function syncPickerFromHash() {
+    if (me) return;
+    const m = /^#\/(program|admin|researcher)/.exec(location.hash || "");
+    if (m) { pickedRole = m[1]; paintPicker(); }
+  }
+  window.addEventListener("hashchange", syncPickerFromHash);
   document.querySelectorAll("[data-requested-role]").forEach(btn => {
     btn.onclick = () => {
       pickedRole = btn.dataset.requestedRole;
@@ -222,10 +252,10 @@
     const d = $("sbProjectDetail"); if (!d) return;
     d.hidden = false; d.textContent = "";
     const h = document.createElement("h3");
-    h.textContent = pr.name + (example ? " (example/demo)" : "");
+    h.textContent = pr.name + (example ? " — layout example only" : "");
     const body = document.createElement("p"); body.className = "hint";
     body.textContent = example
-      ? "Example made by the SealedScope team. Not an official program and not open for reports. Scope: " + pr.scope + " · Tier caps: " + capsText(pr.tier_caps)
+      ? "Layout example made by our team — not a real program, not open for reports."
       : (pr.description || "") + " Scope: " + (pr.scope || "—") + " · Tier caps: " + capsText(pr.tier_caps) +
         " · Status: " + pr.status + (pr.vault_address ? " · Vault: " + pr.vault_address + " (BSC testnet)" : " · Vault: not deployed yet — reports open after the Program deploys + funds it") + (pr.auditor_address ? " · Auditor: " + pr.auditor_address + " (receipt-only decrypt)" : " · No auditor");
     d.append(h, body);
@@ -266,12 +296,16 @@
       sel.value = cur; }
   }
   async function loadProjects() {
-    const { data, error } = await sb.from("projects")
-      .select("id,slug,name,description,scope,tier_caps,status,vault_address,triager_address,auditor_address,program_wallet")
-      .eq("status", "active").order("created_at", { ascending: false });
+    const list = $("sbProjects");
+    if (list && !projects.length) list.textContent = "Loading projects…";
+    let data, error;
+    try {
+      ({ data, error } = await withTimeout(sb.from("projects")
+        .select("id,slug,name,description,scope,tier_caps,status,vault_address,triager_address,auditor_address,program_wallet")
+        .eq("status", "active").order("created_at", { ascending: false })));
+    } catch (e) { error = e; }
     if (error) {
-      const list = $("sbProjects");
-      if (list) list.textContent = "Project directory unavailable — run supabase/migration-multi-project.sql once in the Supabase SQL Editor.";
+      listError(list, "Projects could not load (" + error.message + ").", loadProjects);
       return;
     }
     projects = data; renderProjects();
@@ -434,10 +468,19 @@
   }, 30000);
 
   async function loadReports() {
-    const { data, error } = await sb.from("reports")
-      .select("id,title,status,approved_tier,created_at,researcher_id,project_id,sealed_ask_ref,projects(name,vault_address)")
-      .order("created_at", { ascending: false });
-    if (error) { say("Could not load reports: " + error.message); return; }
+    const listEl = $("sbReports");
+    if (listEl && !reports.length) listEl.textContent = "Loading reports…";
+    let data, error;
+    try {
+      ({ data, error } = await withTimeout(sb.from("reports")
+        .select("id,title,status,approved_tier,created_at,researcher_id,project_id,sealed_ask_ref,projects(name,vault_address)")
+        .order("created_at", { ascending: false })));
+    } catch (e) { error = e; }
+    if (error) {
+      say("Could not load reports: " + error.message);
+      listError(listEl, "Reports could not load (" + error.message + ").", loadReports);
+      return;
+    }
     reports = data;
     const list = $("sbReports");
     list.textContent = "";
@@ -676,14 +719,19 @@
   // Restore an existing session on page load. Features stay hidden while
   // this is loading, and stay hidden if it errors — no data leak on error.
   applyGate();
+  syncPickerFromHash();
   loadProjects();
+  let sessionSettled = false;
+  setTimeout(() => { if (!sessionSettled && !me)
+    say("Connection is slow — you can still try signing in, or reload."); }, 8000);
   sb.auth.getSession().then(async ({ data }) => {
+    sessionSettled = true;
     if (data.session) {
       try { await loadProfile(data.session.user); say("Signed in."); }
       catch (e) { clearSession("Session found, profile failed: " + e.message); }
     } else {
       renderAuth();
-      say("Real app ready — sign in or create an account.");
+      say("Ready — sign in or create an account.");
     }
   });
 })();

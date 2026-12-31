@@ -1,4 +1,4 @@
-const caps = [0, 10, 50, 100, 250];
+const caps = [0, 100, 500, 2000, 10000]; // same caps as the real vault — one set of numbers everywhere
 const $ = id => document.getElementById(id);
 const stepLabels = [
   "Program funds the vault, amount hidden",
@@ -187,7 +187,7 @@ $("reset").onclick = () => {
   step = 0;
   askSnapshot = null;
   tierSnapshot = null;
-  $("ask").value = 80;
+  $("ask").value = 400;
   $("tier").value = 2;
   render();
 };
@@ -202,7 +202,7 @@ const asInt = (h, i) => BigInt("0x" + word(h, i));
 
 async function call(data) {
   const ctrl = new AbortController();
-  const timer = setTimeout(() => ctrl.abort(), 8000);
+  const timer = setTimeout(() => ctrl.abort(), 5000);
   try {
     const r = await fetch(RPC, {
       method: "POST",
@@ -242,7 +242,10 @@ async function loadProof() {
       .join(" / ");
     $("status").textContent = "Live, read-only.";
   } catch (e) {
-    ["next", "reportStatus", "caps"].forEach(id => { $(id).textContent = "unavailable"; });
+    $("next").textContent = "unavailable";
+    $("reportStatus").textContent = "unavailable";
+    // Constructor caps are fixed on-chain; label them as such, not as a live read.
+    $("caps").textContent = caps.join(" / ") + " (fixed at deploy; live read failed)";
     $("status").textContent =
       "Could not read the chain right now (" +
       (e.name === "AbortError" ? "timed out" : e.message) +

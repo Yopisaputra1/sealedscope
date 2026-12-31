@@ -210,3 +210,8 @@ footer a{color:var(--muted);font-weight:600}
 .role-links a:hover{border-color:var(--accent)}
 .role-links b{display:block;font-size:15.5px}
 .role-links span{color:var(--muted);font-size:13.5px}
+
+/* ---- collapsed layout examples ---- */
+.examples{margin-top:18px;border-top:1px solid var(--line);padding-top:14px}
+.examples summary{cursor:pointer;color:var(--muted);font-weight:700;font-size:14px}
+.examples summary:hover{color:var(--ink)}
