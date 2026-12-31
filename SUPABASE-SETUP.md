@@ -39,8 +39,17 @@ project — nobody creates an account in someone else's name.
    role: **Researcher** is active immediately; **Program** / **Admin** are
    saved as a pending request (`requested_role`, `role_status='pending'`)
    and grant nothing — no staff tools, no reading other people's reports —
-   until the owner approves. Nobody can self-promote, in the UI or via API.
-7. Approve a pending request in the **SQL Editor** (replace the email):
+   until approved. Nobody can self-promote, in the UI or via API.
+7. **Admin requests are approved by the Program in the web UI**: sign in as
+   an approved Program → **Admins** panel → **Approve** / **Reject** a
+   pending request, or **Revoke** a current Admin. Pending Admin requests
+   expire after 14 days (reject, then they re-request). Every decision is
+   audit-logged in `role_audit` with who decided. Revoking works
+   immediately, even for sessions already signed in (RLS reads the profile
+   on every query). A Program can only decide Admin requests — never
+   Program requests, never itself.
+   **Program requests stay owner-only**: approve in the **SQL Editor**
+   (replace the email):
 
    ```sql
    update public.profiles
@@ -51,9 +60,10 @@ project — nobody creates an account in someone else's name.
    Reject instead: `update public.profiles set requested_role='researcher',
    role_status='approved' where email='person@example.com';`
 
-   On an already-live project, first run
-   `supabase/migration-role-request.sql` once in the SQL Editor (it also
-   includes the admin-only approve policy).
+   On an already-live project, run each migration once in the SQL Editor:
+   `supabase/migration-role-request.sql`, then
+   `supabase/migration-program-adds-admin.sql` (Program-approves-Admin
+   RPCs, audit log, expiry, revoke).
 
 8. Test the flow: sign in as the researcher → create a report → send a chat
    message. Sign in as admin in another browser/phone → the same report is

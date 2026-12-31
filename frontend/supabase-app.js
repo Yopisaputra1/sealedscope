@@ -35,8 +35,9 @@
   const esc = t => String(t ?? "");
 
   // Role picker (before login): the pick is only a REQUEST. Researcher is
-  // active immediately; Program/Admin stay pending until the owner approves
-  // in SQL. The client can never grant itself a privileged role — the
+  // active immediately; Admin stays pending until an approved Program
+  // approves it in the UI, Program until the owner approves in SQL. The
+  // client can never grant itself a privileged role — the
   // database trigger + RLS enforce that even against direct API calls.
   document.querySelectorAll("[data-requested-role]").forEach(btn => {
     btn.onclick = () => {
@@ -70,6 +71,8 @@
       $("sbReports").textContent = "";
       $("sbThread").textContent = "";
       $("sbWho").textContent = "";
+      const pa = $("sbPendingAdmins"); if (pa) pa.textContent = "";
+      const ca = $("sbCurrentAdmins"); if (ca) ca.textContent = "";
     }
     // Role features: researcher creates own reports; admin triages
     // (status + blind tier); program reads/chats only — no approve tools.
@@ -77,13 +80,16 @@
     $("sbStaffTools").hidden = !(me && me.role === "admin");
     const pn = $("sbProgramNote");
     if (pn) pn.hidden = !(me && me.role === "program");
+    const pam = $("sbProgramAdmins");
+    if (pam) pam.hidden = !(me && me.role === "program" &&
+      me.role_status === "approved");
     const pend = $("sbPendingNote");
     if (pend) {
       const isPending = !!(me && me.role_status === "pending" &&
         me.requested_role && me.requested_role !== me.role);
       pend.hidden = !isPending;
       if (isPending) pend.textContent =
-        `⏳ ${roleLabel[me.requested_role] || me.requested_role} role requested — pending owner approval. ` +
+        `⏳ ${roleLabel[me.requested_role] || me.requested_role} role requested — pending ${me.requested_role === "admin" ? "Program" : "owner"} approval. ` +
         `Until it is approved you are signed in as ${roleLabel[me.role] || me.role} and privileged tools stay locked.`;
     }
   }
@@ -126,7 +132,89 @@
     }
     renderAuth();
     await loadReports();
+    if (me.role === "program" && me.role_status === "approved") {
+      await loadAdmins();
+    }
   }
+
+  // Program manages Admins. The RPCs re-check on the server that the
+  // caller is an approved Program and the target is a pending Admin
+  // request — hiding this panel is presentation, not the guard.
+  async function loadAdmins() {
+    const pendEl = $("sbPendingAdmins"), curEl = $("sbCurrentAdmins");
+    if (!pendEl || !curEl) return;
+    const [pend, cur] = await Promise.all([
+      sb.rpc("list_pending_admin_requests"),
+      sb.rpc("list_admins"),
+    ]);
+    if (pend.error || cur.error) {
+      pendEl.textContent =
+        "Admin list unavailable — run supabase/migration-program-adds-admin.sql once in the Supabase SQL Editor.";
+      curEl.textContent = "";
+      return;
+    }
+    pendEl.textContent = "";
+    if (!pend.data.length) pendEl.textContent = "No pending Admin requests.";
+    pend.data.forEach(r => {
+      const row = document.createElement("div");
+      row.className = "sb-admin-row";
+      const label = document.createElement("span");
+      label.textContent = `⏳ ${r.email} · requested ${new Date(r.role_requested_at).toLocaleDateString()}` +
+        (r.expired ? " · expired — reject and ask them to re-request" : "");
+      const acts = document.createElement("span");
+      acts.className = "acts";
+      const ok = document.createElement("button");
+      ok.type = "button"; ok.textContent = "Approve";
+      ok.disabled = !!r.expired;
+      ok.onclick = () => decideAdmin("approve_admin_request", r, "Admin approved: ");
+      const no = document.createElement("button");
+      no.type = "button"; no.textContent = "Reject";
+      no.onclick = () => decideAdmin("reject_admin_request", r, "Admin request rejected: ");
+      acts.append(ok, no);
+      row.append(label, acts);
+      pendEl.appendChild(row);
+    });
+    curEl.textContent = "";
+    if (!cur.data.length) curEl.textContent = "No approved Admins yet.";
+    cur.data.forEach(r => {
+      const row = document.createElement("div");
+      row.className = "sb-admin-row";
+      const label = document.createElement("span");
+      label.textContent = `🛡️ ${r.email} · Admin`;
+      const acts = document.createElement("span");
+      acts.className = "acts";
+      const rv = document.createElement("button");
+      rv.type = "button"; rv.textContent = "Revoke";
+      rv.onclick = () => decideAdmin("revoke_admin", r, "Admin revoked: ");
+      acts.appendChild(rv);
+      row.append(label, acts);
+      curEl.appendChild(row);
+    });
+  }
+
+  async function decideAdmin(fn, r, doneMsg) {
+    const { error } = await sb.rpc(fn, { target: r.id });
+    if (error) { say("Admin decision failed: " + error.message); return; }
+    say(doneMsg + r.email + " (audit-logged).");
+    await loadAdmins();
+  }
+
+  // A revoked/demoted role must hit already-open sessions too: RLS stops
+  // staff data at once, and this refresh re-gates the UI within 30s.
+  setInterval(async () => {
+    if (!me) return;
+    const { data, error } = await sb.from("profiles")
+      .select("id,email,role,requested_role,role_status").eq("id", me.id).single();
+    if (error || !data) return;
+    if (data.role !== me.role || data.role_status !== me.role_status) {
+      me = data;
+      activeReport = null;
+      renderAuth();
+      say(`Your role is now ${roleLabel[me.role] || me.role}.`);
+      await loadReports();
+      if (me.role === "program" && me.role_status === "approved") await loadAdmins();
+    }
+  }, 30000);
 
   async function loadReports() {
     const { data, error } = await sb.from("reports")
@@ -214,13 +302,15 @@
     if (!data.session) {
       say(pickedRole === "researcher"
         ? "Account created. Confirm your email, then sign in as Researcher."
-        : `Account created. Confirm your email, then sign in — your ${roleLabel[pickedRole]} request will show as pending owner approval.`);
+        : `Account created. Confirm your email, then sign in — your ${roleLabel[pickedRole]} request will show as pending ${pickedRole === "admin" ? "Program" : "owner"} approval.`);
       return;
     }
     try { await loadProfile(data.session.user); say("Signed in."); }
     catch (e) { clearSession("Signed in, but profile failed: " + e.message); }
   }
 
+  const refreshAdmins = $("sbRefreshAdmins");
+  if (refreshAdmins) refreshAdmins.onclick = () => loadAdmins();
   $("sbSignIn").onclick = () => auth("in");
   $("sbSignUp").onclick = () => auth("up");
   $("sbSignOut").onclick = async () => {

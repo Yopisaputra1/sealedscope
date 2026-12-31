@@ -37,11 +37,11 @@
   <p class="hint" id="sbStatus" role="status">Checking real-app config…</p>
   <p class="hint small" id="sbGateNote"><b>App features stay hidden until you sign in.</b> After login you only see the tools for your role — Researcher, Admin or Program. Hiding in the UI is not the security boundary: Supabase row-level security enforces who can read or change each report and chat, even if someone calls the API directly.</p>
   <div id="sbAuthForm">
-    <p class="hint"><b>Choose your role first.</b> Researcher is active right after sign-up. Program and Admin need owner approval first — picking one here only sends a request, it never grants the role by itself.</p>
+    <p class="hint"><b>Pick your role.</b> Researcher starts now. Admin needs Program approval, Program needs owner approval.</p>
     <div class="login-roles" role="radiogroup" aria-label="Choose your role">
-      <button type="button" class="login-role" data-requested-role="program" role="radio" aria-checked="false">🏛️ Program<small>Funds the vault · owner approval required</small></button>
-      <button type="button" class="login-role" data-requested-role="admin" role="radio" aria-checked="false">🛡️ Admin<small>Triages reports · owner approval required</small></button>
-      <button type="button" class="login-role on" data-requested-role="researcher" role="radio" aria-checked="true">🔍 Researcher<small>Submits reports · active immediately</small></button>
+      <button type="button" class="login-role" data-requested-role="program" role="radio" aria-checked="false">🏛️ Program</button>
+      <button type="button" class="login-role" data-requested-role="admin" role="radio" aria-checked="false">🛡️ Admin</button>
+      <button type="button" class="login-role on" data-requested-role="researcher" role="radio" aria-checked="true">🔍 Researcher</button>
     </div>
     <label for="sbEmail">Email</label>
     <input id="sbEmail" type="email" autocomplete="email" placeholder="you@example.com">
@@ -51,7 +51,7 @@
       <button type="button" id="sbSignIn">Sign in</button>
       <button type="button" id="sbSignUp">Create account</button>
     </div>
-    <p class="hint small">Your pick is saved as a role request. Until the owner approves a Program/Admin request, the account stays Researcher and privileged tools stay locked — nobody can self-promote, in the UI or through the API.</p>
+    <p class="hint small">Picking Admin/Program only sends a request. Tools stay locked until approved — no self-promotion, in the UI or via API.</p>
   </div>
   <div id="sbApp" hidden>
     <p class="hint"><b id="sbWho"></b> <button type="button" class="retry" id="sbSignOut">Sign out</button></p>
@@ -65,7 +65,14 @@
       <input id="sbSummary" type="text" maxlength="5000" placeholder="What is broken? Never write the ask amount here.">
       <button type="button" id="sbCreateReport" style="margin-top:12px">Submit sealed report</button>
     </div>
-    <p class="hint small" id="sbProgramNote" hidden>Program view: you can read every report and chat in your program, but you cannot approve, set the tier, or decrypt the ask, severity or claim. Only the Admin/Triager assigns the tier, blind.</p>
+    <p class="hint small" id="sbProgramNote" hidden>Program view: read every report and chat, and manage Admins below. You cannot approve reports, set the tier, or decrypt the ask, severity or claim — only the Admin/Triager assigns the tier, blind.</p>
+    <div id="sbProgramAdmins" hidden>
+      <h3>Admins</h3>
+      <p class="hint small">Approve or reject pending Admin requests (they expire after 14 days), or revoke a current Admin. Every decision is audit-logged with your account. Revoking takes effect immediately, even for sessions already signed in.</p>
+      <div id="sbPendingAdmins" class="sb-reports"></div>
+      <div id="sbCurrentAdmins" class="sb-reports"></div>
+      <button type="button" class="retry" id="sbRefreshAdmins">Refresh Admin list</button>
+    </div>
     <div id="sbStaffTools" hidden>
       <label for="sbStatusSelect">Staff: set status</label>
       <select id="sbStatusSelect">
@@ -99,9 +106,9 @@
   <h2>Demo login <span class="simtag">Demo only</span></h2>
   <p class="hint"><b>Pick a role to try the dashboard and report chat.</b> This is a local demo login — no real wallet, no password, no account is created.</p>
   <div class="login-roles" role="group" aria-label="Demo login role">
-    <button type="button" class="login-role" data-login="program" aria-pressed="false">🏛️ Program<small>Program owner · funds the vault</small></button>
-    <button type="button" class="login-role" data-login="triager" aria-pressed="false">🛡️ Admin<small>Reviews reports · cannot see the ask</small></button>
-    <button type="button" class="login-role on" data-login="researcher" aria-pressed="true">🔍 Researcher<small>Submits reports · owns the ask</small></button>
+    <button type="button" class="login-role" data-login="program" aria-pressed="false">🏛️ Program</button>
+    <button type="button" class="login-role" data-login="triager" aria-pressed="false">🛡️ Admin</button>
+    <button type="button" class="login-role on" data-login="researcher" aria-pressed="true">🔍 Researcher</button>
   </div>
   <div class="dashboard" id="dashboard" aria-live="polite"></div>
 

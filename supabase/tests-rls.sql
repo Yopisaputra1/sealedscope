@@ -95,3 +95,56 @@ rollback;
 -- 11) Self-promotion via API still errors.
 --     EXPECT: ERROR 'role can only be changed by the project owner'.
 -- update public.profiles set role = 'admin' where id = '<PENDING-ADMIN-UUID>';
+
+-- 12) Program adds Admin (migration-program-adds-admin.sql). Fixtures:
+--     PROGRAM = approved program, ADMIN = approved admin,
+--     PENDING-ADMIN = role researcher, requested admin, pending,
+--     PENDING-PROGRAM = role researcher, requested program, pending.
+--     Run each RPC impersonating that user (set request.jwt.claim.sub).
+--
+-- 12a) Approved Program approves pending Admin: EXPECT success, target
+--      role='admin', role_status='approved', role_decided_by=PROGRAM,
+--      one role_audit row (decision='approved', decided_by=PROGRAM).
+-- select public.approve_admin_request('<PENDING-ADMIN-UUID>');
+--
+-- 12b) Admin / Researcher / pending user approving: EXPECT ERROR
+--      'only an approved Program can decide Admin requests'.
+-- select public.approve_admin_request('<PENDING-ADMIN-UUID>'); -- as ADMIN
+-- select public.approve_admin_request('<PENDING-ADMIN-UUID>'); -- as RESEARCHER
+-- select public.list_pending_admin_requests();                  -- as ADMIN
+--
+-- 12c) Program approving a pending PROGRAM request: EXPECT ERROR
+--      'not a pending Admin request' (Program stays owner-only).
+-- select public.approve_admin_request('<PENDING-PROGRAM-UUID>');
+--
+-- 12d) Program deciding itself / a plain Researcher: EXPECT ERROR
+--      ('Program cannot decide its own role request' / 'not a pending
+--      Admin request'). No Researcher->Program path exists in the RPC.
+-- select public.approve_admin_request('<PROGRAM-UUID>');       -- as PROGRAM
+-- select public.approve_admin_request('<RESEARCHER-UUID>');    -- as PROGRAM
+--
+-- 12e) Expired pending Admin (>14 days): approve EXPECT ERROR
+--      'Admin request expired...'; reject EXPECT success, target back to
+--      requested_role='researcher', role_status='approved', audit row
+--      decision='rejected'.
+-- select public.approve_admin_request('<EXPIRED-PENDING-ADMIN-UUID>');
+-- select public.reject_admin_request('<EXPIRED-PENDING-ADMIN-UUID>');
+--
+-- 12f) Direct API role writes still blocked even for Program: EXPECT
+--      ERROR on role change and on audit-field change.
+-- update public.profiles set role='admin' where id='<RESEARCHER-UUID>';
+-- update public.profiles set role_decided_by='<PROGRAM-UUID>'
+--  where id='<RESEARCHER-UUID>';
+--
+-- 12g) Revoke: Program revokes approved Admin EXPECT success + audit
+--      decision='revoked'. The revoked Admin's OLD session then reads
+--      0 other people's reports/chat (is_staff false immediately):
+-- select public.revoke_admin('<ADMIN-UUID>');                  -- as PROGRAM
+-- select count(*) from public.reports
+--  where researcher_id <> '<ADMIN-UUID>';  -- as ADMIN, expect 0
+--      Admin/researcher calling revoke: EXPECT ERROR
+--      'only an approved Program can revoke an Admin'.
+--
+-- 12h) Audit log: approved Program reads role_audit (rows above);
+--      researcher/admin/anon EXPECT 0 rows / permission denied, and
+--      direct insert into role_audit EXPECT ERROR for everyone via API.
