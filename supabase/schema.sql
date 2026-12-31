@@ -1,5 +1,5 @@
 -- SealedScope real app schema (Supabase / Postgres)
--- Roles: program = Penyelenggara, admin = Admin Triager, researcher = User Researcher
+-- Roles: program = Program, admin = Admin, researcher = Researcher
 -- Paste this whole file into Supabase Dashboard > SQL Editor > Run.
 -- Security model: the ask amount is NEVER stored in plain text here.
 -- Only a sealed reference/hash from the on-chain FHE flow may be stored.

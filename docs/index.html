@@ -29,7 +29,7 @@
       <button type="button" id="sbSignIn">Sign in</button>
       <button type="button" id="sbSignUp">Create account</button>
     </div>
-    <p class="hint small">New accounts start as User Researcher. Penyelenggara/Admin roles are granted by the project owner — nobody can self-promote.</p>
+    <p class="hint small">New accounts start as Researcher. Program/Admin roles are granted by the project owner — nobody can self-promote.</p>
   </div>
   <div id="sbApp" hidden>
     <p class="hint"><b id="sbWho"></b> <button type="button" class="retry" id="sbSignOut">Sign out</button></p>
@@ -75,9 +75,9 @@
   <h2>Demo login <span class="simtag">Demo only</span></h2>
   <p class="hint"><b>Pick a role to try the dashboard and report chat.</b> This is a local demo login — no real wallet, no password, no account is created.</p>
   <div class="login-roles" role="group" aria-label="Demo login role">
-    <button type="button" class="login-role" data-login="program" aria-pressed="false">🏛️ Penyelenggara<small>Program owner · funds the vault</small></button>
-    <button type="button" class="login-role" data-login="triager" aria-pressed="false">🛡️ Admin Triager<small>Reviews reports · cannot see the ask</small></button>
-    <button type="button" class="login-role on" data-login="researcher" aria-pressed="true">🔍 User Researcher<small>Submits reports · owns the ask</small></button>
+    <button type="button" class="login-role" data-login="program" aria-pressed="false">🏛️ Program<small>Program owner · funds the vault</small></button>
+    <button type="button" class="login-role" data-login="triager" aria-pressed="false">🛡️ Admin<small>Reviews reports · cannot see the ask</small></button>
+    <button type="button" class="login-role on" data-login="researcher" aria-pressed="true">🔍 Researcher<small>Submits reports · owns the ask</small></button>
   </div>
   <div class="dashboard" id="dashboard" aria-live="polite"></div>
 
@@ -85,7 +85,7 @@
     <h3>Report chat <span class="simtag">Local demo</span></h3>
     <p class="hint small">One thread per report. Send as the role you picked above, then switch role to reply as the other side. Messages stay in this browser only — nothing is sent anywhere. The ask amount is never shown to the triager here.</p>
     <div class="chat-thread" id="chatThread" aria-live="polite" aria-label="Report chat messages"></div>
-    <label for="chatInput">Message as <span><b id="chatAs">User Researcher</b></span></label>
+    <label for="chatInput">Message as <span><b id="chatAs">Researcher</b></span></label>
     <div class="chat-form">
       <input id="chatInput" type="text" maxlength="500" placeholder="Type a message…" autocomplete="off">
       <button type="button" id="chatSend">Send</button>

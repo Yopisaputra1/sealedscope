@@ -1,25 +1,27 @@
-# SealedScope versi beneran — setup Supabase (gratis, ±10 menit)
+# SealedScope real app — Supabase setup (free, about 10 minutes)
 
-Login email asli, peran Penyelenggara / Admin Triager / User Researcher,
-report + chat realtime. Modal Rp0 di free tier. Akun dibuat Yopi sendiri —
-Rio tidak membuat akun atas nama Yopi.
+Real email login, Program / Admin / Researcher roles, reports and realtime
+chat. Cost: $0 on the free tier. The project owner creates the account and
+project — nobody creates an account in someone else's name.
 
-## Langkah Yopi
+## Setup steps
 
-1. Buka https://supabase.com → **Start your project** → daftar/login
-   (GitHub atau email). Buat **New project** (free): nama `sealedscope`,
-   password database simpan sendiri (jangan kirim ke chat), region terdekat
-   (Singapore). Tunggu project selesai dibuat.
-2. Menu kiri **SQL Editor** → **New query** → paste seluruh isi file
+1. Open https://supabase.com → **Start your project** → sign up / sign in
+   (GitHub or email). Create a **New project** (free): name `sealedscope`,
+   keep the database password to yourself (never send it in chat), pick the
+   nearest region (for example Singapore). Wait for the project to finish
+   provisioning.
+2. Left menu **SQL Editor** → **New query** → paste the full contents of
    [`supabase/schema.sql`](supabase/schema.sql) → **Run**.
-   Ini membuat tabel `profiles`, `reports`, `messages` + RLS per peran +
-   realtime. Aman dijalankan ulang.
-3. Menu **Authentication → Sign In / Providers → Email**: pastikan aktif.
-   Untuk tes cepat boleh matikan **Confirm email** dulu (nanti nyalakan lagi
-   sebelum dipakai publik).
-4. Menu **Settings → API**: salin **Project URL** dan **anon / publishable
-   key**. Paste ke `frontend/config.js` **dan** `docs/config.js`
-   (dua file identik, yang kedua yang live di GitHub Pages):
+   This creates the `profiles`, `reports` and `messages` tables, per-role
+   row-level security, and realtime. It is safe to run again.
+3. Menu **Authentication → Sign In / Providers → Email**: make sure it is
+   enabled. For a quick test you may turn **Confirm email** off first (turn
+   it back on before any public use).
+4. Menu **Settings → API**: copy the **Project URL** and the
+   **anon / publishable key**. Paste them into `frontend/config.js` **and**
+   `docs/config.js` (the two files are identical; `docs/` is the copy live
+   on GitHub Pages):
 
    ```js
    window.SEALEDSCOPE_SUPABASE = {
@@ -28,30 +30,33 @@ Rio tidak membuat akun atas nama Yopi.
    };
    ```
 
-   Anon key aman tampil di browser — yang menjaga data adalah RLS.
-   **Jangan pernah** paste `service_role` key ke file/chat mana pun.
-5. Commit/push dua file config itu (atau kirim URL + anon key ke Rio untuk
-   dipush — anon key bukan rahasia). Selama config kosong, web otomatis
-   jalan sebagai demo lokal seperti sekarang.
-6. Buka web → panel **Real app** → daftar 3 akun email untuk tes:
-   penyelenggara, admin, user. Semua akun baru otomatis peran
-   `researcher` (tidak bisa naik peran sendiri — itu disengaja).
-7. Naikkan peran lewat **SQL Editor** (ganti emailnya):
+   The anon key is safe to expose in the browser — row-level security is
+   what protects the data. **Never** paste the `service_role` key into any
+   file or chat.
+5. Commit/push both config files. While the config is empty, the site
+   automatically runs as the local demo.
+6. Open the site → **Real app** panel → create 3 test email accounts:
+   program, admin and researcher. Every new account starts with the
+   `researcher` role (nobody can promote themselves — that is deliberate).
+7. Promote roles in the **SQL Editor** (replace the email addresses):
 
    ```sql
-   update public.profiles set role = 'program' where email = 'penyelenggara@contoh.com';
-   update public.profiles set role = 'admin'   where email = 'admin@contoh.com';
+   update public.profiles set role = 'program' where email = 'program@example.com';
+   update public.profiles set role = 'admin'   where email = 'admin@example.com';
    ```
 
-8. Tes alur: login sebagai user → buat report → kirim chat. Login admin di
-   browser lain/HP → report yang sama kelihatan → balas chat (masuk realtime
-   tanpa refresh) → ubah status/tier. User lain tidak bisa lihat report itu.
+8. Test the flow: sign in as the researcher → create a report → send a chat
+   message. Sign in as admin in another browser/phone → the same report is
+   visible → reply in chat (arrives in realtime, no refresh) → update
+   status/tier. A different researcher cannot see that report.
 
-## Keamanan (jujur)
+## Security (honest limits)
 
-- RLS: researcher hanya lihat report/chat miliknya; program+admin lihat
-  semua report; chat append-only; peran tidak bisa diubah dari API.
-- Nominal ask **tidak pernah** disimpan plain di database — hanya referensi
-  sealed on-chain (`sealed_ask_ref`). Chat jangan dipakai menulis nominal.
-- Free tier cukup untuk demo/hackathon. Sebelum mainnet/dana asli: nyalakan
-  confirm email, audit RLS, backup, dan pertimbangkan tier berbayar.
+- Row-level security: a researcher only sees their own reports/chat;
+  program and admin see all reports; chat is append-only; roles cannot be
+  changed through the API.
+- The ask amount is **never** stored in plaintext in the database — only a
+  sealed on-chain reference (`sealed_ask_ref`). Never write amounts in chat.
+- The free tier is enough for a demo/hackathon. Before mainnet or real
+  funds: enable email confirmation, audit the RLS policies, set up backups,
+  and consider a paid tier.

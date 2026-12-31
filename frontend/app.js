@@ -13,9 +13,9 @@ let role = "researcher";
 
 // Demo login + local report chat. No wallet, no password, nothing leaves the browser.
 const roleNames = {
-  program: "Penyelenggara",
-  triager: "Admin Triager",
-  researcher: "User Researcher",
+  program: "Program",
+  triager: "Admin",
+  researcher: "Researcher",
 };
 let currentRole = "researcher"; // who is "logged in" in the demo
 const CHAT_KEY = "sealedscope-demo-chat";
@@ -54,19 +54,19 @@ function renderDashboard() {
   const askNow = askSnapshot ?? +$("ask").value;
   const status = ["Not started", "Funded", "Submitted", "Approved", "Claimed"][step];
   const panels = {
-    program: `<h3>🏛️ Penyelenggara dashboard</h3>
+    program: `<h3>🏛️ Program dashboard</h3>
       You fund the vault and set the cap policy.
       <ul><li>Report status: <b>${status}</b></li>
       <li>Cap policy: public (${caps.join(" / ")})</li>
       <li>Researcher ask: <b>••• hidden</b> — never shown to you</li>
       <li>Next: fund the vault (step 1), then watch status only</li></ul>`,
-    triager: `<h3>🛡️ Admin Triager dashboard</h3>
+    triager: `<h3>🛡️ Admin dashboard</h3>
       You review the report and pick the tier — blind.
       <ul><li>Report status: <b>${status}</b></li>
       <li>Report hash &amp; severity discussion: in the chat below</li>
       <li>Researcher ask: <b>••• hidden</b> — you cannot see it, before or after approving</li>
       <li>Next: approve a tier (step 3) without seeing the ask</li></ul>`,
-    researcher: `<h3>🔍 User Researcher dashboard</h3>
+    researcher: `<h3>🔍 Researcher dashboard</h3>
       You submit the sealed report and claim once.
       <ul><li>Report status: <b>${status}</b></li>
       <li>Your ask: <b>${askNow}</b> — only you see this number</li>

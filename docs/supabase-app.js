@@ -18,7 +18,7 @@
   }
 
   const sb = window.supabase.createClient(cfg.url, cfg.anonKey);
-  const roleLabel = { program: "Penyelenggara", admin: "Admin Triager", researcher: "User Researcher" };
+  const roleLabel = { program: "Program", admin: "Admin", researcher: "Researcher" };
   let me = null;        // { id, email, role }
   let reports = [];
   let activeReport = null;

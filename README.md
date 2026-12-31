@@ -128,7 +128,7 @@ excludes the local dummy wallet file and env files.
 - X thread/article: draft in `submission/X-THREAD.md`.
 ## Real app (login, roles, realtime chat)
 
-Email auth, Penyelenggara/Admin/User roles, reports and realtime chat run on
+Email auth, Program/Admin/Researcher roles, reports and realtime chat run on
 Supabase (free tier) with row-level security per role. Setup in ±10 minutes:
 see [SUPABASE-SETUP.md](SUPABASE-SETUP.md), schema in
 [`supabase/schema.sql`](supabase/schema.sql), RLS negative tests in
