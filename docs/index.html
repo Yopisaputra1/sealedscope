@@ -2,67 +2,195 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1">
 <title>SealedScope — Confidential Bug-Bounty Escrow</title>
+<meta name="description" content="Confidential bug-bounty escrow on BNB Smart Chain testnet with Zama FHE. Severity, ask, tier and payout stay encrypted.">
 <style>
-:root{color-scheme:dark;--bg:#0b0f14;--card:#131a22;--line:#263241;--text:#e8eef5;--muted:#9fb0c1;--accent:#f0b90b;--ok:#2ecc71}
-*{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--text)}
-main{max-width:980px;margin:0 auto;padding:32px 20px 56px}
-h1{font-size:42px;margin:0 0 8px}.tag{color:var(--accent);font-weight:700;letter-spacing:.08em;text-transform:uppercase;font-size:13px}
-.lede{color:var(--muted);font-size:18px;line-height:1.55;max-width:760px}
-.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px;margin:24px 0}
-.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px}
-.card h2{margin:0 0 10px;font-size:18px}.card p,.card li{color:var(--muted);line-height:1.5}
-code{word-break:break-all;color:#fff;background:#0b0f14;padding:2px 6px;border-radius:6px}
-.step{display:flex;gap:12px;margin:14px 0}.n{flex:0 0 30px;height:30px;border-radius:50%;background:var(--accent);color:#111;font-weight:800;display:grid;place-items:center}
-button{background:var(--accent);border:0;border-radius:10px;padding:12px 18px;font-weight:800;cursor:pointer}
-a{color:var(--accent)} .ok{color:var(--ok);font-weight:700}.small{font-size:13px;color:var(--muted)}
-table{width:100%;border-collapse:collapse}td,th{border-bottom:1px solid var(--line);padding:9px 6px;text-align:left}th{color:var(--muted)}
+:root{color-scheme:dark;--bg:#05070d;--panel:#0b101c;--panel2:#0e1626;--line:#1c2a44;--text:#eef4ff;--muted:#9db0cc;--gold:#f0b90b;--gold2:#ffd95e;--cyan:#43e8d8;--violet:#8b7cff;--ok:#34e39a}
+*{box-sizing:border-box}html{scroll-behavior:smooth}
+body{margin:0;font-family:Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--text);overflow-x:hidden}
+a{color:var(--gold2);text-decoration:none}a:hover{text-decoration:underline}
+.bg{position:fixed;inset:0;z-index:-2;background:
+ radial-gradient(900px 520px at 15% -10%,rgba(240,185,11,.20),transparent 60%),
+ radial-gradient(900px 560px at 90% 0%,rgba(67,232,216,.14),transparent 60%),
+ radial-gradient(700px 700px at 50% 110%,rgba(139,124,255,.16),transparent 60%),
+ linear-gradient(180deg,#05070d,#070b14 55%,#05070d)}
+.gridbg{position:fixed;inset:0;z-index:-1;opacity:.35;background-image:linear-gradient(rgba(120,150,200,.07) 1px,transparent 1px),linear-gradient(90deg,rgba(120,150,200,.07) 1px,transparent 1px);background-size:44px 44px;mask-image:radial-gradient(ellipse 90% 60% at 50% 0%,#000 30%,transparent 75%)}
+nav{position:sticky;top:0;z-index:10;backdrop-filter:blur(14px);background:rgba(5,7,13,.72);border-bottom:1px solid rgba(28,42,68,.8)}
+.navin{max-width:1160px;margin:auto;padding:14px 22px;display:flex;align-items:center;gap:18px}
+.logo{display:flex;align-items:center;gap:11px;font-weight:900;letter-spacing:-.02em;font-size:19px;color:var(--text)}
+.mark{width:34px;height:34px;border-radius:10px;background:linear-gradient(135deg,var(--gold),#ff8a00);display:grid;place-items:center;color:#14100a;font-weight:1000;box-shadow:0 8px 28px rgba(240,185,11,.35)}
+.navlinks{margin-left:auto;display:flex;gap:22px;font-size:14px;color:var(--muted)}
+.navlinks a{color:var(--muted)}.navlinks a:hover{color:var(--text);text-decoration:none}
+.btn{display:inline-flex;align-items:center;gap:8px;border-radius:12px;padding:12px 20px;font-weight:800;font-size:15px;border:1px solid transparent;cursor:pointer;transition:.2s}
+.btn-gold{background:linear-gradient(135deg,var(--gold2),var(--gold));color:#171205;box-shadow:0 10px 34px rgba(240,185,11,.32)}
+.btn-gold:hover{transform:translateY(-2px);text-decoration:none}
+.btn-ghost{background:rgba(14,22,38,.7);border-color:var(--line);color:var(--text)}
+.btn-ghost:hover{border-color:var(--gold);text-decoration:none}
+main{max-width:1160px;margin:auto;padding:0 22px 80px}
+.hero{padding:84px 0 54px;text-align:center}
+.pill{display:inline-flex;gap:8px;align-items:center;border:1px solid rgba(240,185,11,.45);color:var(--gold2);background:rgba(240,185,11,.08);padding:7px 15px;border-radius:999px;font-size:12.5px;font-weight:800;letter-spacing:.14em;text-transform:uppercase}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--ok);box-shadow:0 0 12px var(--ok);animation:pulse 1.8s infinite}
+@keyframes pulse{50%{opacity:.35}}
+h1{font-size:clamp(46px,8vw,88px);line-height:.98;letter-spacing:-.045em;margin:26px 0 20px;font-weight:950}
+h1 .grad{background:linear-gradient(92deg,var(--gold2),var(--gold) 40%,var(--cyan));-webkit-background-clip:text;background-clip:text;color:transparent}
+.lede{color:var(--muted);font-size:clamp(17px,2.4vw,21px);line-height:1.65;max-width:800px;margin:0 auto}
+.lede strong{color:var(--text)}
+.cta{display:flex;gap:14px;justify-content:center;flex-wrap:wrap;margin-top:34px}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:14px;margin:52px 0 8px}
+.stat{background:linear-gradient(180deg,rgba(20,30,52,.85),rgba(10,16,28,.9));border:1px solid var(--line);border-radius:18px;padding:22px;text-align:left}
+.stat b{font-size:30px;letter-spacing:-.03em;display:block}
+.stat span{color:var(--muted);font-size:13.5px;line-height:1.45;display:block;margin-top:5px}
+.stat .gold{color:var(--gold2)}.stat .cyan{color:var(--cyan)}.stat .ok{color:var(--ok)}
+section{margin-top:72px}
+.kicker{color:var(--gold);font-weight:900;letter-spacing:.16em;text-transform:uppercase;font-size:12.5px;text-align:center}
+h2{font-size:clamp(30px,4.6vw,46px);letter-spacing:-.035em;text-align:center;margin:12px 0 14px;line-height:1.1}
+.sub{color:var(--muted);text-align:center;max-width:760px;margin:0 auto 36px;line-height:1.65;font-size:16.5px}
+.flow{display:grid;grid-template-columns:repeat(auto-fit,minmax(235px,1fr));gap:16px}
+.step{position:relative;background:linear-gradient(180deg,var(--panel2),var(--panel));border:1px solid var(--line);border-radius:20px;padding:26px 22px;overflow:hidden}
+.step:before{content:"";position:absolute;inset:0 0 auto;height:3px;background:linear-gradient(90deg,var(--gold),var(--cyan))}
+.step .icon{font-size:30px;margin-bottom:14px}
+.step .num{position:absolute;top:18px;right:20px;font-size:44px;font-weight:950;color:rgba(157,176,204,.14)}
+.step h3{margin:0 0 10px;font-size:19px;letter-spacing:-.02em}
+.step p{color:var(--muted);line-height:1.6;margin:0;font-size:14.5px}
+.step code{color:var(--cyan);background:rgba(67,232,216,.08);padding:1px 6px;border-radius:6px;font-size:13px}
+.lock{margin-top:16px;display:inline-block;font-size:12px;font-weight:800;letter-spacing:.06em;color:var(--gold2);border:1px solid rgba(240,185,11,.4);background:rgba(240,185,11,.07);padding:5px 10px;border-radius:999px}
+.panel{background:linear-gradient(180deg,rgba(18,27,47,.92),rgba(9,14,24,.95));border:1px solid var(--line);border-radius:24px;padding:30px;box-shadow:0 30px 80px rgba(0,0,0,.45)}
+.proofhead{display:flex;flex-wrap:wrap;gap:16px;align-items:center;justify-content:space-between}
+.proofhead h3{margin:0;font-size:24px;letter-spacing:-.025em}
+.live{display:inline-flex;align-items:center;gap:8px;color:var(--ok);font-weight:900;font-size:13px;letter-spacing:.1em;text-transform:uppercase}
+.addr{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:13px;word-break:break-all;color:#cfe0ff;background:rgba(5,8,15,.75);border:1px solid var(--line);border-radius:12px;padding:13px 15px;line-height:1.7;margin:18px 0}
+.addr span{color:var(--muted)}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th{color:var(--muted);text-align:left;font-size:12px;letter-spacing:.12em;text-transform:uppercase;padding:12px 10px;border-bottom:1px solid var(--line)}
+td{padding:15px 10px;border-bottom:1px solid rgba(28,42,68,.65);vertical-align:top;line-height:1.5}
+tr:last-child td{border-bottom:0}
+td:first-child{color:var(--muted);width:38%}
+.mono{font-family:ui-monospace,Menlo,monospace;font-size:13px;word-break:break-all}
+.badge{display:inline-block;padding:4px 11px;border-radius:999px;font-weight:900;font-size:13px;background:rgba(52,227,154,.13);color:var(--ok);border:1px solid rgba(52,227,154,.45)}
+.badge.enc{background:rgba(139,124,255,.14);color:#b7adff;border-color:rgba(139,124,255,.5)}
+.badge.pub{background:rgba(240,185,11,.1);color:var(--gold2);border-color:rgba(240,185,11,.45)}
+.small{color:var(--muted);font-size:13.5px;line-height:1.6}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:16px}
+.card{background:linear-gradient(180deg,var(--panel2),var(--panel));border:1px solid var(--line);border-radius:20px;padding:26px}
+.card h3{margin:0 0 12px;font-size:20px;letter-spacing:-.02em}
+.card p,.card li{color:var(--muted);line-height:1.65;font-size:15px}
+.card ul{margin:0;padding-left:19px}.card li{margin:8px 0}
+.warn{border-color:rgba(240,185,11,.45)}
+.clamp{margin-top:18px;background:rgba(52,227,154,.07);border:1px solid rgba(52,227,154,.4);border-radius:16px;padding:18px 20px;line-height:1.65}
+.clamp b{color:var(--ok)}
+footer{border-top:1px solid var(--line);margin-top:84px;padding:34px 22px 46px;text-align:center;color:var(--muted);font-size:14px;line-height:1.8}
+.reveal{animation:rise .8s ease both}@keyframes rise{from{opacity:0;transform:translateY(18px)}}
+@media(max-width:640px){.navlinks{display:none}.hero{padding-top:54px}.panel{padding:20px}td:first-child{width:44%}}
 </style>
 </head>
 <body>
+<div class="bg"></div><div class="gridbg"></div>
+<nav><div class="navin">
+<a class="logo" href="#"><span class="mark">S</span>SealedScope</a>
+<div class="navlinks"><a href="#flow">Flow</a><a href="#proof">Live proof</a><a href="#confidentiality">Confidentiality</a><a href="#limits">Limits</a></div>
+<a class="btn btn-ghost" style="padding:9px 16px" href="https://github.com/Yopisaputra1/sealedscope">GitHub repo</a>
+</div></nav>
+
 <main>
-<p class="tag">BNB Privacy Hackathon · Zama Track</p>
-<h1>SealedScope</h1>
-<p class="lede">Confidential bug-bounty escrow on BNB Smart Chain testnet. Severity, requested reward, approved tier and payout stay encrypted with Zama FHE. The chain only sees a report hash, addresses, timing and lifecycle status.</p>
-
-<div class="grid">
-<section class="card"><h2>Why confidentiality is essential</h2>
-<p>A public bounty payout leaks the ask, the tier and the amount. Worse, a triager who can read the requested reward before approving can shade the tier against the ask. SealedScope removes that last-mover advantage: the triager commits an encrypted tier blind to the ask, and the contract clamps <code>min(requested, cap[tier])</code> homomorphically.</p></section>
-<section class="card"><h2>Commitment, not promises</h2>
-<p>Severity caps are set once in the constructor. There is deliberately no setter, so the program commits to its price schedule before any researcher offer exists and cannot move the cap after seeing an offer.</p></section>
-<section class="card"><h2>Honest limits</h2>
-<p>FHE hides amounts, not actors. Address and timing anonymity is <strong>not</strong> claimed. Metadata such as timing and ciphertext size can still leak category information; see the README.</p></section>
+<header class="hero reveal">
+<span class="pill"><span class="dot"></span>BNB Privacy Hackathon · Zama Track</span>
+<h1>The bounty is public.<br><span class="grad">The payout isn’t.</span></h1>
+<p class="lede">SealedScope is a <strong>confidential bug-bounty escrow</strong> on BNB Smart Chain testnet. Severity, requested reward, approved tier and payout stay encrypted with <strong>Zama FHE</strong> — the chain only sees a report hash, addresses, timing and lifecycle status.</p>
+<div class="cta">
+<a class="btn btn-gold" href="#proof">See live testnet proof</a>
+<a class="btn btn-ghost" href="https://github.com/Yopisaputra1/sealedscope">View the code</a>
 </div>
+<div class="stats">
+<div class="stat"><b class="gold">min(ask, cap)</b><span>Entitlement computed homomorphically — nobody sees either number.</span></div>
+<div class="stat"><b class="cyan">Blind triage</b><span>The triager commits an encrypted tier with no decrypt access to the ask.</span></div>
+<div class="stat"><b>No setter</b><span>Caps are constructor-only. The price schedule is committed before any offer exists.</span></div>
+<div class="stat"><b class="ok">Claimed ✓</b><span>Full flow already executed on BSC testnet. Report 0 is claimed.</span></div>
+</div>
+</header>
 
-<section class="card">
-<h2>Live testnet proof (read-only)</h2>
-<p>Vault: <code>0xC25B396Ea70A20a53a8dECc84c3BaFAf18614CeC</code><br>
-Token (cUSDCMock): <code>0xbD875FBC6048461f703691793049Da082CeF9e78</code><br>
-Network: BNB Smart Chain testnet, chain 97</p>
-<p><a href="https://testnet.bscscan.com/address/0xC25B396Ea70A20a53a8dECc84c3BaFAf18614CeC">View vault on BscScan testnet</a></p>
-<button id="refresh">Refresh on-chain state</button>
-<p id="status" class="small">Not loaded yet.</p>
-<table>
-<tr><th>Field</th><th>Value</th></tr>
-<tr><td>nextReportId</td><td id="next">—</td></tr>
-<tr><td>Report 0 status</td><td id="reportStatus">—</td></tr>
-<tr><td>Report 0 researcher</td><td id="researcher">—</td></tr>
-<tr><td>Severity caps (public policy)</td><td id="caps">—</td></tr>
-<tr><td>Token</td><td id="token">—</td></tr>
-</table>
-<p class="small">This page only reads public state via JSON-RPC. It never asks for a wallet, signature or funds. Encrypted handles are public bytes32 values; decryption is ACL-gated by the Zama KMS/relayer.</p>
+<section id="flow">
+<p class="kicker">How it works</p>
+<h2>Four steps. Zero amounts revealed.</h2>
+<p class="sub">A public payout leaks the ask, the tier and the amount — and a triager who can read the ask first can shade the tier against it. SealedScope removes that last-mover advantage.</p>
+<div class="flow">
+<article class="step"><div class="num">01</div><div class="icon">🔐</div><h3>Fund encrypted</h3><p>The program wraps USDCMock into confidential cUSDCMock and funds the vault with an encrypted amount.</p><span class="lock">AMOUNT ENCRYPTED</span></article>
+<article class="step"><div class="num">02</div><div class="icon">🕵️</div><h3>Submit sealed</h3><p>The researcher submits a report hash plus encrypted severity and encrypted requested reward. Only they can decrypt their own claim.</p><span class="lock">ASK ENCRYPTED</span></article>
+<article class="step"><div class="num">03</div><div class="icon">🙈</div><h3>Approve blind</h3><p>The triager commits an encrypted approved tier — blind to the ask. The contract selects the cap branch-free and computes <code>min(requested, cap[tier])</code>.</p><span class="lock">TIER ENCRYPTED</span></article>
+<article class="step"><div class="num">04</div><div class="icon">💸</div><h3>Claim once</h3><p>The researcher claims the confidential payout exactly once. Status flips before the token call; the encrypted receipt is stored for researcher + optional auditor.</p><span class="lock">PAYOUT ENCRYPTED</span></article>
+</div>
+<div class="clamp"><b>Executed proof:</b> funded 100 → requested 80 → approved tier 2 (cap 50) → report 0 <b>Claimed</b>. The payout was clamped homomorphically to the tier cap, without either side revealing a number.</div>
 </section>
 
-<section class="card" style="margin-top:16px">
-<h2>End-to-end flow already executed on testnet</h2>
-<div class="step"><div class="n">1</div><p><strong>Fund encrypted.</strong> Program wraps USDCMock into cUSDCMock and funds the vault with an encrypted amount.</p></div>
-<div class="step"><div class="n">2</div><p><strong>Submit sealed.</strong> Researcher submits a report hash plus encrypted severity and encrypted requested reward. Only the researcher can decrypt their own claim.</p></div>
-<div class="step"><div class="n">3</div><p><strong>Approve blind.</strong> Triager submits an encrypted approved tier without decrypt access to the ask. The contract selects the cap branch-free and computes the encrypted entitlement.</p></div>
-<div class="step"><div class="n">4</div><p><strong>Claim once.</strong> Researcher claims the confidential payout exactly once; status flips before the token call and the encrypted receipt is stored for researcher + optional auditor.</p></div>
-<p class="ok">Executed proof: funded 100, requested 80, approved tier 2 with cap 50, report 0 status Claimed. Payout was clamped homomorphically to the tier cap.</p>
+<section id="proof">
+<p class="kicker">Live testnet proof</p>
+<h2>Read it straight from the chain.</h2>
+<p class="sub">This page reads public vault state over JSON-RPC. It never asks for a wallet, a signature or funds.</p>
+<div class="panel">
+<div class="proofhead"><h3>SealedScopeVault · BSC testnet (chain 97)</h3><span class="live"><span class="dot"></span>Live read-only</span></div>
+<div class="addr"><span>Vault</span> 0xC25B396Ea70A20a53a8dECc84c3BaFAf18614CeC<br><span>Token</span> cUSDCMock · 0xbD875FBC6048461f703691793049Da082CeF9e78</div>
+<table>
+<tr><th>Field</th><th>On-chain value</th></tr>
+<tr><td>nextReportId</td><td id="next">loading…</td></tr>
+<tr><td>Report 0 status</td><td id="reportStatus">loading…</td></tr>
+<tr><td>Report 0 researcher</td><td class="mono" id="researcher">loading…</td></tr>
+<tr><td>Severity caps (public policy)</td><td id="caps">loading…</td></tr>
+<tr><td>Confidential token</td><td class="mono" id="token">loading…</td></tr>
+</table>
+<p class="small" id="status">Loading from BSC testnet…</p>
+<div style="display:flex;gap:12px;flex-wrap:wrap;margin-top:16px">
+<button class="btn btn-gold" id="refresh" type="button">Refresh on-chain state</button>
+<a class="btn btn-ghost" href="https://testnet.bscscan.com/address/0xC25B396Ea70A20a53a8dECc84c3BaFAf18614CeC">View vault on BscScan</a>
+</div>
+<p class="small" style="margin-top:16px">Encrypted handles are public bytes32 values; decryption is ACL-gated by the Zama KMS/relayer. Reading this page cannot move funds.</p>
+</div>
+</section>
+
+<section id="confidentiality">
+<p class="kicker">Confidentiality</p>
+<h2>What stays encrypted, and who can decrypt</h2>
+<p class="sub">FHE is essential here, not decorative: if the amounts were public, the fairness property would break.</p>
+<div class="panel" style="padding:10px 30px">
+<table>
+<tr><th>Value</th><th>Visibility</th><th>Can decrypt</th></tr>
+<tr><td>Claimed severity</td><td><span class="badge enc">Encrypted · euint8</span></td><td>Researcher only</td></tr>
+<tr><td>Requested reward</td><td><span class="badge enc">Encrypted · euint64</span></td><td>Researcher only</td></tr>
+<tr><td>Approved tier</td><td><span class="badge enc">Encrypted input</span></td><td>Nobody via ACL — used homomorphically</td></tr>
+<tr><td>Entitlement / payout</td><td><span class="badge enc">Encrypted · euint64</span></td><td>Researcher + optional auditor</td></tr>
+<tr><td>Receipt (actually transferred)</td><td><span class="badge enc">Encrypted · euint64</span></td><td>Researcher + optional auditor</td></tr>
+<tr><td>Report hash, addresses, timing, status</td><td><span class="badge pub">Public</span></td><td>Everyone</td></tr>
+<tr><td>Severity caps (policy)</td><td><span class="badge pub">Public by design</span></td><td>Everyone</td></tr>
+</table>
+</div>
+</section>
+
+<section id="limits">
+<p class="kicker">Honest limits</p>
+<h2>Private amounts. Not magic.</h2>
+<p class="sub">We claim confidentiality for values — not anonymity for actors, and not privacy beyond what was tested.</p>
+<div class="cards">
+<article class="card warn"><h3>Metadata can still leak</h3><ul>
+<li>FHE hides amounts, not actors. Address and timing anonymity is <strong>not</strong> claimed.</li>
+<li>Submission timing, lifecycle timing and ciphertext size may correlate with report category.</li>
+<li>Production should add fixed-size padding, batched settlement windows and timing jitter — and measure classifier accuracy before/after.</li>
+</ul></article>
+<article class="card"><h3>Operational caveats</h3><ul>
+<li>ERC-7984 transfers cap silently at the vault balance instead of reverting, so the vault stores the encrypted receipt and must stay funded.</li>
+<li>Hackathon testnet build with mock tokens. Not audited. Must not hold real funds.</li>
+<li>Caps cannot be changed after deployment — by design, even if policy changes.</li>
+</ul></article>
+<article class="card"><h3>Why commitment matters</h3><p>Severity caps are set once in the constructor with deliberately <strong>no setter</strong>. The program commits to its price schedule before any researcher offer exists, so it cannot move the cap after seeing an offer, its timing or its metadata.</p></article>
+</div>
 </section>
 </main>
+
+<footer>
+<strong style="color:var(--text)">SealedScope</strong> · Confidential bug-bounty escrow · BNB Privacy Hackathon, Zama track<br>
+<a href="https://github.com/Yopisaputra1/sealedscope">github.com/Yopisaputra1/sealedscope</a> ·
+<a href="https://testnet.bscscan.com/address/0xC25B396Ea70A20a53a8dECc84c3BaFAf18614CeC">Vault on BscScan testnet</a><br>
+Testnet demo with mock tokens. Read-only page — no wallet, no signing, no funds.
+</footer>
+
 <script>
 const RPC="https://bsc-testnet-dataseed.bnbchain.org";
 const VAULT="0xC25B396Ea70A20a53a8dECc84c3BaFAf18614CeC";
@@ -89,7 +217,7 @@ async function refresh(){
     const rep=await call(SEL.report+pad(0));
     const names=["None","Submitted","Approved","Claimed","Rejected"];
     const s=Number(asInt(rep,7));
-    document.getElementById("reportStatus").textContent=s+" = "+(names[s]||"Unknown");
+    document.getElementById("reportStatus").innerHTML='<span class="badge">'+s+" = "+(names[s]||"Unknown")+"</span>";
     document.getElementById("researcher").textContent=asAddr(rep,0);
     st.textContent="Loaded "+new Date().toISOString()+" · read-only, no wallet needed.";
   }catch(e){ st.textContent="RPC read failed: "+e.message; }
