@@ -53,6 +53,8 @@
     if (h) h.textContent = meta.heading;
     var sub = doc.getElementById("pageSub");
     if (sub) sub.hidden = page !== "home";
+    var cta = doc.getElementById("heroCta");
+    if (cta) cta.hidden = page !== "home";
     doc.querySelectorAll("[data-nav-page]").forEach(function (a) {
       var on = a.getAttribute("data-nav-page") === page;
       a.classList.toggle("on", on);

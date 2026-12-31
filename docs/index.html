@@ -9,7 +9,8 @@
 </head>
 <body>
 <main class="wrap">
-<nav><span class="logo">SealedScope</span><a href="https://github.com/Yopisaputra1/sealedscope">GitHub ↗</a></nav>
+<header class="topbar">
+<div class="topbar-row"><span class="logo">SealedScope</span><a href="https://github.com/Yopisaputra1/sealedscope">GitHub ↗</a></div>
 <nav class="page-nav" aria-label="Pages">
   <a href="#/home" data-nav-page="home">Home</a>
   <a href="#/projects" data-nav-page="projects">Projects</a>
@@ -18,21 +19,27 @@
   <a href="#/researcher" data-nav-page="researcher">🔍 Researcher</a>
   <a href="#/auditor" data-nav-page="auditor">🧾 Auditor</a>
 </nav>
+</header>
 
+<div class="hero">
+<div class="eyebrow"><span>Zama FHE</span><span>BSC testnet</span><span>Testnet demo</span></div>
 <h1 id="pageTitle">Private bug-bounty payouts.</h1>
-<div class="badges"><span>Zama FHE</span><span>BSC testnet</span><span>Wallet optional</span></div>
-<p class="sub" id="pageSub">The researcher asks for a reward in secret. The triager approves in secret. The contract pays the smaller number — without revealing either one.</p>
-
+<p class="sub" id="pageSub">The researcher asks in secret, the triager approves in secret, and the contract pays the smaller number — revealing neither.</p>
+<div class="hero-cta" id="heroCta">
+  <a class="btn primary" href="#/projects">Browse projects</a>
+  <a class="btn" href="#/researcher">Sign in &amp; pick your role</a>
+</div>
 <p class="formula">payout = <b>min(ask, cap)</b></p>
+</div>
 
 <div class="card login-card" id="wallet-card" hidden>
   <h2>Connect wallet <span class="simtag">BSC testnet · 97</span></h2>
   <p class="hint" id="walletStatus" role="status">Not connected. Connecting only shares your address — no transaction, no signature.</p>
-  <div class="result" style="margin-top:0;border-top:0;padding-top:0">
+  <div class="result">
     <div class="row"><span>Address</span><b id="walletAddress">Not connected</b></div>
     <div class="row"><span>Network</span><b id="walletNetwork">BNB Smart Chain Testnet (97)</b></div>
   </div>
-  <div class="chat-form" style="margin-top:14px">
+  <div class="btn-row">
     <button type="button" id="walletConnect">Connect wallet</button>
     <button type="button" id="walletSwitch" hidden>Switch to BSC testnet</button>
     <button type="button" id="walletDisconnect" hidden>Disconnect</button>
@@ -70,7 +77,7 @@
     <input id="sbEmail" type="email" autocomplete="email" placeholder="you@example.com">
     <label for="sbPassword">Password</label>
     <input id="sbPassword" type="password" autocomplete="current-password" placeholder="Password">
-    <div class="chat-form" style="margin-top:12px">
+    <div class="btn-row">
       <button type="button" id="sbSignIn">Sign in</button>
       <button type="button" id="sbSignUp">Create account</button>
     </div>
@@ -93,7 +100,7 @@
       <label for="sbAsk">Ask amount in cUSDCMock (sealed on-chain, never stored in plain text)</label>
       <input id="sbAsk" type="number" min="1" step="any" placeholder="e.g. 400">
       <p class="hint small">Submitting sends one wallet transaction to the project vault (severity + ask encrypted with Zama FHE), then saves the report here. Payout = min(ask, cap[tier]).</p>
-      <button type="button" id="sbCreateReport" style="margin-top:12px">Submit sealed report (wallet tx)</button>
+      <button type="button" class="btn-block" id="sbCreateReport">Submit sealed report (wallet tx)</button>
       <p class="hint small" id="sbSubmitStatus" role="status"></p>
     </div>
     <p class="hint small" id="sbProgramNote" hidden>Program view: read reports and chat for your own projects, and manage projects and Admins below. You cannot approve reports, set the tier, or decrypt the ask, severity or claim — only the Admin/Triager assigns the tier, blind.</p>
@@ -119,7 +126,7 @@
       <input id="sbProjVault" type="text" placeholder="0x…" readonly>
       <label for="sbProjStatus">Status</label>
       <select id="sbProjStatus"><option value="draft">Draft</option><option value="active">Active</option><option value="paused">Paused</option><option value="closed">Closed</option></select>
-      <div class="chat-form" style="margin-top:12px">
+      <div class="btn-row">
         <button type="button" id="sbSaveProject">Create project</button>
         <button type="button" id="sbNewProjectForm">Clear / new</button>
       </div>
@@ -129,7 +136,7 @@
       <select id="sbAssignProject"><option value="">Pick your project…</option></select>
       <label for="sbAssignAdmin">Admin</label>
       <select id="sbAssignAdmin"><option value="">Pick an approved Admin…</option></select>
-      <button type="button" id="sbAssignBtn" style="margin-top:12px">Assign Admin</button>
+      <button type="button" class="btn-block" id="sbAssignBtn">Assign Admin</button>
       <div id="sbProjectAdmins" class="sb-reports"></div>
     </div>
     <div id="sbProgramAdmins" hidden>
@@ -154,12 +161,12 @@
         <option value="1">Low</option><option value="2">Medium</option>
         <option value="3">High</option><option value="4">Critical</option>
       </select>
-      <button type="button" id="sbApplyStatus" style="margin-top:12px">Apply status / tier</button>
+      <button type="button" class="btn-block" id="sbApplyStatus">Apply status / tier</button>
     </div>
     <div id="sbOnchain" hidden>
       <h3>On-chain vault <span class="simtag">BSC testnet</span></h3>
       <p class="hint small" id="sbOnchainStatus" role="status">Pick a report to see its on-chain status.</p>
-      <div class="chat-form" style="margin-top:8px">
+      <div class="btn-row">
         <button type="button" id="sbOcRefresh">Refresh on-chain status</button>
         <button type="button" id="sbOcApprove" hidden>Approve blind on-chain (Admin wallet)</button>
         <button type="button" id="sbOcReject" hidden>Reject on-chain</button>
@@ -186,7 +193,7 @@
   <input id="audVault" type="text" placeholder="0x…">
   <label for="audReportId">Report ID (optional)</label>
   <input id="audReportId" type="number" min="0" placeholder="0">
-  <button type="button" id="audRead" style="margin-top:12px">Read vault / receipt</button>
+  <button type="button" class="btn-block" id="audRead">Read vault / receipt</button>
   <p class="hint small" id="audStatus" role="status"></p>
 </div>
 
@@ -271,7 +278,7 @@
     <div class="box"><h3>⚖️ Judge / Business</h3><p>The value is verifiable trust: escrowed funds, blind approval, decrypt proof per role. It only sells if dispute handling, reputation and honest limits are explicit — not slogans.</p></div>
   </div>
 
-  <div class="box" style="margin-top:14px">
+  <div class="box mt">
     <h3>Transaction lifecycle</h3>
     <ol class="lifecycle">
       <li><b>Fund</b> — Program locks encrypted funds in the vault; caps are fixed in the constructor, no setter.</li>
@@ -284,7 +291,7 @@
     <p class="note"><b>Formula:</b> <code>claim = min(ask, cap[tier])</code>, with on-chain caps <b>0 / 100 / 500 / 2000 / 10000</b> for tiers 0–4 (tier 0 or out-of-range selects cap 0). Testnet proof: ask 400, tier-2 cap 500, claim <b>400</b>. Ask 900 with cap 500 would still claim 500 — the tier, not the ask, decides the class of payment. <b>Version rule:</b> caps are set once in the vault constructor with no setter; changing caps means deploying a new vault version, announced before it takes effect — caps for existing reports never change silently, and old reports stay on the old vault's caps. Honest incentive note: because the ask is only a ceiling, researchers may ask high; that is exactly why worthiness is judged by tier, impact and proof, never by the ask.</p>
   </div>
 
-  <div class="two" style="margin-top:14px">
+  <div class="two mt">
     <div class="box"><h3>Tier dispute &amp; escalation</h3><ul>
       <li>Every tier or rejection needs a written reason in the report thread.</li>
       <li>The researcher may appeal once in chat with new evidence — not a new ask.</li>
