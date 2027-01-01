@@ -1,4 +1,6 @@
 const caps = [0, 100, 500, 2000, 10000]; // same caps as the real vault — one set of numbers everywhere
+const fmtNum = n => Number(n).toLocaleString("en-US");
+const capsFmt = caps.map(fmtNum).join(" / ");
 const $ = id => document.getElementById(id);
 const stepLabels = [
   "Project Owner funds the vault, amount hidden",
@@ -62,7 +64,7 @@ function renderDashboard() {
     program: `<h3>Project Owner dashboard</h3>
       You fund the vault. Cap policy was fixed at deploy — there is no setter.
       <ul><li>Report status: <b>${status}</b></li>
-      <li>Cap policy: public (${caps.join(" / ")})</li>
+      <li>Cap policy: public (${capsFmt})</li>
       <li>Hunter ask: <b>••• hidden</b> — never shown to you</li>
       <li>Next: fund the vault (step 1), then watch status only</li></ul>`,
     triager: `<h3>Triager dashboard</h3>
@@ -74,7 +76,7 @@ function renderDashboard() {
     researcher: `<h3>Hunter dashboard</h3>
       You submit the sealed report and claim once.
       <ul><li>Report status: <b>${status}</b></li>
-      <li>Your ask: <b>${askNow}</b> — only you see this number</li>
+      <li>Your ask: <b>${fmtNum(askNow)}</b> — only you see this number</li>
       <li>Payout = min(ask, cap), revealed to you at claim</li>
       <li>Next: submit (step 2), then claim (step 4)</li></ul>`,
   };
@@ -87,8 +89,8 @@ function renderDashboard() {
 }
 
 function render() {
-  $("askVal").textContent = $("ask").value;
-  $("fundVal").textContent = $("fund").value;
+  $("askVal").textContent = fmtNum($("ask").value);
+  $("fundVal").textContent = fmtNum($("fund").value);
   // Each control belongs to exactly one role; other roles never see it.
   $("fundControl").hidden = role !== "program";
   $("askControl").hidden = role !== "researcher";
@@ -121,16 +123,16 @@ function render() {
   const vis = SIM.visibility(role, step, grantSnapshot, rejected);
   const hidden = '<span class="blur" aria-hidden="true">•••</span> sealed from you';
   const sevNames = ["", "Low", "Medium", "High", "Critical"];
-  $("stFund").innerHTML = step < 1 ? "—" : vis.fund ? fundSnapshot : hidden;
-  $("stAsk").innerHTML = step < 2 ? "—" : vis.ask ? askSnapshot : hidden;
+  $("stFund").innerHTML = step < 1 ? "—" : vis.fund ? fmtNum(fundSnapshot) : hidden;
+  $("stAsk").innerHTML = step < 2 ? "—" : vis.ask ? fmtNum(askSnapshot) : hidden;
   $("stSeverity").innerHTML = step < 2 ? "—" : vis.severity ? sevNames[severitySnapshot] : hidden;
-  $("stCap").innerHTML = step < 3 || rejected ? "—" : vis.cap ? caps[tierSnapshot] : hidden;
+  $("stCap").innerHTML = step < 3 || rejected ? "—" : vis.cap ? fmtNum(caps[tierSnapshot]) : hidden;
   const amt = step >= 3 && !rejected
     ? SIM.amounts(askSnapshot, tierSnapshot, fundSnapshot) : null;
-  $("stEntitlement").innerHTML = !amt ? "—" : vis.entitlement ? amt.entitlement : hidden;
+  $("stEntitlement").innerHTML = !amt ? "—" : vis.entitlement ? fmtNum(amt.entitlement) : hidden;
   $("payoutBox").hidden = !(amt && vis.receipt);
   if (amt && vis.receipt) {
-    $("payoutVal").textContent = amt.receipt + " received";
+    $("payoutVal").textContent = fmtNum(amt.receipt) + " received";
     $("payoutHint").textContent = role === "auditor"
       ? "Auditor receipt (granted): actual transferred amount. Ask, severity and tier stay sealed."
       : "Receipt = min(ask, cap, vault funding). Only you" +
@@ -153,7 +155,7 @@ function render() {
     program: `<h3>Project Owner — your job</h3><ul>
       <li><b>Can:</b> fund the vault (step 1), disclose an Auditor before approval.</li>
       <li><b>Cannot:</b> submit, approve, reject or claim.</li>
-      <li><b>Sees:</b> own funding, public cap policy (${caps.join(" / ")}), status.</li>
+      <li><b>Sees:</b> own funding, public cap policy (${capsFmt}), status.</li>
       <li><b>Never sees:</b> ask, severity, approved tier, entitlement, receipt.</li></ul>`,
     researcher: `<h3>Hunter — your job</h3><ul>
       <li><b>Can:</b> set sealed severity + ask, submit (step 2), claim once (step 4).</li>
@@ -317,14 +319,14 @@ async function loadProof() {
     $("reportStatus").textContent =
       ["None", "Submitted", "Approved", "Claimed", "Rejected"][s] || String(s);
     $("caps").textContent = capWords
-      .map(h => Number(asInt(h, 0)) / 1e6)
+      .map(h => fmtNum(Number(asInt(h, 0)) / 1e6))
       .join(" / ");
     $("status").textContent = "Live, read-only.";
   } catch (e) {
     $("next").textContent = "unavailable";
     $("reportStatus").textContent = "unavailable";
     // Constructor caps are fixed on-chain; label them as such, not as a live read.
-    $("caps").textContent = caps.join(" / ") + " (fixed at deploy; live read failed)";
+    $("caps").textContent = capsFmt + " (fixed at deploy; live read failed)";
     $("status").textContent =
       "Could not read the chain right now (" +
       (e.name === "AbortError" ? "timed out" : e.message) +

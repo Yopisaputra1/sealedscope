@@ -18,7 +18,7 @@
     out.textContent = "Reading BSC testnet…";
     try {
       var v = await V.readVault(vault);
-      var text = "Vault caps " + v.caps.join("/") + " · Project Owner " + v.program +
+      var text = "Vault caps " + v.caps.map(function(n){return Number(n).toLocaleString("en-US");}).join(" / ") + " · Project Owner " + v.program +
         " · Triager " + v.triager +
         (v.auditor && !/^0x0+$/.test(v.auditor)
           ? " · Auditor " + v.auditor + " (receipt-only decrypt)"

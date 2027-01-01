@@ -85,6 +85,15 @@
   }
 
   const say = t => { statusEl.textContent = t; };
+  // One number/date voice (dashboard.js helpers, local fallback):
+  // thousands separators, "1 Jan 2027", 24h datetimes.
+  const fmtNum = n => window.SealedScopeDashboard?.fmtNum
+    ? window.SealedScopeDashboard.fmtNum(n)
+    : (Number.isFinite(Number(n)) ? Number(n).toLocaleString("en-US") : "—");
+  const fmtDate = v => window.SealedScopeDashboard?.fmtDate
+    ? window.SealedScopeDashboard.fmtDate(v) : null;
+  const fmtDateTime = v => window.SealedScopeDashboard?.fmtDateTime
+    ? window.SealedScopeDashboard.fmtDateTime(v) : "—";
   const esc = t => String(t ?? "");
   // Pending-request RPCs return email = null on purpose (no email
   // enumeration). Never render "null"/empty: pseudonym, else email
@@ -212,9 +221,27 @@
       syncPickerFromHash();
     }
     const title = $("sbAppTitle");
-    if (title) title.textContent = loggedIn ? (roleLabel[me.role] || me.role) + " workspace" : (location.hash === "#/signup" ? "Create account" : location.hash === "#/verify" ? "Verify your email" : "Sign in");
+    // Hero already carries the page heading — the card title only
+    // appears signed in ("Hunter workspace"), never as a duplicate
+    // "Sign in / Create account / Verify your email" under it.
+    if (title) {
+      title.hidden = !loggedIn;
+      if (loggedIn) title.textContent = (roleLabel[me.role] || me.role) + " workspace";
+    }
     const gateNote = $("sbGateNote");
-    if (gateNote) gateNote.hidden = loggedIn;
+    // The "already registered / new here" note belongs on Sign in
+    // only; on Create account / Verify it is leftover duplicate text.
+    if (gateNote) gateNote.hidden = loggedIn || location.hash !== "#/login";
+    if (!loggedIn) {
+      // No stale sign-in text on the signup/verify pages.
+      const generic = /^(Checking session|Ready — sign in)/.test(statusEl.textContent);
+      if (generic && location.hash === "#/signup")
+        say("Create your account, then verify your email.");
+      else if (generic && location.hash === "#/verify")
+        say("Verify your email to continue.");
+      else if (generic && location.hash === "#/login")
+        say("Ready — sign in with email, Google, or wallet.");
+    }
     const dashIn = $("sbDashSignIn");
     const notifBell = $("sbNotifBell"); if (notifBell) notifBell.hidden = !loggedIn;
     paintProfileMenu();
@@ -530,7 +557,7 @@
         detail.appendChild(profileLine([
           [d.decision, true],
           [` · ${d.project_name || "project"} · ${d.report_title} · tier ${d.tier ?? "—"}` +
-           ` · ${new Date(d.created_at).toLocaleDateString()}` +
+           ` · ${fmtDate(d.created_at)}` +
            (d.reason ? `\nReason: ${d.reason}` : ""), false]])));
       detail.appendChild(profileLine([["Disputes", true]]));
       if (!disputes.length)
@@ -855,9 +882,9 @@
       row.appendChild(el("span", null,
         k.name + " · " + k.key_prefix + "… · " +
         (Array.isArray(k.scopes) ? k.scopes.join(", ") : "") +
-        " · expires " + (k.expires_at ? new Date(k.expires_at).toLocaleDateString() : "—") +
+        " · expires " + (k.expires_at ? fmtDate(k.expires_at) : "—") +
         (k.revoked_at ? " · revoked" : dead ? " · expired" : " · active") +
-        (k.last_used_at ? " · last used " + new Date(k.last_used_at).toLocaleDateString() : " · never used")));
+        (k.last_used_at ? " · last used " + fmtDate(k.last_used_at) : " · never used")));
       if (!k.revoked_at) {
         const acts = el("span", "acts");
         const rv = el("button", null, "Revoke"); rv.type = "button";
@@ -1111,7 +1138,7 @@
       const row = document.createElement("div");
       row.className = "sb-admin-row";
       const label = document.createElement("span");
-      label.textContent = `⏳ ${personLabel(r, "Triager candidate")} · requested ${new Date(r.role_requested_at).toLocaleDateString()}` +
+      label.textContent = `⏳ ${personLabel(r, "Triager candidate")} · requested ${fmtDate(r.role_requested_at)}` +
         (r.expired ? " · expired — reject and ask them to re-request" : "");
       const acts = document.createElement("span");
       acts.className = "acts";
@@ -1173,7 +1200,7 @@
       const row = document.createElement("div");
       row.className = "sb-admin-row";
       const label = document.createElement("span");
-      label.textContent = `⏳ ${personLabel(r, "Project Owner candidate")} · requested ${new Date(r.role_requested_at).toLocaleDateString()}`;
+      label.textContent = `⏳ ${personLabel(r, "Project Owner candidate")} · requested ${fmtDate(r.role_requested_at)}`;
       const acts = document.createElement("span");
       acts.className = "acts";
       const ok = document.createElement("button");
@@ -1198,7 +1225,10 @@
 
   // Public directory: RLS exposes only ACTIVE projects' public fields to
   // anon. Reports/chat/ask have no anon grant and stay private.
-  const capsText = c => Array.isArray(c) ? c.join(" / ") : "0 / 100 / 500 / 2000 / 10000";
+  const capsText = c => Array.isArray(c) ? c.map(fmtNum).join(" / ") : "0 / 100 / 500 / 2,000 / 10,000";
+  // Raw caps for the edit form input — thousands separators would
+  // break the comma-split parser, so display and input stay apart.
+  const capsInputText = c => Array.isArray(c) ? c.join(",") : "0,100,500,2000,10000";
   const initials = name => String(name || "?").trim().split(/\s+/).slice(0,2).map(w => w[0]).join("").toUpperCase() || "?";
   const DASH = () => window.SealedScopeDashboard;
   const subsOpen = pr => DASH() ? DASH().submissionsOpen(pr)
@@ -1206,6 +1236,20 @@
   const isPriv = pr => !!pr && pr.visibility === "private";
   const maxCap = pr => Array.isArray(pr.tier_caps) && pr.tier_caps.length ? Math.max(...pr.tier_caps) : 10000;
   function el(tag, cls, text) { const n=document.createElement(tag); if(cls)n.className=cls; if(text!=null)n.textContent=text; return n; }
+  // Empty state with a next step — never a dead-end sentence.
+  function emptyCta(text) {
+    const box=el("div","empty-state");
+    box.appendChild(el("p",null,text));
+    const row=el("div","btn-row empty-cta-row");
+    const browse=el("a","dash-cta empty-cta","Browse opportunities →");
+    browse.href="#/projects"; row.appendChild(browse);
+    if(!me){
+      const create=el("a","dash-cta empty-cta","Create account");
+      create.href="#/signup"; row.appendChild(create);
+    }
+    box.appendChild(row);
+    return box;
+  }
   // Status pill: one glanceable lifecycle state per row, like every
   // bounty inbox. Tone only — tier/ask stay sealed, never rendered.
   function statusPill(status) {
@@ -1248,7 +1292,7 @@
     who.className = "who";
     const role = roleLabel[m.sender_role] || m.sender_role || "Member";
     who.textContent = (m.sender_name || "Member") + " · " + role + " · " +
-      new Date(m.created_at).toLocaleString();
+      fmtDateTime(m.created_at);
     div.appendChild(who);
     div.appendChild(document.createTextNode(m.body || ""));
     const canDelete = me && (m.sender_id === me.id || me.id === project.owner_id ||
@@ -1335,6 +1379,11 @@
     if(form&&home){form.hidden=true;home.appendChild(form);}
     if(d){d.hidden=true;d.textContent="";}
     if(feed)feed.hidden=false;
+    // Hero goes back to the directory heading.
+    if(window.SealedScopePages?.setHeading)
+      window.SealedScopePages.setHeading("Opportunities.",
+        "Browse open projects first — scope, caps and rules are public, reports and amounts stay sealed.",
+        "Opportunities — SealedScope");
   }
   function detailSection(title, text) {
     if(!text) return null;
@@ -1354,22 +1403,30 @@
     const chatInput=$("sbProjectChatInput"); if(chatInput)chatInput.value="";
     const chatThread=$("sbProjectThread"); if(chatThread)chatThread.textContent="";
     d.hidden=false; d.textContent="";
-    const back=el("a","project-back","← All projects"); back.href="#/projects";
+    const back=el("a","project-back","← All opportunities"); back.href="#/projects";
+    // The hero heading + browser title carry the project name —
+    // no second identical heading inside the detail card.
+    if(window.SealedScopePages?.setHeading)
+      window.SealedScopePages.setHeading(pr.name,
+        (pr.description||"Scope, caps and rules are public — reports and amounts stay sealed.").slice(0,160),
+        pr.name+" — SealedScope");
     const head=el("div","project-detail-head");
     const titleWrap=el("div");
-    titleWrap.append(el("h2",null,pr.name),
+    titleWrap.append(
       el("p","project-meta",(pr.status||"active")+" · /"+(pr.slug||"project")+
         (isPriv(pr)?" · private, invite-only":"")+
         (pr.status==="active"&&!subsOpen(pr)?" · submissions paused":"")));
     head.append(projectAvatar(pr,"large"),titleWrap);
     d.append(back,head);
-    const watchBtn=el("button","chip",isWatching(pr)?"★ Watching — tap to unwatch":"☆ Watch this project");
+    const watchBtn=el("button","chip watch-btn",isWatching(pr)?"★ Watching — tap to unwatch":"☆ Watch this project");
+    watchBtn.setAttribute("aria-pressed",isWatching(pr)?"true":"false");
     watchBtn.type="button";
     const watchMsg=el("p","hint small",watchNoteText);
     watchBtn.onclick=async()=>{watchBtn.disabled=true;
       const on=await toggleWatch(pr);
       watchBtn.disabled=false;
-      if(on!==null) watchBtn.textContent=on?"★ Watching — tap to unwatch":"☆ Watch this project";
+      if(on!==null){watchBtn.textContent=on?"★ Watching — tap to unwatch":"☆ Watch this project";
+        watchBtn.setAttribute("aria-pressed",on?"true":"false");}
       watchMsg.textContent=watchNoteText;};
     d.append(watchBtn,watchMsg);
     // Two columns on desktop (Immunefi/Cantina program page): content
@@ -1483,7 +1540,7 @@
     ["Low","Medium","High","Critical"].forEach((name,i)=>{
       const cap=Array.isArray(pr.tier_caps)?pr.tier_caps[i+1]:null;
       if(cap==null) return;
-      const r=el("div","tier-row"); r.append(el("span",null,name),el("b",null,"≤ "+cap+" cUSDCMock"));
+      const r=el("div","tier-row"); r.append(el("span",null,name),el("b",null,"≤ "+fmtNum(cap)+" cUSDCMock"));
       rewardTable.appendChild(r);
     });
     panels.rewards.appendChild(rewardTable);
@@ -1520,12 +1577,12 @@
     // Sticky summary: public caps + vault + SLA + honest checklist.
     // Caps are public ceilings, never an ask/amount/tier of a report.
     aside.append(el("span","aside-label","Highest reward cap"),
-      el("b","aside-cap","Up to "+maxCap(pr)+" cUSDCMock"));
+      el("b","aside-cap","Up to "+fmtNum(maxCap(pr))+" cUSDCMock"));
     const tierTable=el("div","tier-table");
     ["Low","Medium","High","Critical"].forEach((name,i)=>{
       const cap=Array.isArray(pr.tier_caps)?pr.tier_caps[i+1]:null;
       if(cap==null) return;
-      const r=el("div","tier-row"); r.append(el("span",null,name),el("b",null,"≤ "+cap));
+      const r=el("div","tier-row"); r.append(el("span",null,name),el("b",null,"≤ "+fmtNum(cap)));
       tierTable.appendChild(r);
     });
     if(tierTable.childNodes.length) aside.appendChild(tierTable);
@@ -1569,7 +1626,7 @@
         "#/projects/"+encodeURIComponent(pr.slug||pr.id));}catch(e){}
       location.hash="#/login";
     };
-    const asideCta=el("button","btn-block","Submit a sealed report");
+    const asideCta=el("button","btn-block aside-cta","Submit a sealed report");
     asideCta.type="button";
     aside.appendChild(asideCta);
     const paintCtas=()=>{
@@ -1577,7 +1634,7 @@
       [asideCta,window.__sbMobileCta].forEach(btn=>{
         if(!btn) return;
         if(!subsOpen(pr)){btn.textContent="Submissions paused";btn.disabled=true;}
-        else if(!me){btn.textContent="Login to submit";btn.disabled=false;btn.onclick=goLogin;}
+        else if(!me){btn.textContent="Sign in to submit";btn.disabled=false;btn.onclick=goLogin;}
         else if(me.role==="researcher"){
           btn.textContent=done?"Submit a sealed report":"Complete checklist to submit";
           btn.disabled=!done;
@@ -1604,11 +1661,17 @@
           panels.submit.appendChild(form);
         }
       } else if(!me) {
+        const panel=el("div","signin-panel");
+        panel.append(el("h3",null,"Sign in to submit"),
+          el("p","hint small",
+            "Submitting needs an account + verified email, on this same project page — scope, caps and rules stay in view. Severity + ask seal on-chain; report text is access-controlled plaintext, so never write amounts or secrets in it."));
         const cta=el("button","btn-block","Sign in to submit a sealed report");
         cta.type="button";
         cta.onclick=goLogin;
-        panels.submit.append(cta, el("p","hint small",
-          "Submit opens after login + email verification, on this same project page — scope, caps and rules stay in view."));
+        const create=el("a","dash-cta empty-cta","New here? Create account");
+        create.href="#/signup";
+        panel.append(cta,create);
+        panels.submit.appendChild(panel);
       } else {
         panels.submit.appendChild(el("p","hint",
           "You are signed in as "+(roleLabel[me.role]||me.role)+
@@ -1619,7 +1682,17 @@
       const chat=$("sbProjectChat");
       if(chat){chat.hidden=false;panels.chat.appendChild(chat);openProjectChat(pr);}
     } else {
-      panels.chat.appendChild(el("p","hint","Sign in to join this project's chat."));
+      const panel=el("div","signin-panel");
+      panel.append(el("h3",null,"Sign in to join the chat"),
+        el("p","hint small",
+          "Project chat is for signed-in users asking scope and rules questions. Never post report details, proof, amounts or secrets — chat is access-controlled plaintext, not end-to-end encrypted."));
+      const cta=el("button","btn-block","Sign in to chat");
+      cta.type="button";
+      cta.onclick=goLogin;
+      const create=el("a","dash-cta empty-cta","New here? Create account");
+      create.href="#/signup";
+      panel.append(cta,create);
+      panels.chat.appendChild(panel);
     }
     const mobileCta=el("div","project-mobile-cta");
     const mBtn=el("button","btn-block","Submit a sealed report");
@@ -1627,7 +1700,10 @@
     window.__sbMobileCta=mBtn;
     mobileCta.appendChild(mBtn); d.appendChild(mobileCta);
     paintCtas();
-    d.scrollIntoView({block:"start"});
+    // Route change already reset scroll to the top (pages.js);
+    // same-hash reopen does it explicitly. No scrollIntoView —
+    // that buried the hero heading with the project name.
+    window.scrollTo(0,0);
   }
   function openProject(pr) {
     const target="#/projects/"+encodeURIComponent(pr.slug||pr.id);
@@ -1783,12 +1859,12 @@
     box.textContent="";
     // Facts only, from the loaded public list; sealed values stay sealed.
     [["Open projects",String(st.open)],
-     ["Vaults live",String(st.vaultLive)],
-     ["Highest cap available",st.highestCap?st.highestCap+" cUSDCMock":"—"],
-     ["Network","BSC testnet proof"]]
+     ["Vaults deployed",String(st.vaultLive)],
+     ["Highest cap available (mock)",st.highestCap?fmtNum(st.highestCap)+" cUSDCMock":"—"],
+     ["Network","BSC testnet (97)"]]
      .forEach(([k,v])=>{const f=el("div","stat");f.append(el("b",null,v),el("span",null,k));box.appendChild(f);});
     const counts=D?D.projectFilterCounts(projects,watchlist()):{};
-    const labels={all:"All projects",active:"Open for reports",vault:"Vault live",watching:"★ Watching"};
+    const labels={all:"All projects",active:"Open for reports",vault:"Vault deployed",watching:"★ Watching"};
     document.querySelectorAll("[data-project-filter]").forEach(chip=>{
       const f=chip.dataset.projectFilter;
       chip.textContent="";
@@ -1821,6 +1897,10 @@
       maxSla:$("sbFilterMaxSla")?.value||""};
     const shown=D&&D.filterProjects ? D.filterProjects(projects,facets,watchlist())
       : projects.slice();
+    // Filters over an empty directory are noise — hide until
+    // there is at least one project to filter.
+    ["sbProjectControls","sbProjectFilters","sbProjectFacets","sbProjectStats"]
+      .forEach(id=>{const c=$(id); if(c) c.hidden=!projects.length;});
     const rc=$("sbProjectResultCount");
     if(rc) rc.textContent=projects.length
       ? "Showing "+shown.length+" of "+projects.length+" open project"+(projects.length===1?"":"s")
@@ -1844,10 +1924,10 @@
         row.append(
           el("span","project-row-name",(isWatching(pr)?"★ ":"")+pr.name),
           el("span","project-row-scope",pr.scope||"—"),
-          el("b",null,"≤ "+maxCap(pr)),
+          el("b",null,"≤ "+fmtNum(maxCap(pr))),
           el("span",null,subsOpen(pr)?"Open":pr.status==="active"?"Paused":(pr.status||"—")),
           el("span",null,pr.sla_days?pr.sla_days+"d":"—"),
-          el("span",null,pr.vault_address?"Live":"Pending"),
+          el("span",null,pr.vault_address?"Deployed":"Pending"),
           el("span",null,pr.auditor_address?"Disclosed":"—"),
           el("span","badge",health?health.label+" "+health.done+"/"+health.total:"—"));
         row.onclick=()=>openProject(pr);
@@ -1855,36 +1935,55 @@
       });
       list.appendChild(tbl);
     } else shown.forEach(pr=>{
-      const card=el("button","project-card"); card.type="button";
-      card.setAttribute("aria-label","Open project "+pr.name);
+      const card=el("article","project-card");
+      const main=el("button","project-card-main"); main.type="button";
+      main.setAttribute("aria-label","Open project "+pr.name);
+      main.onclick=()=>openProject(pr);
       const head=el("span","project-card-head");
       const who=el("span","project-card-who");
       who.append(el("b",null,pr.name),el("small",null,"/"+(pr.slug||"project")+" · "+(pr.status||"active")+(isPriv(pr)?" · private":"")+(pr.status==="active"&&!subsOpen(pr)?" · submissions paused":"")));
-      head.append(projectAvatar(pr),who,el("span","project-status",pr.vault_address?"Vault live":"Vault pending"));
-      card.append(head,
+      head.append(projectAvatar(pr),who,el("span","project-status",pr.vault_address?"Vault deployed":"Vault pending"));
+      main.append(head,
         el("span","project-card-desc",pr.description||"Private bug-bounty project with sealed reports and blind triage."),
         el("span","project-card-scope",pr.scope?"Scope: "+pr.scope:"Scope published on the project page"));
       const badges=el("span","badge-row");
       (D?D.projectBadges(pr):[]).forEach(b=>badges.appendChild(el("span","badge",b)));
-      if(badges.childNodes.length) card.appendChild(badges);
-      const fmtDate=v=>{const t=Date.parse(v||"");return Number.isFinite(t)?new Date(t).toLocaleDateString():null;};
+      if(badges.childNodes.length) main.appendChild(badges);
       const started=fmtDate(pr.created_at), updated=fmtDate(pr.updated_at);
-      if(started||updated) card.appendChild(el("span","project-card-dates",
+      if(started||updated) main.appendChild(el("span","project-card-dates",
         [started?"Started "+started:null,updated&&updated!==started?"Updated "+updated:null]
           .filter(Boolean).join(" · ")));
       const tiers=el("span","tier-chips");
       ["Low","Medium","High","Critical"].forEach((name,i)=>{
         const cap=Array.isArray(pr.tier_caps)?pr.tier_caps[i+1]:null;
-        if(cap!=null) tiers.appendChild(el("span","tier-chip",name+" ≤ "+cap));
+        if(cap!=null) tiers.appendChild(el("span","tier-chip",name+" ≤ "+fmtNum(cap)));
       });
-      if(tiers.childNodes.length) card.appendChild(tiers);
+      if(tiers.childNodes.length) main.appendChild(tiers);
       const foot=el("span","project-card-foot");
       const health=D&&D.projectHealth?D.projectHealth(pr):null;
-      foot.append(el("span",null,(isWatching(pr)?"★ ":"")+"Up to "+maxCap(pr)+" cUSDCMock"),
+      const watchBtn=el("button","chip watch-btn",
+        isWatching(pr)?"★ Watching":"☆ Watch");
+      watchBtn.type="button";
+      watchBtn.setAttribute("aria-pressed",isWatching(pr)?"true":"false");
+      watchBtn.setAttribute("aria-label",
+        (isWatching(pr)?"Unwatch ":"Watch ")+pr.name);
+      watchBtn.onclick=async()=>{
+        watchBtn.disabled=true;
+        const on=await toggleWatch(pr);
+        watchBtn.disabled=false;
+        if(on!==null){
+          watchBtn.textContent=on?"★ Watching":"☆ Watch";
+          watchBtn.setAttribute("aria-pressed",on?"true":"false");
+        }
+      };
+      const viewBtn=el("button","project-open","View project →");
+      viewBtn.type="button";
+      viewBtn.setAttribute("aria-label","Open project "+pr.name);
+      viewBtn.onclick=()=>openProject(pr);
+      foot.append(el("span",null,"Up to "+fmtNum(maxCap(pr))+" mock cUSDCMock"),
         el("span","badge",health?"Readiness "+health.label:""),
-        el("span","project-open","View project →"));
-      card.appendChild(foot);
-      card.onclick=()=>openProject(pr);
+        watchBtn,viewBtn);
+      card.append(main,foot);
       list.appendChild(card);
     });
     const sel=$("sbReportProject");
@@ -1912,8 +2011,10 @@
       const missing = error.status === 404 || error.code === "PGRST202" ||
         /hunter_leaderboard|Could not find the function/i.test(msg);
       if (missing) {
+        const controls = $("sbLeaderboardControls");
+        if (controls) controls.hidden = true;
         list.textContent = "";
-        list.appendChild(el("p", "hint small",
+        list.appendChild(emptyCta(
           "No ranked Hunters yet — the leaderboard opens with the first valid report. Ranking is reputation points only; ask and claim amounts stay sealed and never count."));
       } else {
         listError(list, "Leaderboard could not load.", loadLeaderboard);
@@ -1942,8 +2043,7 @@
       list.textContent = "";
       if (missing) {
         list.appendChild(el("p", "hint small",
-          "Hall of fame is built but not live yet — it opens once " +
-          "supabase/migration-platform-completion.sql runs. The leaderboard above is the live board meanwhile."));
+          "Hall of fame opens with the first chain-verified valid report. The leaderboard above is the board meanwhile."));
       } else {
         listError(list, "Hall of fame could not load.", loadHallOfFame);
       }
@@ -1952,7 +2052,7 @@
     hallRows = Array.isArray(data) ? data : [];
     list.textContent = "";
     if (!hallRows.length) {
-      list.appendChild(el("p", "hint small",
+      list.appendChild(emptyCta(
         "No Hunters in the hall of fame yet — the first chain-verified valid report takes the top spot. Points only; amounts stay sealed."));
       return;
     }
@@ -1968,8 +2068,8 @@
       av.setAttribute("aria-hidden", "true");
       who.append(el("span", "rank-badge", String(i + 1)), av, el("b", null, name));
       row.append(who,
-        el("b", "rank-num", Number(r.reputation_points || 0) + " pts"),
-        el("span", "rank-num", Number(r.reports_valid || 0) + " valid"),
+        el("b", "rank-num", fmtNum(r.reputation_points || 0) + " pts"),
+        el("span", "rank-num", fmtNum(r.reports_valid || 0) + " valid"),
         el("span", "rank-num", ratio));
       row.onclick = () => showHunterProfile(r, i + 1);
       list.appendChild(row);
@@ -1997,8 +2097,8 @@
       el("p", "project-meta", "Hunter · rank #" + rank + " · pseudonym only"));
     head.append(av, who); card.appendChild(head);
     const stats = el("div", "profile-stats");
-    [["Reputation points", String(Number(r.reputation_points || 0))],
-     ["Valid reports", String(Number(r.reports_valid || 0))],
+    [["Reputation points", fmtNum(r.reputation_points || 0)],
+     ["Valid reports", fmtNum(r.reports_valid || 0)],
      ["Accepted ratio", ratio]]
      .forEach(([k, v]) => { const f = el("div", "stat");
        f.append(el("b", null, v), el("span", null, k)); stats.appendChild(f); });
@@ -2041,6 +2141,10 @@
   }
   function renderLeaderboard() {
     const list = $("sbLeaderboard"); if (!list) return;
+    // Search/sort stay hidden while the board is empty or loading —
+    // controls over zero rows are just noise.
+    const controls = $("sbLeaderboardControls");
+    if (controls) controls.hidden = !leaderboardRows.length;
     const D = window.SealedScopeDashboard;
     const q = $("sbLeaderboardSearch")?.value || "";
     let shown = D ? D.leaderboardFilter(leaderboardRows, q)
@@ -2053,13 +2157,18 @@
     }
     list.textContent = "";
     if (!leaderboardRows.length) {
-      list.appendChild(el("p", "hint small",
+      list.appendChild(emptyCta(
         "No ranked Hunters yet — nobody has a valid report so far. The first valid report takes the top spot. Ranking is reputation points only; ask and claim amounts stay sealed and never count."));
       return;
     }
     if (!shown.length) {
-      list.appendChild(el("p", "empty-state",
-        "No Hunter matches that search. Clear the search to see the full board."));
+      const box=el("div","empty-state");
+      box.appendChild(el("p",null,"No Hunter matches that search."));
+      const clear=el("button","retry","Clear search");
+      clear.type="button";
+      clear.onclick=()=>{ const i=$("sbLeaderboardSearch"); if(i)i.value=""; renderLeaderboard(); };
+      box.appendChild(clear);
+      list.appendChild(box);
       return;
     }
     const head = el("div", "rank-head");
@@ -2083,8 +2192,8 @@
       fill.style.width = (D ? D.scorePercent(r.reputation_points, maxPts) : 0) + "%";
       bar.appendChild(fill);
       row.append(who, bar,
-        el("b", "rank-num", Number(r.reputation_points || 0) + " pts"),
-        el("span", "rank-num", Number(r.reports_valid || 0) + " valid"),
+        el("b", "rank-num", fmtNum(r.reputation_points || 0) + " pts"),
+        el("span", "rank-num", fmtNum(r.reports_valid || 0) + " valid"),
         el("span", "rank-num", ratio));
       row.onclick = () => showHunterProfile(r, rank);
       list.appendChild(row);
@@ -2092,7 +2201,12 @@
   }
   async function loadProjects() {
     const list = $("sbProjects");
-    if (list && !projects.length) list.textContent = "Loading projects…";
+    if (list && !projects.length) {
+      list.textContent = "";
+      const sk1=el("div","skeleton"); sk1.setAttribute("aria-label","Loading projects");
+      const sk2=el("div","skeleton"); sk2.setAttribute("aria-hidden","true");
+      list.append(sk1,sk2);
+    }
     let data, error;
     try {
       ({ data, error } = await withTimeout(sb.from("projects")
@@ -2225,7 +2339,7 @@
       e.onclick = () => { editingProject = pr.id;
         $("sbProjName").value = pr.name; $("sbProjSlug").value = pr.slug;
         $("sbProjDesc").value = pr.description || ""; $("sbProjScope").value = pr.scope || "";
-        $("sbProjCaps").value = capsText(pr.tier_caps).replaceAll("/", ",");
+        $("sbProjCaps").value = capsInputText(pr.tier_caps);
         $("sbProjVault").value = pr.vault_address || ""; $("sbProjStatus").value = pr.status;
         if ($("sbProjTriager")) $("sbProjTriager").value = pr.triager_address || "";
         if ($("sbProjAuditor")) $("sbProjAuditor").value = pr.auditor_address || "";
@@ -2376,7 +2490,7 @@
       " · live reports " + (v.pendingReportCount ?? "—") +
       " · approved unclaimed " + (v.approvedUnclaimedCount ?? "—") +
       (v.refundUnlockAt ? " · refund unlocks after " +
-        new Date(v.refundUnlockAt * 1000).toLocaleString() : "") +
+        fmtDateTime(v.refundUnlockAt * 1000) : "") +
       ". " + v.refundState.reason);
     body.appendChild(state);
     if (v.refunded) return;
@@ -2651,7 +2765,7 @@
       const head = document.createElement("div"); head.className = "tl-head";
       head.appendChild(statusPill(ev.decision));
       const time = document.createElement("time");
-      time.textContent = new Date(ev.at).toLocaleString();
+      time.textContent = fmtDateTime(ev.at);
       head.appendChild(time);
       li.appendChild(head);
       if (ev.reason) {
@@ -2684,7 +2798,7 @@
       b.type = "button"; b.className = "sb-report";
       const ref = V() ? V().parseSealedRef(r.sealed_ask_ref) : null;
       b.appendChild(reportRow(r.title,
-        D.projectName(r) + (at ? " · " + new Date(at).toLocaleDateString() : "") +
+        D.projectName(r) + (at ? " · " + fmtDate(at) : "") +
         (ref ? " · vault " + ref.vault.slice(0, 10) + "…" : ""),
         r.status, state === "collected" ? "Collected once" : "Ready to claim"));
       b.onclick = () => openReport(r.id);
@@ -2980,7 +3094,7 @@
         meta.className = "note-meta";
         meta.textContent = (note.author_id === me.id ? "You" : "Triager " +
           String(note.author_id).slice(0, 8) + "…") + " · " +
-          new Date(note.created_at).toLocaleString() +
+          fmtDateTime(note.created_at) +
           (note.updated_at && note.updated_at !== note.created_at ? " · edited" : "");
         const body = document.createElement("p");
         body.textContent = note.body;
@@ -3147,7 +3261,7 @@
         TI().possibleDuplicates(r, reports).length
         ? " · ⚠ possible duplicate" : "";
       b.appendChild(reportRow(r.title,
-        `${r.projects?.name ? r.projects.name + " · " : ""}submitted ${new Date(r.created_at).toLocaleDateString()} · ${ageD}d old${asg}${dup}${dupFlag}` +
+        `${r.projects?.name ? r.projects.name + " · " : ""}submitted ${fmtDate(r.created_at)} · ${ageD}d old${asg}${dup}${dupFlag}` +
         (next ? " · Next: " + next : ""),
         r.status, sla ? sla.replace(/^ · /, "") : ""));
       b.onclick = () => openReport(r.id);
@@ -3219,7 +3333,7 @@
     if (histTitleEl) histTitleEl.textContent = copy.history;
     if (projTitleEl) projTitleEl.textContent = copy.projects;
     const sum = D.summarize(reports, myProjects, Date.now());
-    const fmt = t => t === null ? "—" : new Date(t).toLocaleDateString();
+    const fmt = t => t === null ? "—" : fmtDate(t);
     statsEl.textContent = "";
     statsEl.append(
       statBox(copy.total, sum.total),
@@ -3410,7 +3524,7 @@
       const label = document.createElement("span");
       label.textContent = a.file_name + " · " + formatBytes(a.size_bytes) +
         (a.sha256 ? " · sha256 " + a.sha256.slice(0, 12) + "…" : "") +
-        " · " + new Date(a.created_at).toLocaleDateString();
+        " · " + fmtDate(a.created_at);
       const acts = document.createElement("span"); acts.className = "acts";
       const dl = document.createElement("button");
       dl.type = "button"; dl.textContent = "Download";
@@ -3504,7 +3618,7 @@
       b.type = "button";
       b.className = "sb-report" + (n.is_read ? "" : " on");
       b.appendChild(reportRow((n.is_read ? "" : "● ") + n.title,
-        n.body || "", null, new Date(n.created_at).toLocaleString()));
+        n.body || "", null, fmtDateTime(n.created_at)));
       b.onclick = async () => {
         if (!n.is_read) {
           await sb.from("notifications").update({ is_read: true }).eq("id", n.id);
@@ -3629,7 +3743,7 @@
       const row = document.createElement("div"); row.className = "dup-candidate";
       const label = document.createElement("span");
       label.textContent = c.score + "/100 " + c.band + " · " + c.report.title +
-        " · " + c.report.status + " · " + new Date(c.report.created_at).toLocaleDateString() +
+        " · " + c.report.status + " · " + fmtDate(c.report.created_at) +
         (c.reasons.length ? " · " + c.reasons.join("; ") : "") +
         (c.resolvedOriginal ? " · resolved original: still reproducible = bypass/new report, not duplicate" : "");
       const acts = document.createElement("span"); acts.className = "acts";
@@ -3731,7 +3845,7 @@
       const D = window.SealedScopeDashboard;
       body.textContent = (activeReportRow.summary || "(no summary)") +
         " · Status: " + (D ? D.statusLabel(activeReportRow.status) : activeReportRow.status) +
-        " · Submitted: " + new Date(activeReportRow.created_at).toLocaleString() +
+        " · Submitted: " + fmtDateTime(activeReportRow.created_at) +
         (D && D.isOpen(activeReportRow.status) ? " · SLA: " + D.deadlineLabel(activeReportRow) : "") +
         (activeReportRow.status_reason ? " · Reason: " + activeReportRow.status_reason : "") +
         (activeReportRow.status === "duplicate" && activeReportRow.duplicate_of
@@ -3791,7 +3905,7 @@
     if (!ref) { ocSay("No on-chain submission for this report."); return; }
     try {
       const [v, r] = await Promise.all([V().readVault(ref.vault), V().readReport(ref.vault, ref.reportId)]);
-      ocSay("On-chain: " + r.status + " · hunter " + r.researcher + " · caps " + v.caps.join("/") +
+      ocSay("On-chain: " + r.status + " · hunter " + r.researcher + " · caps " + v.caps.map(fmtNum).join(" / ") +
         " · triager " + v.triager + (v.auditor && !/^0x0+$/.test(v.auditor) ? " · auditor " + v.auditor + " (receipt-only)" : " · no auditor") +
         " · receipt handle " + String(r.receiptHandle).slice(0, 18) + "… (amount sealed)");
     } catch (e) { ocSay("On-chain read failed: " + V().friendlyError(e)); }
@@ -3874,7 +3988,7 @@
     if (emailConfirmRequired === false) {
       note.textContent = "Email verification is required for email accounts, but verified email delivery isn't active on this demo yet — account creation is paused. Existing accounts can still sign in.";
     } else if (emailConfirmRequired === true) {
-      note.textContent = "Email verification is required: Create account sends a confirmation link to your email. On this trial it comes from SealedScope via an @brevosend.com address. Open it (check spam), then sign in — you can't use SealedScope until your email is verified. No link after a minute? Resend at the bottom of this page.";
+      note.textContent = "We email you a confirmation link (from SealedScope via an @brevosend.com address). Open it, then sign in — the account works only after verification.";
     } else {
       note.textContent = "Email verification is required for email accounts. Checking whether verified email delivery is active…";
     }
@@ -4125,8 +4239,17 @@
   if (forgotBtn) forgotBtn.onclick = async (event) => {
     event.preventDefault();
     if (forgotBtn.getAttribute("aria-disabled") === "true") return;
-    const email = $("sbEmail").value.trim();
-    if (!email) { say("Fill your email first, then Forgot password."); return; }
+    const emailEl = $("sbEmail");
+    const email = emailEl.value.trim();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      // Feedback beside the form (not only the status line at the
+      // top of the card) and focus back to the empty field.
+      sayAuth("in", "Enter your email above first, then tap Forgot password again — the reset link goes to that address.");
+      emailEl.setAttribute("aria-invalid", "true");
+      emailEl.focus();
+      return;
+    }
+    emailEl.removeAttribute("aria-invalid");
     forgotBtn.setAttribute("aria-disabled", "true");
     try {
       const { error } = await sb.auth.resetPasswordForEmail(email,
@@ -4140,7 +4263,11 @@
   const resendBtn = $("sbResend");
   if (resendBtn) resendBtn.onclick = async () => {
     const email = ($("sbVerifyEmail")?.value || $("sbEmail").value).trim();
-    if (!email) { say("Fill your email above, then Resend confirmation email."); return; }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      say("Enter your email above first, then tap Resend confirmation email again.");
+      $("sbVerifyEmail")?.focus();
+      return;
+    }
     resendBtn.disabled = true;
     const required = await loadAuthSettings(true).finally(() => { resendBtn.disabled = false; });
     if (required !== true) {
@@ -4416,7 +4543,7 @@
       .forEach(r => {
         const op = document.createElement("option");
         op.value = r.id;
-        op.textContent = `${r.title} · ${r.status} · ${new Date(r.created_at).toLocaleDateString()}`;
+        op.textContent = `${r.title} · ${r.status} · ${fmtDate(r.created_at)}`;
         sel.appendChild(op);
       });
     if (keep) sel.value = keep;

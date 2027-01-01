@@ -21,7 +21,7 @@ ok(D.projectBadges({ status: "active", submissions_open: false })[0] === "Submis
    "paused badge");
 ok(D.projectBadges({ status: "active", visibility: "private" })
      .includes("Private · invite-only"), "private badge");
-ok(D.projectBadges({ status: "active" })[0] === "Live", "live badge");
+ok(D.projectBadges({ status: "active" })[0] === "Open", "open badge (never Live on a testnet demo)");
 
 // Stats/filter counts exclude paused from "open".
 const rows = [

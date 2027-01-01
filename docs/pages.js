@@ -16,8 +16,8 @@
   "use strict";
   // One page, one main action — the sub-line says it in one sentence.
   var PAGES = {
-    home:       { title: "SealedScope — Private bug-bounty payouts", heading: "Private bug-bounty payouts.",
-                  sub: "The hunter asks in secret, the triager approves in secret, and the contract pays the smaller number — revealing neither." },
+    home:       { title: "SealedScope — Sealed bug-bounty payouts", heading: "Sealed payouts for bug bounties.",
+                  sub: "Ask, tier and payout are FHE-sealed on-chain — neither side sees the other's number. Report text and chat are access-controlled plaintext, so amounts and secrets never go there." },
     projects:   { title: "Opportunities — SealedScope", heading: "Opportunities.",
                   sub: "Browse open projects first — scope, caps and rules are public, reports and amounts stay sealed." },
     how:        { title: "How it works — SealedScope", heading: "How it works.",
@@ -41,7 +41,9 @@
     notifications: { title: "Notifications — SealedScope", heading: "Notifications.",
                   sub: "New reports, messages and status changes — click one to open it." },
     profile:    { title: "My profile — SealedScope", heading: "My profile.",
-                  sub: "Your name, wallet address and email alerts — amounts never appear here." }
+                  sub: "Your name, wallet address and email alerts — amounts never appear here." },
+    notfound:   { title: "Page not found — SealedScope", heading: "404 — page not found.",
+                  sub: "That link does not exist here. Pick a page below — nothing was submitted or changed." }
   };
   // Inside the signed-in app, the page's main action comes first;
   // profile/chat sit below it (notifications have their own page). CSS makes #sbApp a flex
@@ -58,6 +60,8 @@
   // with its own page lives on that page, not duplicated on Home.
   var BLOCK_PAGES = {
     "home-summary": ["home"],
+    "proof-bar": ["home", "how"],
+    "notfound-page": ["notfound"],
     "how-page": ["how"],
     "leaderboard-page": ["leaderboard"],
     "notifications-page": ["notifications"],
@@ -94,6 +98,9 @@
   // unlocks every role page for the local demo.
   var auth = { known: false, role: null, demo: false };
   var intendedRole = null;
+  var lastHash = null; // scroll resets only on a real route change,
+  // never on an auth re-apply of the same page (would yank the
+  // reader to the top mid-form when the session resolves).
   function resolvePage(page) {
     // Notifications live on their own page, login only — no panel on
     // any role page. Signed out / unknown auth / demo: sign in first.
@@ -118,14 +125,32 @@
     return apply(routeFromHash(global.location && global.location.hash));
   }
   function routeFromHash(hash) {
-    var m = /^#\/([a-z]+)/.exec(String(hash || ""));
-    return m && PAGES[m[1]] ? m[1] : "home";
+    var h = String(hash || "");
+    if (!h || h === "#" || h === "#/") return "home";
+    var m = /^#\/([a-z]+)/.exec(h);
+    // Unknown routes are a real 404, never a silent Home render.
+    return m && PAGES[m[1]] ? m[1] : "notfound";
   }
   function visibleOn(map, id, page) {
     return !map[id] || map[id].indexOf(page) !== -1;
   }
 
+  // Detail pages (one project) override the hero heading with the
+  // project's own name; the next apply() restores the page heading.
+  function setHeading(heading, sub, title) {
+    var doc = global.document;
+    if (!doc) return;
+    if (title) doc.title = title;
+    var h = doc.getElementById("pageTitle");
+    if (h && heading) h.textContent = heading;
+    var s = doc.getElementById("pageSub");
+    if (s && sub != null) { s.hidden = false; s.textContent = sub; }
+  }
   function apply(requested) {
+    var hashNow = (global.location && global.location.hash) || "";
+    if (lastHash !== null && hashNow !== lastHash &&
+        typeof global.scrollTo === "function") global.scrollTo(0, 0);
+    lastHash = hashNow;
     var page = resolvePage(requested);
     var doc = global.document;
     if (!doc) return page;
@@ -143,7 +168,9 @@
       brand.setAttribute("aria-label",
         signedInBrand ? "SealedScope — my page" : "SealedScope home");
     }
-    var meta = PAGES[page];
+    var meta = PAGES[page] || PAGES.notfound;
+    var nfPath = doc.getElementById("notfoundPath");
+    if (nfPath) nfPath.textContent = page === "notfound" ? hashNow : "";
     doc.title = meta.title;
     if (doc.body) doc.body.dataset.page = page;
     if (doc.documentElement) doc.documentElement.dataset.route = page;
@@ -205,12 +232,15 @@
   var api = { PAGES: PAGES, BLOCK_PAGES: BLOCK_PAGES, SUB_PAGES: SUB_PAGES, ORDER: ORDER, ORDER_TAIL: ORDER_TAIL,
               ROLE_PAGES: ROLE_PAGES, routeFromHash: routeFromHash, visibleOn: visibleOn, apply: apply,
               resolvePage: resolvePage, setAuth: setAuth, setDemo: setDemo,
+              setHeading: setHeading,
               intendedRole: function () { return intendedRole; },
               authState: function () { return { known: auth.known, role: auth.role, demo: auth.demo }; } };
   global.SealedScopePages = api;
   if (typeof module !== "undefined" && module.exports) module.exports = api;
 
   if (global.document) {
+    if (global.history && "scrollRestoration" in global.history)
+      global.history.scrollRestoration = "manual";
     var run = function () { apply(routeFromHash(global.location.hash)); };
     global.addEventListener("hashchange", run);
     if (global.document.readyState === "loading") {

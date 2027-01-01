@@ -78,7 +78,7 @@ const fc = D.projectFilterCounts([PR("a", { vault_address: "0x1" }), PR("b")],
 ok(fc.all === 2 && fc.active === 2 && fc.vault === 1 && fc.watching === 1,
    "filter chip counts");
 ok(D.projectBadges(PR("a", { safe_harbor: "yes" })).join() ===
-   "Live,Sealed payout,Safe harbor,PoC required", "badges from real fields");
+   "Open,Sealed payout,Safe harbor,PoC required", "badges from real fields");
 ok(!D.projectBadges(PR("a")).includes("Safe harbor"),
    "no safe-harbor badge without published text");
 ok(D.projectBadges(PR("a", { status: "paused" }))[0] === "Paused", "paused badge");

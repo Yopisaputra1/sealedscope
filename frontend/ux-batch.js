@@ -75,9 +75,18 @@
     };
   }
 
+  // Same number/date voice as dashboard.js: thousands separators,
+  // "1 Jan 2027" — never ISO or locale-ambiguous dates in the UI.
+  function fmtNum(n) {
+    var v = Number(n);
+    return isFinite(v) ? v.toLocaleString("en-US") : "—";
+  }
   function fmtDate(v) {
     var d = v ? new Date(v) : null;
-    return d && !isNaN(d) ? d.toISOString().slice(0, 10) : null;
+    return d && !isNaN(d)
+      ? d.toLocaleDateString("en-GB",
+          { day: "numeric", month: "short", year: "numeric" })
+      : null;
   }
   // Trust timeline from public project fields only: no report counts,
   // no amounts, no wallet linkage beyond the disclosed vault/auditor.
@@ -88,7 +97,7 @@
     events.push({ label: "Project listed", detail: fmtDate(pr.created_at) || "date not disclosed",
       state: pr.created_at ? "done" : "unknown" });
     events.push({ label: "Scope + caps published",
-      detail: caps.length ? "caps " + caps.join(" / ") + " (public ceilings)" : "caps not disclosed",
+      detail: caps.length ? "caps " + caps.map(fmtNum).join(" / ") + " (public ceilings)" : "caps not disclosed",
       state: caps.length ? "done" : "unknown" });
     events.push({ label: "Vault deployed",
       detail: pr.vault_address ? "BSC testnet · " + String(pr.vault_address).slice(0, 6) + "…" + String(pr.vault_address).slice(-4) : "not deployed yet",
@@ -108,6 +117,7 @@
 
   var api = { CAPS: CAPS, ONBOARDING: ONBOARDING, WHO_SEES_WHAT: WHO_SEES_WHAT,
     MATRIX_HEAD: MATRIX_HEAD, qualityMeter: qualityMeter,
+    fmtNum: fmtNum, fmtDate: fmtDate,
     sealedAskVisual: sealedAskVisual, trustTimeline: trustTimeline };
   global.SealedScopeUx = api;
   if (typeof module !== "undefined" && module.exports) module.exports = api;
@@ -170,10 +180,10 @@
     if (v.sealed) mount.appendChild(el("p", "hint small",
       "🔒 The ask and severity are FHE-sealed. Bars below are public caps only — nothing here is sized by the ask."));
     else mount.appendChild(el("p", "hint small",
-      "Only you see your ask (" + v.ask + "). Payout per tier = min(ask, cap), claimed once."));
+      "Only you see your ask (" + fmtNum(v.ask) + "). Payout per tier = min(ask, cap), claimed once."));
     v.rows.slice(1).forEach(function (r) {
       var row = el("div", "sealed-row");
-      row.appendChild(el("span", "sealed-tier", r.tier + " ≤ " + r.cap));
+      row.appendChild(el("span", "sealed-tier", r.tier + " ≤ " + fmtNum(r.cap)));
       var bar = el("span", "sealed-bar");
       var capFill = el("span", "sealed-cap-fill");
       capFill.style.width = Math.max(r.capPct, 2) + "%";
@@ -185,7 +195,7 @@
       }
       row.appendChild(bar);
       row.appendChild(el("b", "sealed-pay",
-        v.sealed ? "🔒 sealed" : "pays " + r.payout));
+        v.sealed ? "🔒 sealed" : "pays " + fmtNum(r.payout)));
       mount.appendChild(row);
     });
   };
@@ -218,10 +228,30 @@
 
   // ---- onboarding wizard ----
   var DONE_KEY = "sealedscope.onboarding.done.";
+  var STATE_KEY = "sealedscope.onboarding.state";
   function initWizard() {
     var mount = doc.getElementById("onboarding-wizard");
     if (!mount) return;
-    var role = "researcher", step = 0;
+    // State survives page changes (and reloads): role + step per
+    // role are restored, so following a step CTA to another page
+    // and coming back never restarts the wizard at Hunter step 1.
+    var saved = {};
+    try { saved = JSON.parse(global.localStorage.getItem(STATE_KEY) || "{}") || {}; }
+    catch (e) { saved = {}; }
+    var steps = (saved.steps && typeof saved.steps === "object") ? saved.steps : {};
+    var role = ONBOARDING[saved.role] ? saved.role : "researcher";
+    var step = Math.min(Math.max(+steps[role] || 0, 0),
+      ONBOARDING[role].steps.length - 1);
+    function saveState() {
+      steps[role] = step;
+      try { global.localStorage.setItem(STATE_KEY,
+        JSON.stringify({ role: role, steps: steps })); } catch (e) {}
+    }
+    function routeRole() {
+      var m = /^#\/(program|admin|researcher|auditor)/.exec(
+        (global.location && global.location.hash) || "");
+      return m ? m[1] : null;
+    }
     function done(roleKey) {
       try { return global.localStorage.getItem(DONE_KEY + roleKey) === "1"; }
       catch (e) { return false; }
@@ -230,7 +260,7 @@
       var data = ONBOARDING[role];
       mount.textContent = "";
       mount.appendChild(el("h3", null, "Start here — pick your role"));
-      var roles = el("div", "login-roles");
+      var roles = el("div", "login-roles onboarding-roles");
       roles.setAttribute("role", "group");
       roles.setAttribute("aria-label", "Onboarding role");
       Object.keys(ONBOARDING).forEach(function (key) {
@@ -238,7 +268,12 @@
           ONBOARDING[key].label + (done(key) ? " ✓" : ""));
         b.type = "button";
         b.setAttribute("aria-pressed", key === role ? "true" : "false");
-        b.onclick = function () { role = key; step = 0; render(); };
+        b.onclick = function () {
+          role = key;
+          step = Math.min(Math.max(+steps[role] || 0, 0),
+            ONBOARDING[role].steps.length - 1);
+          saveState(); render();
+        };
         roles.appendChild(b);
       });
       mount.appendChild(roles);
@@ -249,7 +284,7 @@
         again.type = "button";
         again.onclick = function () {
           try { global.localStorage.removeItem(DONE_KEY + role); } catch (e) {}
-          step = 0; render();
+          step = 0; saveState(); render();
         };
         mount.appendChild(again);
         return;
@@ -268,7 +303,7 @@
       if (step > 0) {
         var back = el("button", null, "← Back");
         back.type = "button";
-        back.onclick = function () { step--; render(); };
+        back.onclick = function () { step--; saveState(); render(); };
         row.appendChild(back);
       }
       var cta = el("a", "onboarding-cta", s.cta + " →");
@@ -282,13 +317,26 @@
           try { global.localStorage.setItem(DONE_KEY + role, "1"); } catch (e) {}
           step = 0;
         } else step++;
-        render();
+        saveState(); render();
       };
       row.appendChild(next);
       card.appendChild(row);
       mount.appendChild(card);
     }
-    render();
+    // Arriving on a role page shows that role's steps; other pages
+    // keep whatever role/step the reader left off at.
+    function syncFromRoute() {
+      var rr = routeRole();
+      if (rr && rr !== role) {
+        role = rr;
+        step = Math.min(Math.max(+steps[role] || 0, 0),
+          ONBOARDING[role].steps.length - 1);
+        saveState();
+      }
+      render();
+    }
+    global.addEventListener("hashchange", syncFromRoute);
+    syncFromRoute();
   }
   if (doc.readyState === "loading")
     doc.addEventListener("DOMContentLoaded", initWizard);

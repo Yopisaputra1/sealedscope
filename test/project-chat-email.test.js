@@ -13,7 +13,7 @@ const fn = read("supabase/functions/chat-email-notifications/index.ts");
 
 // UI: chat inside the project page, login only.
 ok(html.includes('id="sbProjectChat" hidden') &&
-   html.includes("Project chat") && html.includes("Login only"),
+   html.includes("Project chat") && html.includes("Sign-in only"),
    "project chat block hidden until login/detail");
 ok(html.indexOf('id="sbProjectChat"') > html.indexOf('id="project-directory"') &&
    html.indexOf('id="sbProjectChat"') < html.indexOf('id="real-app"'),
@@ -21,8 +21,8 @@ ok(html.indexOf('id="sbProjectChat"') > html.indexOf('id="project-directory"') &
 ok(html.includes("never post report details, proof, ask amounts or secrets"),
    "project chat warns against leaking report details/amounts");
 ok(js.includes("if(me) {") && js.includes("openProjectChat(pr)") &&
-   js.includes("Sign in to join this project's chat"),
-   "chat opens only signed-in; anon gets sign-in hint");
+   js.includes("Sign in to join the chat") && js.includes("Sign in to chat"),
+   "chat opens only signed-in; anon gets sign-in panel CTA");
 ok(js.includes("clearProjectChat()") && js.includes("projectChatSeq++"),
    "logout/hide clears project chat + invalidates in-flight loads");
 ok(js.includes('sb.from("project_messages")') &&

@@ -19,6 +19,28 @@
     duplicate: "Duplicate", retesting: "Retesting", resolved: "Resolved"
   };
   var DAY = 864e5;
+  // One number/date voice everywhere (public audit 2027-01-01):
+  // caps with thousands separators, dates as "1 Jan 2027" (never
+  // locale-ambiguous 1/2/2027), datetimes add 24h time.
+  function fmtNum(n) {
+    var v = Number(n);
+    return Number.isFinite(v) ? v.toLocaleString("en-US") : "—";
+  }
+  function fmtDate(v) {
+    var t = typeof v === "number" ? v : Date.parse(v || "");
+    return Number.isFinite(t)
+      ? new Date(t).toLocaleDateString("en-GB",
+          { day: "numeric", month: "short", year: "numeric" })
+      : null;
+  }
+  function fmtDateTime(v) {
+    var t = typeof v === "number" ? v : Date.parse(v || "");
+    return Number.isFinite(t)
+      ? new Date(t).toLocaleString("en-GB",
+          { day: "numeric", month: "short", year: "numeric",
+            hour: "2-digit", minute: "2-digit", hour12: false })
+      : "—";
+  }
 
   function isOpen(status) { return OPEN.indexOf(status) !== -1; }
   function isDecided(status) { return DECIDED.indexOf(status) !== -1; }
@@ -325,11 +347,11 @@
     };
   }
   // Card badges, each backed by a real field or platform rule:
-  // Live/Paused from status, Sealed payout is the product rule,
+  // Open/Paused from status, Sealed payout is the product rule,
   // Safe harbor only when the project published one, PoC required
   // because the submit form rejects steps/proof under 10 chars.
   function projectBadges(pr) {
-    var badges = [submissionsOpen(pr) ? "Live"
+    var badges = [submissionsOpen(pr) ? "Open"
       : pr && pr.status === "active" ? "Submissions paused" : "Paused",
       "Sealed payout"];
     if (isPrivate(pr)) badges.push("Private · invite-only");
@@ -409,7 +431,7 @@
   function projectHealth(pr) {
     var checks = [
       { label: "Submissions open", ok: submissionsOpen(pr) },
-      { label: "Vault live", ok: !!pr.vault_address },
+      { label: "Vault deployed", ok: !!pr.vault_address },
       { label: "Safe harbor published", ok: !!String(pr.safe_harbor || "").trim() },
       { label: "Auditor disclosed", ok: !!pr.auditor_address },
       { label: "SLA published", ok: Number(pr.sla_days) > 0 }
@@ -591,6 +613,7 @@
     OPEN: OPEN, TRIAGE_OPEN: TRIAGE_OPEN, DECIDED: DECIDED, VALID: VALID,
     LABELS: LABELS, isOpen: isOpen, isDecided: isDecided, isValid: isValid,
     statusLabel: statusLabel, statusTone: statusTone, slaDays: slaDays, submittedAt: submittedAt,
+    fmtNum: fmtNum, fmtDate: fmtDate, fmtDateTime: fmtDateTime,
     deadlineAt: deadlineAt, daysUntil: daysUntil, slaState: slaState,
     deadlineLabel: deadlineLabel, projectName: projectName, ageDays: ageDays,
     queueSort: queueSort, queueFilter: queueFilter,

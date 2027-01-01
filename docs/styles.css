@@ -758,3 +758,75 @@ body[data-page="verify"] #real-app{max-width:520px;margin:20px auto}
 .submit-checklist .check-row{align-items:flex-start;margin:8px 0}
 .process-steps{padding-left:20px}
 .process-steps li{margin:8px 0}
+
+/* ---------- public audit fixes (2027-01-01) ---------- */
+/* Onboarding has 4 roles: the 3-column picker wrapped the 4th onto
+   its own row and "Project Owner" overflowed on mobile. */
+.onboarding-roles{grid-template-columns:repeat(4,1fr)}
+.onboarding-roles .login-role{white-space:normal;line-height:1.25;
+  padding:10px 6px;min-height:44px}
+@media(max-width:640px){
+  .onboarding-roles{grid-template-columns:1fr 1fr;border-radius:16px}
+}
+/* Project card: main area and Watch are separate buttons. */
+.project-card-main{display:flex;flex-direction:column;gap:10px;flex:1;
+  width:100%;text-align:left;background:transparent;border:0;
+  padding:0;color:inherit;font:inherit;cursor:pointer}
+.project-card-main>*{width:100%}
+.project-card-dates{display:block}
+.project-card-foot{flex-wrap:wrap;align-items:center}
+.project-card-foot .watch-btn{margin-left:auto}
+.project-card-foot .project-open{background:transparent;border:0;
+  padding:8px 4px;font:inherit;cursor:pointer}
+.watch-btn{white-space:nowrap}
+@media(max-width:640px){
+  .project-card-foot .watch-btn{flex:1 1 auto;padding:11px 14px}
+  .project-detail>.watch-btn{display:block;width:100%;padding:12px 14px}
+  .project-card-head{flex-wrap:wrap}
+}
+/* One submit CTA on mobile: the sticky bar, not aside + sticky. */
+@media(max-width:899px){.project-aside .aside-cta{display:none}}
+/* Header Sign in is a duplicate CTA on the Sign in page itself. */
+body[data-page="login"] #sbDashSignIn{display:none}
+/* Empty-state next steps. */
+.empty-state p{margin:0 0 6px}
+.empty-cta-row{justify-content:center;margin-top:10px}
+.empty-cta{border:1px solid var(--line-2);border-radius:999px;
+  padding:9px 16px;color:var(--accent);text-decoration:none;
+  font-weight:700;font-size:14px;background:var(--card)}
+.empty-cta:hover{border-color:var(--accent)}
+/* Privacy & Terms: same hero, nav, cards and measure as the app. */
+body[data-page="privacy"] .hero{padding:36px 0 4px}
+body[data-page="privacy"] h1{font-size:clamp(30px,5vw,40px)}
+body[data-page="privacy"] .card{max-width:820px}
+body[data-page="privacy"] .card h2{margin:0 0 12px;font-size:21px}
+body[data-page="privacy"] .card h3{margin:22px 0 8px;font-size:16px}
+body[data-page="privacy"] .note{max-width:72ch}
+body[data-page="privacy"] ul.note{padding-left:20px;line-height:1.7}
+body[data-page="privacy"] li{margin:6px 0}
+@media(max-width:640px){
+  body[data-page="privacy"] .gh-link{display:inline-block}
+}
+
+/* ---------- Villain public audit (2027-01-01) ---------- */
+/* One demo mode, stated once on every page. */
+.mode-bar{margin:12px 0 0;padding:8px 14px;border:1px solid rgba(245,196,81,.4);
+  background:rgba(245,196,81,.07);color:var(--warn);border-radius:999px;
+  font-size:13px;font-weight:650;text-align:center}
+.mode-bar b{text-transform:uppercase;letter-spacing:.05em}
+/* Proof links up front, not buried in a fold. */
+#proof-bar{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;
+  margin:18px 0 4px;padding:12px 16px;border:1px solid var(--line);
+  border-radius:12px;background:var(--card);font-size:14px}
+.proof-bar-label{font-weight:800}
+#proof-bar a{font-weight:700;text-decoration:none}
+#proof-bar a:hover{text-decoration:underline}
+.proof-pending{color:var(--faint);font-weight:600}
+html[data-route]:not([data-route="home"]):not([data-route="how"]) #proof-bar{display:none!important}
+html[data-route]:not([data-route="notfound"]) #notfound-page{display:none!important}
+#notfound-page .btn-row{justify-content:flex-start}
+/* Sign-in panel in Chat/Submit tabs: a next step, not a dead end. */
+.signin-panel{border:1px solid var(--line-2);border-radius:12px;
+  background:var(--bg-2);padding:18px;margin:12px 0;display:grid;gap:6px}
+.signin-panel h3{margin:0;font-size:16px}
+.signin-panel .empty-cta{justify-self:start;margin-top:8px}
