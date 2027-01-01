@@ -61,9 +61,9 @@ for (const dir of ["frontend", "docs"]) {
   ok(v.includes(".lb-empty-steps li{display:grid;height:100%") &&
      v.includes("grid-template-rows:auto 1fr"),
      dir + ": leaderboard 3 steps aligned");
-  ok(html.includes("styles.css?v=20270102-qapolish") &&
-     html.includes("dashboard.js?v=20270102-qapolish") &&
-     html.includes("trio-ideas.js?v=20270102-qapolish"),
+  ok(html.includes("styles.css?v=20270102-shellv14") &&
+     html.includes("dashboard.js?v=20270102-shellv14") &&
+     html.includes("trio-ideas.js?v=20270102-shellv14"),
      dir + ": cache-bust qapolish");
 }
 // Signup timeout + retry (Salsa QA) and flexible mobile header.
@@ -83,7 +83,7 @@ for (const dir of ["frontend", "docs"]) {
      dir + ": retry button + slow warning");
   ok(sb.includes("ctl.abort(), 8000"),
      dir + ": auth settings fetch aborts at 8s");
-  ok(html.includes("supabase-app.js?v=20270102-qapolish"),
+  ok(html.includes("supabase-app.js?v=20270102-shellv14"),
      dir + ": cache-bust supabase-app qapolish");
   const h = css.slice(css.indexOf("Header mobile flexible"));
   ok(h.includes("gap:clamp(6px,2vw,12px)") &&

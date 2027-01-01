@@ -2430,3 +2430,163 @@ body[data-page="login"] #sbStatus:empty{display:none}
 .split-panel{justify-content:flex-start}
 .split-sealed{margin-top:10px;padding-top:0}
 .split-envelope{padding:14px}
+
+/* ===== SHELL SYSTEM v14 (2027-01-02) — one system, forward =====
+   Authoritative shell: one container, one gutter, one spacing
+   scale, one nav, one card rhythm. Earlier layers keep component
+   paint; every shell geometry decision below wins by order.
+   References: Immunefi (dense program surface), Cantina
+   (opportunities + decision strip), Linear (hairlines, keyboard,
+   tight density). No revert: features/data untouched. */
+:root{
+  --shell-max:1120px; --gutter:clamp(16px,4vw,32px);
+  --sp-1:4px; --sp-2:8px; --sp-3:12px; --sp-4:16px; --sp-5:24px; --sp-6:32px;
+  --header-h:57px; --bottomnav-h:60px;
+  --card-pad:18px; --radius:14px; --radius-s:10px; --radius-pill:999px;
+  color-scheme:dark;
+}
+html{scroll-padding-top:calc(var(--header-h) + var(--sp-3));
+  scroll-padding-bottom:calc(var(--bottomnav-h) + env(safe-area-inset-bottom) + var(--sp-3))}
+body{overflow-x:clip}
+/* One container: same left edge on every page/POV. */
+.wrap{width:min(var(--shell-max),100%);max-width:var(--shell-max);
+  margin-inline:auto;padding-inline:var(--gutter);
+  padding-bottom:var(--sp-6);min-height:auto}
+.wrap>*{min-width:0}
+#leaderboard-page,#real-app,#receipt-page,#auditor-panel,
+body[data-page="login"] #real-app,body[data-page="signup"] #real-app,
+body[data-page="verify"] #real-app{max-width:none;width:100%;margin-inline:0}
+/* Header: flexible brand, primary CTA, never clipped 320px+. */
+.topbar{margin-inline:calc(var(--gutter) * -1);padding-inline:var(--gutter);
+  padding-block:var(--sp-2);min-height:var(--header-h)}
+.topbar-row{display:flex;align-items:center;gap:clamp(8px,2vw,16px);min-width:0}
+.brand{flex:1 1 auto;min-width:0;gap:var(--sp-2)}
+.brand-mark{width:clamp(24px,7vw,30px);height:clamp(24px,7vw,30px);flex:0 0 auto}
+.logo{font-size:clamp(14px,4.4vw,18px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.topbar-actions{flex:0 0 auto;display:inline-flex;align-items:center;gap:var(--sp-2);min-width:0}
+.header-signin{display:inline-flex;align-items:center;min-height:40px;
+  padding:8px clamp(10px,3vw,16px);white-space:nowrap;flex:0 0 auto;
+  background:var(--ink);color:#0b0c10;border:1px solid var(--ink);
+  border-radius:var(--radius-pill);font-weight:800;text-decoration:none}
+.header-signin:hover{filter:brightness(.92);border-color:var(--ink)}
+body[data-page="login"] #sbDashSignIn{display:inline-flex}
+/* One nav system: page-nav desktop, bottom-nav mobile public,
+   hamburger only signed-in/detail/auth. Same active treatment. */
+.page-nav{display:flex;gap:var(--sp-1);flex-wrap:wrap;padding-block:var(--sp-2)}
+.page-nav a,.bottom-nav a{border-radius:var(--radius-pill);text-decoration:none}
+.page-nav a.on,.bottom-nav a.on{background:var(--accent);color:var(--accent-ink);font-weight:800}
+.bottom-nav{height:calc(var(--bottomnav-h) + env(safe-area-inset-bottom));
+  padding-bottom:env(safe-area-inset-bottom)}
+@media(max-width:899px){
+  body[data-auth="signed-out"] .wrap,
+  body[data-auth="pending"] .wrap{
+    padding-bottom:calc(var(--bottomnav-h) + env(safe-area-inset-bottom) + var(--sp-4))}
+  body[data-detail="1"] .wrap{
+    padding-bottom:calc(84px + env(safe-area-inset-bottom))}
+}
+/* Banner: one slim line, no wasted row. */
+.mode-bar{margin:var(--sp-2) 0 0;padding:5px 10px;font-size:12px;
+  line-height:1.35;border-radius:var(--radius-pill);white-space:normal}
+/* Hero: text left, formula card right — no empty right half. */
+.hero{display:grid;grid-template-columns:minmax(0,1fr);gap:var(--sp-3);
+  padding-block:var(--sp-5) var(--sp-4);max-width:none;margin-inline:0;text-align:left}
+.hero h1,.hero .sub{margin:0;max-width:34ch}
+.hero .sub{max-width:62ch}
+.hero .formula{margin:0;align-self:start;justify-self:start;
+  padding:var(--sp-3) var(--sp-4);border:1px solid var(--line-2);
+  border-radius:var(--radius);background:var(--card);font-family:var(--mono)}
+@media(min-width:900px){
+  .hero{grid-template-columns:minmax(0,1.5fr) minmax(230px,.5fr);align-items:start}
+  .hero .formula{grid-column:2;grid-row:1 / span 2;justify-self:stretch;text-align:center}
+  body[data-page="home"] .hero{max-width:none;margin-inline:0;text-align:left}
+}
+/* Cards: one rhythm, no nested-card voids. */
+.card,.box{padding:var(--card-pad);border-radius:var(--radius)}
+.card .card,.box .box,.card .box,.box .card{
+  border:0;background:transparent;padding:0;box-shadow:none}
+section,.dashboard,.welcome-guide{margin-block:var(--sp-4)}
+input[type="checkbox"],input[type="radio"]{accent-color:var(--accent);
+  width:18px;height:18px;flex:0 0 auto}
+label{margin-top:var(--sp-3);margin-bottom:var(--sp-1)}
+input,select,textarea{margin-top:0}
+/* Opportunities: search always visible, saved search after results,
+   no 60% void. */
+#sbProjectControls{display:flex!important;flex-wrap:wrap;gap:var(--sp-2);align-items:center}
+#sbProjectControls input[type="text"]{flex:1 1 220px;min-width:0}
+#sbProjectFeed{display:flex;flex-direction:column;gap:var(--sp-3)}
+#sbSavedSearch{order:9}
+#sbProjects{order:8}
+.shell-decision{display:flex;align-items:center;gap:var(--sp-3);flex-wrap:wrap;
+  padding:8px 12px;border:1px solid var(--line);border-radius:var(--radius-pill);
+  background:var(--card);font-size:13px;color:var(--muted)}
+.shell-decision-text{flex:1 1 auto;min-width:0}
+.project-feed{display:grid;gap:var(--sp-3)}
+@media(min-width:900px){.project-feed{grid-template-columns:repeat(auto-fill,minmax(330px,1fr))}}
+.project-card{height:100%}
+/* Detail: tabs tight, sticky rail in-flow, no nested scroll. */
+.project-tabs{display:flex;gap:var(--sp-1);flex-wrap:wrap;margin-block:var(--sp-3)}
+.project-tab{padding:8px 14px;border-radius:var(--radius-pill)}
+@media(min-width:900px){
+  .project-aside{position:sticky;top:calc(var(--header-h) + var(--sp-4));
+    max-height:none;overflow:visible}
+}
+/* How: flow strip first, then simulator, FAQ last. */
+.shell-flow{display:grid;gap:var(--sp-2);list-style:none;margin:0 0 var(--sp-4);padding:0}
+@media(min-width:760px){.shell-flow{grid-template-columns:repeat(4,1fr)}}
+.shell-flow li{border:1px solid var(--line);border-radius:var(--radius);
+  background:var(--card);padding:var(--sp-3);display:flex;flex-direction:column;gap:4px}
+.shell-flow span{color:var(--muted);font-size:13px}
+#how-page .fold{margin-block:var(--sp-2)}
+/* Verify: labels hug inputs, two-column desktop, gated copy. */
+#receipt-page{display:grid;gap:0}
+#receipt-page label{margin-top:var(--sp-3)}
+@media(min-width:760px){
+  #receipt-page{grid-template-columns:1fr 1fr;column-gap:var(--sp-4)}
+  #receipt-page>p,#receipt-page>.btn-row,#receipt-page>#rcResult{grid-column:1 / -1}
+}
+#rcCopyLink:disabled{opacity:.45;cursor:not-allowed}
+/* Auth: Show inside the field; segmented role picker; meter. */
+.pw-row{position:relative;display:block}
+.pw-row input{width:100%;padding-right:72px}
+.pw-row button{position:absolute;right:6px;top:50%;transform:translateY(-50%);
+  min-height:34px;padding:4px 12px;border-radius:var(--radius-pill)}
+.login-roles{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;
+  padding:4px;border:1px solid var(--line-2);border-radius:var(--radius-pill);
+  background:var(--card-2)}
+.login-role{border:0;background:transparent;color:var(--muted);
+  border-radius:var(--radius-pill);padding:10px 6px;font-weight:700;min-height:44px}
+.login-role.on{background:var(--accent);color:var(--accent-ink)}
+.feat-meter-wrap{min-height:22px}
+#real-app{display:grid;gap:var(--sp-4)}
+@media(min-width:900px){
+  body[data-page="login"] #real-app,body[data-page="signup"] #real-app,
+  body[data-page="verify"] #real-app{grid-template-columns:minmax(0,1.2fr) minmax(260px,.8fr)}
+}
+/* Shell idea surfaces. */
+.shell-preflight{border:1px solid var(--line-2);border-radius:var(--radius);
+  background:var(--card);padding:var(--sp-3) var(--sp-4);margin-block:var(--sp-4)}
+.shell-preflight.ready{border-color:var(--accent)}
+.shell-preflight-head{display:flex;justify-content:space-between;gap:var(--sp-3)}
+.shell-preflight-score{font-family:var(--mono);color:var(--accent);font-weight:800}
+.shell-preflight-bar{height:6px;border-radius:99px;background:var(--line);
+  overflow:hidden;margin-block:var(--sp-2)}
+.shell-preflight-bar i{display:block;height:100%;width:0;background:var(--accent);
+  transition:width .2s ease}
+.shell-preflight-list{display:grid;gap:2px;list-style:none;margin:0;padding:0;font-size:13px}
+@media(min-width:640px){.shell-preflight-list{grid-template-columns:1fr 1fr}}
+.shell-preflight-list .ok{color:var(--accent)}
+.shell-preflight-list .missing{color:var(--muted)}
+.shell-scope-check{border:1px solid var(--line-2);border-radius:var(--radius);
+  background:var(--card);padding:var(--sp-3) var(--sp-4);margin-block:var(--sp-3)}
+.shell-scope-row{display:flex;gap:var(--sp-3);flex-wrap:wrap;align-items:center;margin-top:var(--sp-2)}
+.shell-scope-row input{flex:1 1 240px;min-width:0}
+.shell-scope-verdict{flex:1 1 220px;font-size:13px;color:var(--muted)}
+.shell-scope-verdict.in{color:var(--accent);font-weight:700}
+.shell-scope-verdict.out{color:var(--danger);font-weight:700}
+.shell-keys{position:fixed;inset:auto var(--gutter) calc(var(--bottomnav-h) + 16px) auto;
+  z-index:120;max-width:min(420px,calc(100vw - 32px));padding:var(--sp-4);
+  border:1px solid var(--line-2);border-radius:var(--radius);
+  background:var(--card);box-shadow:0 18px 45px rgba(0,0,0,.45)}
+.shell-keys kbd{font-family:var(--mono);border:1px solid var(--line-2);
+  border-bottom-width:2px;border-radius:6px;padding:1px 6px;background:var(--card-2)}
+footer{margin-top:var(--sp-5);padding-bottom:var(--sp-2)}

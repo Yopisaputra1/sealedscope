@@ -45,9 +45,9 @@ for (const dir of ["frontend", "docs"]) {
   ok(v.includes("grid-template-columns:1fr 1.15fr 1fr") &&
      v.includes(".split-sealed{margin-top:10px"),
      dir + ": Hunter/Triager centre gap tight");
-  ok(html.includes("styles.css?v=20270102-qapolish") &&
-     html.includes("dashboard.js?v=20270102-qapolish") &&
-     html.includes("supabase-app.js?v=20270102-qapolish"),
+  ok(html.includes("styles.css?v=20270102-shellv14") &&
+     html.includes("dashboard.js?v=20270102-shellv14") &&
+     html.includes("supabase-app.js?v=20270102-shellv14"),
      dir + ": cache-bust qapolish");
 }
 console.log(`qa-polish-v13: ${pass} PASS, ${fail} FAIL`);

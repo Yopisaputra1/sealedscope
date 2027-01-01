@@ -58,8 +58,8 @@ for (const dir of ["frontend", "docs"]) {
      !html.includes("claim tx format. Testnet mock cUSDT"),
      dir + ": repeated testnet disclaimer trimmed");
   // cache-bust bumped for changed assets
-  ok(html.includes("styles.css?v=20270102-qapolish") &&
-     html.includes("supabase-app.js?v=20270102-qapolish") &&
+  ok(html.includes("styles.css?v=20270102-shellv14") &&
+     html.includes("supabase-app.js?v=20270102-shellv14") &&
      html.includes("pages.js?v=20270102-screenshotv12"),
      dir + ": cache-bust mobilep0");
 }

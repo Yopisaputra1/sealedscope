@@ -270,3 +270,19 @@ bottom void. Home Hunter/Triager centre envelope column
 narrower (1.15fr), gap 10px, sealed line follows content
 instead of auto-margin. Screenshot QA desktop+mobile all
 POVs still required before claiming clean.
+
+## Shell system v14 (2027-01-02) — forward, no revert
+One authoritative shell layer in `styles.css` + `frontend/shell.js`:
+one container (`--shell-max:1120px`), one gutter, one spacing scale,
+one nav active treatment, flexible header (brand shrinks, CTA swaps
+Sign in/Create account and stays primary on auth pages), slim mode
+banner, hero formula card fills the right column, Opportunities
+search always visible with saved searches after results, nested
+cards flattened, mint checkboxes, How flow → simulator → FAQ,
+Verify labels hug inputs with copy-link gated until a passing
+verify, password Show inside the field, segmented role picker.
+Real ideas applied: Immunefi submit preflight checklist, Immunefi
+scope checker on detail, Cantina Opportunities decision strip
+(count + active filters + clear), Linear keyboard (`?`, `g`+key,
+`/` search). Screenshot QA desktop+mobile still required before
+any clean/perfect claim.
