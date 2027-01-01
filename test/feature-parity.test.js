@@ -65,4 +65,62 @@ const matrix = fs.readFileSync(path.join(__dirname, "../FEATURE-MATRIX.md"), "ut
 ok(matrix.includes("Immunefi") && matrix.includes("Cantina") && matrix.includes("❌"),
    "feature matrix honest gaps");
 
+// --- Opportunities surface batch (Immunefi/Cantina) ---
+const PR = (id, extra = {}) => ({ id, slug: id, name: id, status: "active",
+  tier_caps: [0, 100, 500, 2000, 10000], ...extra });
+const stats = D.projectStats([PR("a", { vault_address: "0x1" }), PR("b"),
+  PR("c", { status: "paused", tier_caps: [0, 50] })]);
+ok(stats.open === 2 && stats.vaultLive === 1 && stats.highestCap === 10000,
+   "platform stats from loaded public rows only");
+ok(D.projectStats([]).highestCap === 0, "empty stats honest zero");
+const fc = D.projectFilterCounts([PR("a", { vault_address: "0x1" }), PR("b")],
+  new Set(["b"]));
+ok(fc.all === 2 && fc.active === 2 && fc.vault === 1 && fc.watching === 1,
+   "filter chip counts");
+ok(D.projectBadges(PR("a", { safe_harbor: "yes" })).join() ===
+   "Live,Sealed payout,Safe harbor,PoC required", "badges from real fields");
+ok(!D.projectBadges(PR("a")).includes("Safe harbor"),
+   "no safe-harbor badge without published text");
+ok(D.projectBadges(PR("a", { status: "paused" }))[0] === "Paused", "paused badge");
+ok(!D.projectBadges(PR("a", { safe_harbor: "x" })).join(" ").match(/KYC|deposit/i),
+   "no KYC/deposit badge claimed");
+// Leaderboard search keeps original rank; score bar bounded.
+const lb = [{ pseudonym: "alice", reputation_points: 30, reports_valid: 3, accepted_ratio: 1 },
+            { pseudonym: "bob", reputation_points: 10, reports_valid: 1, accepted_ratio: 0.5 }];
+ok(D.leaderboardFilter(lb, "bob")[0].rank === 2, "search keeps true rank");
+ok(D.leaderboardFilter(lb, "").length === 2, "empty search shows all");
+ok(D.scorePercent(15, 30) === 50 && D.scorePercent(99, 30) === 100 &&
+   D.scorePercent(5, 0) === 0, "score percent bounded");
+ok(D.hunterBadges(lb[0], 1).includes("Top 1") &&
+   D.hunterBadges(lb[0], 1).includes("80%+ accepted"), "metric badges");
+ok(D.hunterBadges(lb[1], 2).includes("First valid report"), "first valid badge");
+// Static wiring + negative guards (QC): public surface must not leak.
+ok(html.includes('id="sbProjectStats"') && html.includes('id="sbProjectClear"') &&
+   html.includes('id="sbProjectResultCount"') && html.includes("Opportunities"),
+   "opportunities stats/clear/count in page");
+ok(html.includes('id="sbLeaderboardSearch"') && html.includes('id="sbHunterProfile"'),
+   "leaderboard search + public profile in page");
+ok(app.includes("renderProjectStats") && app.includes("showHunterProfile") &&
+   app.includes("renderLeaderboard") && app.includes("project-layout") &&
+   app.includes("project-mobile-cta"), "surface renderers wired");
+ok(app.includes('.eq("status", "active")'),
+   "directory query only active projects (RLS is the gate, not hidden buttons)");
+// Negative: stats/profile code paths reference no sealed/private fields.
+const statsBlock = app.slice(app.indexOf("function renderProjectStats"),
+  app.indexOf("function renderProjects()"));
+ok(!/payout|earner|ask|tier(?!_caps)|report_count/i.test(
+     statsBlock.replace(/No payout totals[^\n]*/, "")),
+   "stats show no payout/earner/ask/report-count");
+const profileBlock = app.slice(app.indexOf("function showHunterProfile"),
+  app.indexOf("function renderLeaderboard()"));
+ok(!/\.email|wallet_address|\.title|sealed_ask|claim_amount/i.test(profileBlock),
+   "public profile reads no email/wallet/title/amount fields");
+ok(!/fully private|100% private|completely anonymous/i.test(html + app),
+   "no fully-private overclaim");
+const css = fs.readFileSync(path.join(__dirname, "../frontend/styles.css"), "utf8");
+ok(css.includes(".project-mobile-cta") && css.includes("position:sticky") &&
+   !/\.project-mobile-cta\{[^}]*position:fixed/.test(css),
+   "mobile CTA sticky in-flow, never fixed overlay over form");
+ok(css.includes("grid-template-columns:minmax(0,1fr) 320px"),
+   "detail two-column desktop");
 console.log("feature-parity: " + n + " PASS");

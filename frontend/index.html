@@ -102,8 +102,12 @@ document.documentElement.dataset.route=(m&&ok[m[1]])?m[1]:"home";})();</script>
 <section id="leaderboard-page" style="display:none" aria-label="Hunter leaderboard">
   <div class="box">
     <h3>Hunter reputation</h3>
-    <p>Reputation points from valid reports — 10 per valid report plus 5 per tier level, plus 2 per duplicate. Points, never money: ask and claim amounts are FHE-sealed and never rank anyone. Only Hunters with at least one valid report are ranked.</p>
+    <p>Reputation points from valid reports — flat 10 per valid report, plus 2 per duplicate of a valid original (max 3 per original). Tier never multiplies points. Points, never money: ask and claim amounts are FHE-sealed and never rank anyone. Only Hunters with at least one valid report are ranked. Tap a Hunter for their public profile.</p>
+    <div class="feed-toolbar">
+      <input id="sbLeaderboardSearch" type="text" placeholder="Search Hunters by pseudonym…" aria-label="Search Hunters">
+    </div>
     <div id="sbLeaderboard" class="sb-reports" aria-live="polite"><p class="hint small">Loading leaderboard…</p></div>
+    <div id="sbHunterProfile" hidden></div>
   </div>
 </section>
 
@@ -129,8 +133,9 @@ document.documentElement.dataset.route=(m&&ok[m[1]])?m[1]:"home";})();</script>
 <div class="project-directory" id="project-directory" style="display:none">
   <div id="sbProjectFeed">
     <div class="project-feed-head">
-      <div><h2>Open projects</h2><p class="hint">Browse bug-bounty projects — no account needed. Open one to read its scope, rewards and rules before you test or submit anything.</p></div>
+      <div><h2>Opportunities</h2><p class="hint">Browse open bug-bounty projects — no account needed. Open one to read its scope, rewards and rules before you test or submit anything. Payouts are sealed: the Triager approves blind and the contract pays min(ask, cap) once.</p></div>
     </div>
+    <div id="sbProjectStats" class="profile-stats" aria-label="Platform statistics"></div>
     <div class="guide-grid project-guide" aria-label="How to read a project">
       <div class="box"><h4>How to read a card</h4><p><b>Status</b> tells you if reports are open. <b>Scope</b> is what may be tested. <b>Top cap</b> is the highest public reward ceiling. <b>Vault</b> shows whether the payout vault is deployed.</p></div>
       <div class="box"><h4>Before submitting</h4><p>Open the project and check in-scope, out-of-scope, safe harbor, disclosure rules, SLA, tier caps and the disclosed Auditor. If it is not listed as in scope, do not test it.</p></div>
@@ -149,7 +154,9 @@ document.documentElement.dataset.route=(m&&ok[m[1]])?m[1]:"home";})();</script>
       <button type="button" class="chip" data-project-filter="active" aria-pressed="false">Open for reports</button>
       <button type="button" class="chip" data-project-filter="vault" aria-pressed="false">Vault live</button>
       <button type="button" class="chip" data-project-filter="watching" aria-pressed="false">★ Watching</button>
+      <button type="button" class="chip" id="sbProjectClear" hidden>Clear filters</button>
     </div>
+    <p class="hint small" id="sbProjectResultCount" aria-live="polite"></p>
     <div id="sbProjects" class="project-feed"><p class="hint small">Loading projects…</p></div>
   </div>
   <div id="sbProjectDetail" class="project-detail" hidden></div>

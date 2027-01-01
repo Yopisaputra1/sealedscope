@@ -915,19 +915,68 @@
     watchBtn.onclick=()=>{const on=toggleWatch(pr);
       watchBtn.textContent=on?"★ Watching — tap to unwatch":"☆ Watch this project";};
     d.appendChild(watchBtn);
-    if(pr.description) d.appendChild(el("p","project-description",pr.description));
-    const facts=el("div","project-facts");
-    [["Highest reward cap",String(maxCap(pr))+" cUSDCMock"],["Tier caps",capsText(pr.tier_caps)],
-     ["Vault",pr.vault_address?"Deployed · BSC testnet":"Not deployed yet"],
-     ["Reports",pr.vault_address?"Open after funding":"Open after vault deploy + fund"]]
-     .forEach(([k,v])=>{const f=el("div","project-fact");f.append(el("span",null,k),el("b",null,v));facts.appendChild(f);});
-    d.appendChild(facts);
+    // Two columns on desktop (Immunefi/Cantina program page): content
+    // left, sticky summary right. Mobile stacks; the sticky CTA bar
+    // sits in flow at the end so it never covers the submit form.
+    const layout=el("div","project-layout");
+    const main=el("div","project-main");
+    const aside=el("aside","project-aside");
+    aside.setAttribute("aria-label","Project summary");
+    layout.append(main,aside); d.appendChild(layout);
+    if(pr.description) main.appendChild(el("p","project-description",pr.description));
+    const badgeRow=el("div","badge-row");
+    (window.SealedScopeDashboard?window.SealedScopeDashboard.projectBadges(pr):[])
+      .forEach(b=>badgeRow.appendChild(el("span","badge",b)));
+    if(badgeRow.childNodes.length) main.appendChild(badgeRow);
     [detailSection("Scope",pr.scope),detailSection("Out of scope",pr.out_of_scope),
      detailSection("Safe harbor",pr.safe_harbor),detailSection("Disclosure policy",pr.disclosure_policy),
      detailSection("Triage SLA",pr.sla_days?pr.sla_days+" days":null),
      detailSection("Vault address",pr.vault_address?pr.vault_address+" (BSC testnet)":null),
      detailSection("Auditor",pr.auditor_address?pr.auditor_address+" — receipt-only decrypt":"No auditor disclosed")]
-     .forEach(sec=>{if(sec)d.appendChild(sec);});
+     .forEach(sec=>{if(sec)main.appendChild(sec);});
+    // Sticky summary: public caps + vault + SLA + honest checklist.
+    // Caps are public ceilings, never an ask/amount/tier of a report.
+    aside.append(el("span","aside-label","Highest reward cap"),
+      el("b","aside-cap","Up to "+maxCap(pr)+" cUSDCMock"));
+    const tierTable=el("div","tier-table");
+    ["Low","Medium","High","Critical"].forEach((name,i)=>{
+      const cap=Array.isArray(pr.tier_caps)?pr.tier_caps[i+1]:null;
+      if(cap==null) return;
+      const r=el("div","tier-row"); r.append(el("span",null,name),el("b",null,"≤ "+cap));
+      tierTable.appendChild(r);
+    });
+    if(tierTable.childNodes.length) aside.appendChild(tierTable);
+    const facts=el("div","project-facts aside-facts");
+    [["Vault",pr.vault_address?"Deployed · BSC testnet":"Not deployed yet"],
+     ["Triage SLA",pr.sla_days?pr.sla_days+" days":"—"],
+     ["Payout","Sealed · min(ask, cap), once"],
+     ["Network","BSC testnet · mock token"]]
+     .forEach(([k,v])=>{const f=el("div","project-fact");f.append(el("span",null,k),el("b",null,v));facts.appendChild(f);});
+    aside.appendChild(facts);
+    const check=el("div","submit-checklist");
+    check.appendChild(el("h3",null,"Before you submit"));
+    const ul=el("ul");
+    ["Test only what is listed in scope; out of scope means do not test it.",
+     "Include steps to reproduce / proof (PoC) — dummy or testnet proof only, never secrets.",
+     "Your severity and ask are sealed on-chain; never write the ask in report text or chat.",
+     "Testnet trial with a mock token — no real funds, no KYC step in this trial."]
+     .forEach(t=>ul.appendChild(el("li",null,t)));
+    check.appendChild(ul); aside.appendChild(check);
+    const goLogin=()=>{
+      try{window.sessionStorage.setItem(RETURN_KEY,
+        "#/projects/"+encodeURIComponent(pr.slug||pr.id));}catch(e){}
+      location.hash="#/login";
+    };
+    const asideCta=el("button","btn-block",
+      !me?"Login to submit":me.role==="researcher"?"Submit a sealed report":"Hunter-only submission");
+    asideCta.type="button";
+    if(!me) asideCta.onclick=goLogin;
+    else if(me.role==="researcher") asideCta.onclick=()=>{
+      const f=$("sbNewReport"); if(f) f.scrollIntoView({block:"start"});
+      const t=$("sbTitle"); if(t) t.focus({preventScroll:true});
+    };
+    else asideCta.disabled=true;
+    aside.appendChild(asideCta);
     {
       if(me && me.role==="researcher") {
         // Submit lives on the project page: scope/caps/rules above,
@@ -938,30 +987,35 @@
           if(sel){sel.value=pr.id;sel.disabled=true;}
           const pn=$("sbSubmitProjectName"); if(pn)pn.textContent=pr.name;
           form.hidden=false;
-          d.appendChild(form);
+          main.appendChild(form);
         }
       } else if(!me) {
         const cta=el("button","btn-block","Sign in to submit a sealed report");
         cta.type="button";
-        cta.onclick=()=>{
-          try{window.sessionStorage.setItem(RETURN_KEY,
-            "#/projects/"+encodeURIComponent(pr.slug||pr.id));}catch(e){}
-          location.hash="#/login";
-        };
-        d.append(cta, el("p","hint small",
+        cta.onclick=goLogin;
+        main.append(cta, el("p","hint small",
           "Submit opens after login + email verification, on this same project page — scope, caps and rules stay in view."));
       } else {
-        d.appendChild(el("p","hint",
+        main.appendChild(el("p","hint",
           "You are signed in as "+(roleLabel[me.role]||me.role)+
           " — submitting is Hunter-only, so there is no submit form here (role conflict guard)."));
       }
     }
     if(me) {
       const chat=$("sbProjectChat");
-      if(chat){chat.hidden=false;d.appendChild(chat);openProjectChat(pr);}
+      if(chat){chat.hidden=false;main.appendChild(chat);openProjectChat(pr);}
     } else {
-      d.appendChild(el("p","hint","Sign in to join this project's chat."));
+      main.appendChild(el("p","hint","Sign in to join this project's chat."));
     }
+    const mobileCta=el("div","project-mobile-cta");
+    const mBtn=el("button","btn-block",
+      !me?"Login to submit":me.role==="researcher"?"Submit a sealed report":"Hunter-only submission");
+    mBtn.type="button";
+    if(!me) mBtn.onclick=goLogin;
+    else if(me.role==="researcher") mBtn.onclick=()=>{
+      const f=$("sbNewReport"); if(f) f.scrollIntoView({block:"start"});};
+    else mBtn.disabled=true;
+    mobileCta.appendChild(mBtn); d.appendChild(mobileCta);
     d.scrollIntoView({block:"start"});
   }
   function openProject(pr) {
@@ -991,9 +1045,30 @@
     try { window.localStorage.setItem(WATCH_KEY, JSON.stringify([...set])); } catch (e) {}
     return set.has(key);
   }
+  function renderProjectStats() {
+    const box=$("sbProjectStats"); if(!box) return;
+    const D=window.SealedScopeDashboard;
+    const st=D?D.projectStats(projects):{open:0,vaultLive:0,highestCap:0};
+    box.textContent="";
+    // Facts only, from the loaded public list; sealed values stay sealed.
+    [["Open projects",String(st.open)],
+     ["Vaults live",String(st.vaultLive)],
+     ["Highest cap available",st.highestCap?st.highestCap+" cUSDCMock":"—"],
+     ["Network","BSC testnet proof"]]
+     .forEach(([k,v])=>{const f=el("div","stat");f.append(el("b",null,v),el("span",null,k));box.appendChild(f);});
+    const counts=D?D.projectFilterCounts(projects,watchlist()):{};
+    const labels={all:"All projects",active:"Open for reports",vault:"Vault live",watching:"★ Watching"};
+    document.querySelectorAll("[data-project-filter]").forEach(chip=>{
+      const f=chip.dataset.projectFilter;
+      chip.textContent="";
+      chip.append(document.createTextNode(labels[f]||f));
+      if(counts[f]!=null) chip.appendChild(el("span","chip-count",String(counts[f])));
+    });
+  }
   function renderProjects() {
     const q=($("sbProjectSearch")?.value||"").toLowerCase();
     const list=$("sbProjects"); if(!list)return;
+    renderProjectStats();
     list.textContent="";
     const shown=projects.filter(pr=>
       (projectFilter==="all" || (projectFilter==="active" && pr.status==="active") ||
@@ -1003,6 +1078,12 @@
     const sort=$("sbProjectSort")?.value||"cap";
     shown.sort((a,b)=>sort==="name" ? String(a.name).localeCompare(String(b.name))
       : maxCap(b)-maxCap(a));
+    const rc=$("sbProjectResultCount");
+    if(rc) rc.textContent=projects.length
+      ? "Showing "+shown.length+" of "+projects.length+" open project"+(projects.length===1?"":"s")
+      : "";
+    const clearBtn=$("sbProjectClear");
+    if(clearBtn) clearBtn.hidden=!(q||projectFilter!=="all");
     if(!shown.length) list.appendChild(el("p","empty-state",projects.length
       ? "No projects match this filter. Clear the search or pick another filter."
       : "No active projects yet. A Project Owner can create Project A / Project B after login."));
@@ -1016,6 +1097,15 @@
       card.append(head,
         el("span","project-card-desc",pr.description||"Private bug-bounty project with sealed reports and blind triage."),
         el("span","project-card-scope",pr.scope?"Scope: "+pr.scope:"Scope published on the project page"));
+      const badges=el("span","badge-row");
+      (window.SealedScopeDashboard?window.SealedScopeDashboard.projectBadges(pr):[])
+        .forEach(b=>badges.appendChild(el("span","badge",b)));
+      if(badges.childNodes.length) card.appendChild(badges);
+      const fmtDate=v=>{const t=Date.parse(v||"");return Number.isFinite(t)?new Date(t).toLocaleDateString():null;};
+      const started=fmtDate(pr.created_at), updated=fmtDate(pr.updated_at);
+      if(started||updated) card.appendChild(el("span","project-card-dates",
+        [started?"Started "+started:null,updated&&updated!==started?"Updated "+updated:null]
+          .filter(Boolean).join(" · ")));
       const tiers=el("span","tier-chips");
       ["Low","Medium","High","Critical"].forEach((name,i)=>{
         const cap=Array.isArray(pr.tier_caps)?pr.tier_caps[i+1]:null;
@@ -1061,24 +1151,90 @@
       }
       return;
     }
-    const rows = Array.isArray(data) ? data : [];
+    leaderboardRows = Array.isArray(data) ? data : [];
+    renderLeaderboard();
+  }
+  let leaderboardRows = [];
+  // Public Hunter profile from leaderboard aggregates ONLY: pseudonym,
+  // rank, points, valid count, accepted ratio, metric badges. The RPC
+  // returns nothing else — no email, wallet, report titles, amounts,
+  // tier or timing can leak here. Skills/bio are not in the public
+  // RPC, so they are not shown (no fake self-reported fields).
+  function showHunterProfile(r, rank) {
+    const box = $("sbHunterProfile"); if (!box) return;
+    const D = window.SealedScopeDashboard;
+    const name = String(r.pseudonym || "").trim() || "Anonymous Hunter";
+    const ratio = r.accepted_ratio == null ? "—"
+      : Math.round(Number(r.accepted_ratio) * 100) + "%";
+    box.hidden = false; box.textContent = "";
+    const card = el("div", "hunter-profile");
+    const head = el("div", "hunter-profile-head");
+    const av = el("span", "project-avatar large", initials(name));
+    av.setAttribute("aria-hidden", "true");
+    const who = el("div");
+    who.append(el("h3", null, name),
+      el("p", "project-meta", "Hunter · rank #" + rank + " · pseudonym only"));
+    head.append(av, who); card.appendChild(head);
+    const stats = el("div", "profile-stats");
+    [["Reputation points", String(Number(r.reputation_points || 0))],
+     ["Valid reports", String(Number(r.reports_valid || 0))],
+     ["Accepted ratio", ratio]]
+     .forEach(([k, v]) => { const f = el("div", "stat");
+       f.append(el("b", null, v), el("span", null, k)); stats.appendChild(f); });
+    card.appendChild(stats);
+    const badges = D ? D.hunterBadges(r, rank) : [];
+    if (badges.length) {
+      const row = el("div", "badge-row");
+      badges.forEach(b => row.appendChild(el("span", "badge", b)));
+      card.appendChild(row);
+    }
+    card.appendChild(el("p", "hint small",
+      "Public profile shows reputation metrics only. Report titles, wallet, email, ask, tier and payout amounts are never public."));
+    box.appendChild(card);
+    box.scrollIntoView({ block: "nearest" });
+  }
+  function renderLeaderboard() {
+    const list = $("sbLeaderboard"); if (!list) return;
+    const D = window.SealedScopeDashboard;
+    const q = $("sbLeaderboardSearch")?.value || "";
+    const shown = D ? D.leaderboardFilter(leaderboardRows, q)
+      : leaderboardRows.map((r, i) => ({ row: r, rank: i + 1 }));
     list.textContent = "";
-    if (!rows.length) {
+    if (!leaderboardRows.length) {
       list.appendChild(el("p", "hint small",
         "No ranked Hunters yet — nobody has a valid report so far. The first valid report takes the top spot. Ranking is reputation points only; ask and claim amounts stay sealed and never count."));
       return;
     }
-    rows.forEach((r, i) => {
-      const row = el("div", "sb-admin-row rank-row" + (i < 3 ? " rank-top" : ""));
+    if (!shown.length) {
+      list.appendChild(el("p", "empty-state",
+        "No Hunter matches that search. Clear the search to see the full board."));
+      return;
+    }
+    const head = el("div", "rank-head");
+    ["Rank / Hunter", "Score", "Points", "Valid", "Accepted"].forEach(t =>
+      head.appendChild(el("span", null, t)));
+    list.appendChild(head);
+    const maxPts = Math.max(...leaderboardRows.map(r => Number(r.reputation_points || 0)), 0);
+    shown.forEach(({ row: r, rank }) => {
       const name = String(r.pseudonym || "").trim() || "Anonymous Hunter";
       const ratio = r.accepted_ratio == null ? "—"
-        : Math.round(Number(r.accepted_ratio) * 100) + "% accepted";
+        : Math.round(Number(r.accepted_ratio) * 100) + "%";
+      const row = el("button", "sb-admin-row rank-row" + (rank <= 3 ? " rank-top" : ""));
+      row.type = "button";
+      row.setAttribute("aria-label", "View public profile of " + name);
       const who = el("span", "rank-who");
-      who.append(el("span", "rank-badge", String(i + 1)), el("b", null, name));
-      const pts = el("span", "rank-pts");
-      pts.append(el("b", null, Number(r.reputation_points || 0) + " pts"),
-        el("small", null, Number(r.reports_valid || 0) + " valid · " + ratio));
-      row.append(who, pts);
+      const av = el("span", "hunter-avatar", initials(name));
+      av.setAttribute("aria-hidden", "true");
+      who.append(el("span", "rank-badge", String(rank)), av, el("b", null, name));
+      const bar = el("span", "score-bar");
+      const fill = el("span", "score-fill");
+      fill.style.width = (D ? D.scorePercent(r.reputation_points, maxPts) : 0) + "%";
+      bar.appendChild(fill);
+      row.append(who, bar,
+        el("b", "rank-num", Number(r.reputation_points || 0) + " pts"),
+        el("span", "rank-num", Number(r.reports_valid || 0) + " valid"),
+        el("span", "rank-num", ratio));
+      row.onclick = () => showHunterProfile(r, rank);
       list.appendChild(row);
     });
   }
@@ -1088,7 +1244,7 @@
     let data, error;
     try {
       ({ data, error } = await withTimeout(sb.from("projects")
-        .select("id,owner_id,slug,name,description,scope,tier_caps,status,vault_address,triager_address,auditor_address,program_wallet,out_of_scope,safe_harbor,disclosure_policy,sla_days")
+        .select("id,owner_id,slug,name,description,scope,tier_caps,status,vault_address,triager_address,auditor_address,program_wallet,out_of_scope,safe_harbor,disclosure_policy,sla_days,created_at,updated_at")
         .eq("status", "active").order("created_at", { ascending: false })));
       if (error) ({ data, error } = await withTimeout(sb.from("projects")
         .select("id,owner_id,slug,name,description,scope,tier_caps,status,vault_address,triager_address,auditor_address,program_wallet")
@@ -1100,8 +1256,20 @@
     }
     projects = data; renderProjects(); syncProjectRoute();
   }
+  const clearEl = $("sbProjectClear");
+  if (clearEl) clearEl.onclick = () => {
+    const se=$("sbProjectSearch"); if(se) se.value="";
+    projectFilter="all";
+    document.querySelectorAll("[data-project-filter]").forEach(c=>{
+      c.classList.toggle("on",c.dataset.projectFilter==="all");
+      c.setAttribute("aria-pressed",c.dataset.projectFilter==="all"?"true":"false");
+    });
+    renderProjects();
+  };
   const searchEl = $("sbProjectSearch");
   if (searchEl) searchEl.addEventListener("input", renderProjects);
+  const lbSearchEl = $("sbLeaderboardSearch");
+  if (lbSearchEl) lbSearchEl.addEventListener("input", renderLeaderboard);
   const sortEl = $("sbProjectSort");
   if (sortEl) sortEl.addEventListener("change", renderProjects);
   document.querySelectorAll("[data-project-filter]").forEach(chip => {

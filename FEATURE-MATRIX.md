@@ -9,15 +9,18 @@ counts ✅ when the workflow behind it actually runs.
 
 | Feature | Immunefi/Cantina | SealedScope |
 |---|---|---|
-| Project directory, cards, search | ✅ | ✅ search + sort by cap/name |
-| Filter chips (open, funded) | ✅ | ✅ All / Open / Vault live / ★ Watching |
+| Project directory, cards, search | ✅ | ✅ Opportunities: search + sort by cap/name, result count, clear filters |
+| Filter chips (open, funded) | ✅ | ✅ All / Open / Vault live / ★ Watching, each with live count |
+| Platform stats strip | ✅ paid totals | ✅ honest facts only (open projects, vaults live, highest cap, testnet proof); 🚫 no payout totals/top earner — amounts sealed |
+| Card badges (live, safe harbor, PoC) | ✅ | ✅ Live/Paused, Sealed payout, Safe harbor only when published, PoC required; started/updated dates when present |
+| Program page two-column + sticky summary | ✅ | ✅ content left, sticky caps/vault/SLA/checklist/CTA right; mobile in-flow sticky CTA (never covers form) |
 | Watchlist / bookmarks | ✅ server-side | 🟡 device-local only, no sync |
 | Tier caps on card + detail | ✅ | ✅ Low–Critical caps, vault status |
 | Scope / out of scope / safe harbor / disclosure / SLA | ✅ | ✅ all on project page, locked after first report |
-| Leaderboard | ✅ | ✅ points-only (amounts never count); live board still empty until first valid report |
-| Hall of fame / public Hunter profiles | ✅ | ❌ pseudonym leaderboard only |
+| Leaderboard | ✅ | ✅ points-only table: search, score bars, points/valid/accepted columns; no period tabs (RPC has no date dimension — not faked); live board empty until first valid report |
+| Hall of fame / public Hunter profiles | ✅ | 🟡 public profile from leaderboard aggregates (initials, pseudonym, rank/points/valid/ratio, metric badges); no email/wallet/report titles; skills/bio not in public RPC so not shown; no hall-of-fame page yet |
 | Public disclosed reports | ✅ | 🚫 reports stay private; disclosure policy text only |
-| Stats (paid out, reports resolved) | ✅ | 🟡 proof caps/tx on Home; no platform-wide paid stats (amounts sealed) |
+| Stats (paid out, reports resolved) | ✅ | 🟡 Opportunities stats strip + proof caps/tx on Home; no paid-out totals or report counts (amounts sealed, directory must not leak activity) |
 
 ## Hunter
 

@@ -285,6 +285,69 @@
     }).sort(function (a, b) { return (b.at || 0) - (a.at || 0); });
   }
 
+  // ---- Discovery surface (Immunefi Opportunities / Cantina pattern) ----
+  // Pure aggregates over rows the public query already returned.
+  // Nothing here invents platform totals: counts come from the loaded
+  // active-project list, caps from public tier_caps.
+  function projectMaxCap(pr) {
+    var caps = pr && Array.isArray(pr.tier_caps) ? pr.tier_caps : [];
+    var nums = caps.map(Number).filter(function (n) { return Number.isFinite(n); });
+    return nums.length ? Math.max.apply(null, nums) : 0;
+  }
+  function projectStats(projects) {
+    var rows = projects || [];
+    return {
+      total: rows.length,
+      open: rows.filter(function (pr) { return pr.status === "active"; }).length,
+      vaultLive: rows.filter(function (pr) { return !!pr.vault_address; }).length,
+      highestCap: rows.reduce(function (m, pr) { return Math.max(m, projectMaxCap(pr)); }, 0)
+    };
+  }
+  function projectFilterCounts(projects, watchSet) {
+    var rows = projects || [], watch = watchSet || new Set();
+    var key = function (pr) { return pr.slug || String(pr.id); };
+    return {
+      all: rows.length,
+      active: rows.filter(function (pr) { return pr.status === "active"; }).length,
+      vault: rows.filter(function (pr) { return !!pr.vault_address; }).length,
+      watching: rows.filter(function (pr) { return watch.has(key(pr)); }).length
+    };
+  }
+  // Card badges, each backed by a real field or platform rule:
+  // Live/Paused from status, Sealed payout is the product rule,
+  // Safe harbor only when the project published one, PoC required
+  // because the submit form rejects steps/proof under 10 chars.
+  function projectBadges(pr) {
+    var badges = [pr && pr.status === "active" ? "Live" : "Paused", "Sealed payout"];
+    if (pr && String(pr.safe_harbor || "").trim()) badges.push("Safe harbor");
+    badges.push("PoC required");
+    return badges;
+  }
+  function leaderboardFilter(rows, query) {
+    var q = String(query || "").trim().toLowerCase();
+    return (rows || []).map(function (r, i) { return { row: r, rank: i + 1 }; })
+      .filter(function (x) {
+        return !q || String(x.row.pseudonym || "Anonymous Hunter").toLowerCase().indexOf(q) !== -1;
+      });
+  }
+  function scorePercent(points, maxPoints) {
+    var p = Number(points) || 0, m = Number(maxPoints) || 0;
+    if (m <= 0) return 0;
+    return Math.max(0, Math.min(100, Math.round(p / m * 100)));
+  }
+  // Achievement badges from real leaderboard metrics only.
+  function hunterBadges(row, rank) {
+    var valid = Number(row && row.reports_valid) || 0;
+    var ratio = row && row.accepted_ratio != null ? Number(row.accepted_ratio) : null;
+    var badges = [];
+    if (rank && rank <= 3) badges.push("Top " + rank);
+    if (valid >= 10) badges.push("10+ valid reports");
+    else if (valid >= 3) badges.push("3+ valid reports");
+    else if (valid >= 1) badges.push("First valid report");
+    if (ratio !== null && ratio >= 0.8 && valid >= 3) badges.push("80%+ accepted");
+    return badges;
+  }
+
   var api = {
     OPEN: OPEN, TRIAGE_OPEN: TRIAGE_OPEN, DECIDED: DECIDED, VALID: VALID,
     LABELS: LABELS, isOpen: isOpen, isDecided: isDecided, isValid: isValid,
@@ -294,6 +357,10 @@
     queueSort: queueSort, queueFilter: queueFilter,
     STATUS_ORDER: STATUS_ORDER, statusCounts: statusCounts,
     timelineEvents: timelineEvents, claimHistory: claimHistory,
+    projectMaxCap: projectMaxCap, projectStats: projectStats,
+    projectFilterCounts: projectFilterCounts, projectBadges: projectBadges,
+    leaderboardFilter: leaderboardFilter, scorePercent: scorePercent,
+    hunterBadges: hunterBadges,
     summarize: summarize, ownerSummary: ownerSummary
   };
   global.SealedScopeDashboard = api;
