@@ -267,6 +267,24 @@
     }).observe(result, { childList: true, characterData: true, subtree: true });
   }
 
+
+  // ---------- Receipt: one-tap real example proof ----------
+  function wireReceiptExample() {
+    var btn = byId("rcExample");
+    if (!btn || btn.dataset.shellWired) return;
+    btn.dataset.shellWired = "1";
+    btn.addEventListener("click", function () {
+      var set = function (id, v) { var n = byId(id); if (n) {
+        n.value = v; n.dispatchEvent(new Event("input", { bubbles: true })); } };
+      set("rcVault", "0xe95eb427c9c3106177d86ab22858d791617e2c06");
+      set("rcReport", "0");
+      set("rcTx", "0x356a467995726e037b75bb8b21af7f748127a077cbdd066fe99e038d6c6f5985");
+      var s = byId("rcStatus");
+      if (s) s.textContent = "Example loaded — press Verify binding.";
+      var v = byId("rcVerify"); if (v) v.focus();
+    });
+  }
+
   // ---------- Linear keyboard: ? help, g+key, / search ----------
   function wireKeys() {
     var prev = "", prevAt = 0;
@@ -307,11 +325,11 @@
 
   function boot() {
     syncHeaderCta(); arrangeHow(); decisionStrip();
-    wirePreflight(); wireScopeChecker(); wireReceiptGate();
+    wirePreflight(); wireScopeChecker(); wireReceiptGate(); wireReceiptExample();
     global.addEventListener("hashchange", function () {
       setTimeout(function () {
         syncHeaderCta(); arrangeHow(); decisionStrip();
-        wirePreflight(); wireScopeChecker(); wireReceiptGate();
+        wirePreflight(); wireScopeChecker(); wireReceiptGate(); wireReceiptExample();
       }, 60);
     });
     // Detail renders async — scope checker attaches when rows land.

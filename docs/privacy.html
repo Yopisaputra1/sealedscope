@@ -6,7 +6,7 @@
 <title>Privacy &amp; Terms — SealedScope</title>
 <meta name="description" content="Privacy policy and terms for the SealedScope testnet trial: what data is collected, what is not private, and how to delete your account.">
 <link rel="icon" href="logo.svg" type="image/svg+xml">
-<link rel="stylesheet" href="styles.css?v=20270102-shellv14">
+<link rel="stylesheet" href="styles.css?v=20270102-shellv15">
 </head>
 <body data-page="privacy">
 <main class="wrap">
@@ -91,6 +91,12 @@
 <p class="note"><a href="index.html#/home">← Back to SealedScope</a></p>
 </section>
 
+<section class="shell-trust" aria-label="Proof and honest limits">
+  <a href="https://testnet.bscscan.com/address/0xe95eb427c9c3106177d86ab22858d791617e2c06"><b>Vault on BscScan ↗</b><span>Real BSC testnet vault. Caps 0 / 100 / 500 / 2,000 / 10,000 locked at deploy, no setter.</span></a>
+  <a href="https://testnet.bscscan.com/tx/0x356a467995726e037b75bb8b21af7f748127a077cbdd066fe99e038d6c6f5985"><b>Claim tx ↗</b><span>Funded 500 → sealed ask 400 → blind tier 2 (cap 500) → claimed 400 = min(ask, cap).</span></a>
+  <div><b>Who sees what</b><span>Ask, severity, tier and payout stay FHE-sealed. Report text and chat are access-controlled plaintext — never put amounts there.</span></div>
+  <div><b>Honest limits</b><span>Testnet demo, mock cUSDT, not audited, no real funds. Metadata (addresses, timing, status) is public.</span></div>
+</section>
 <footer>
   SealedScope · BNB Privacy Hackathon, Zama track<br>
   <a href="index.html#/auditor">Auditor (wallet only)</a> · <a href="privacy.html">Privacy</a> · <a href="privacy.html#terms">Terms</a> · <a href="https://github.com/Yopisaputra1/sealedscope">Code on GitHub</a>

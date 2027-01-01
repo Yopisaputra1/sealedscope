@@ -16,7 +16,7 @@
 <meta name="twitter:description" content="Private bug-bounty payouts on BSC testnet: sealed ask, blind triage, payout = min(ask, cap).">
 <meta name="twitter:image" content="https://yopisaputra1.github.io/sealedscope/logo.svg">
 <link rel="icon" href="logo.svg" type="image/svg+xml">
-<link rel="stylesheet" href="styles.css?v=20270102-shellv14">
+<link rel="stylesheet" href="styles.css?v=20270102-shellv15">
 <script>/* Stamp the hash route before first paint: page blocks are
    CSS-gated on it, so Sign in never renders inside Projects (or any
    wrong page) while deferred scripts / CDNs are still loading. */
@@ -91,6 +91,11 @@ document.documentElement.dataset.route=(!h||h==="#"||h==="#/")?"home":(m&&ok[m[1
         <option value="valid">Sort: valid reports</option>
         <option value="accepted">Sort: accepted ratio</option>
       </select>
+    </div>
+    <div class="lb-how" aria-label="How points work">
+      <div><b>10 pts</b><span>per valid report. Flat — tier and amount never multiply points.</span></div>
+      <div><b>+2 pts</b><span>per duplicate of a valid original, max 3. First valid report wins.</span></div>
+      <div><b>Sealed</b><span>Amounts are never ranked or shown. Points, pseudonym, valid count only.</span></div>
     </div>
     <div id="sbLeaderboard" class="sb-reports" aria-live="polite"><div class="skeleton" aria-label="Loading leaderboard"></div></div>
     <div id="sbHunterProfile" hidden></div>
@@ -253,6 +258,10 @@ document.documentElement.dataset.route=(!h||h==="#"||h==="#/")?"home":(m&&ok[m[1
         <li><b>Auditor</b> — no account; wallet-only receipt decrypt, disclosed before submit.</li>
       </ul>
       <p>Amounts stay sealed; report text and chat are access-controlled plaintext.</p>
+      <div class="aside-proof"><b>Already proven on testnet</b>
+      <a href="https://testnet.bscscan.com/address/0xe95eb427c9c3106177d86ab22858d791617e2c06">Vault on BscScan ↗</a>
+      <a href="https://testnet.bscscan.com/tx/0x356a467995726e037b75bb8b21af7f748127a077cbdd066fe99e038d6c6f5985">Claim 400 tx ↗</a>
+      <span>Triager decrypt: denied. Auditor: receipt only.</span></div>
     </aside>
     <div id="sbAuthForm">
     <div id="sbSignInForm">
@@ -761,6 +770,7 @@ document.documentElement.dataset.route=(!h||h==="#"||h==="#/")?"home":(m&&ok[m[1
   <div class="btn-row"><button type="button" id="rcVerify">Verify binding</button><button type="button" class="retry" id="rcCopyLink">Copy share link</button></div>
   <p class="hint small" id="rcStatus" role="status"></p>
   <div id="rcResult" aria-live="polite"></div>
+  <div class="rc-example"><p><b>Try the real proof:</b> load the testnet vault, report 0 and its claim tx, then verify — the binding passes and the amount still never opens.</p><button type="button" class="chip" id="rcExample">Load example proof</button></div>
   <p class="hint small">Checks: locked caps, Owner/Triager/Auditor are three different wallets, disclosed auditor match, sealed receipt handle, claim tx format.</p>
 </section>
 
@@ -978,6 +988,12 @@ document.documentElement.dataset.route=(!h||h==="#"||h==="#/")?"home":(m&&ok[m[1
   <p class="note"><b>Why FHE?</b> The contract itself must compute min(ask, cap) while both numbers stay sealed — no trusted server, no reveal-then-pay step. A triager who could read the ask first could shade the tier against it; FHE removes that last-mover advantage, and caps committed in the constructor (no setter) stop the Project Owner moving the price after seeing an offer. Without FHE, the fairness property breaks.</p>
 </details>
 
+<section class="shell-trust" aria-label="Proof and honest limits">
+  <a href="https://testnet.bscscan.com/address/0xe95eb427c9c3106177d86ab22858d791617e2c06"><b>Vault on BscScan ↗</b><span>Real BSC testnet vault. Caps 0 / 100 / 500 / 2,000 / 10,000 locked at deploy, no setter.</span></a>
+  <a href="https://testnet.bscscan.com/tx/0x356a467995726e037b75bb8b21af7f748127a077cbdd066fe99e038d6c6f5985"><b>Claim tx ↗</b><span>Funded 500 → sealed ask 400 → blind tier 2 (cap 500) → claimed 400 = min(ask, cap).</span></a>
+  <div><b>Who sees what</b><span>Ask, severity, tier and payout stay FHE-sealed. Report text and chat are access-controlled plaintext — never put amounts there.</span></div>
+  <div><b>Honest limits</b><span>Testnet demo, mock cUSDT, not audited, no real funds. Metadata (addresses, timing, status) is public.</span></div>
+</section>
 <nav class="bottom-nav" aria-label="Mobile">
   <a href="#/home" data-bottom-page="home">Home</a>
   <a href="#/projects" data-bottom-page="projects">Programs</a>
@@ -1000,14 +1016,14 @@ document.documentElement.dataset.route=(!h||h==="#"||h==="#/")?"home":(m&&ok[m[1
 <script src="app.js?v=20270101-qcpublic" defer></script>
 <script src="profile.js?v=20270101-signinfix" defer></script>
 <script src="auth-providers.js?v=20270101-emailverify" defer></script>
-<script src="dashboard.js?v=20270102-shellv14" defer></script>
+<script src="dashboard.js?v=20270102-shellv15" defer></script>
 <script src="triage-intel.js?v=20270101-hardening" defer></script>
 <script src="role-features.js?v=20270101-rolefeatures" defer></script>
-<script src="trio-ideas.js?v=20270102-shellv14" defer></script>
+<script src="trio-ideas.js?v=20270102-shellv15" defer></script>
 <script src="features.js?v=20270101-qcpublic" defer></script>
-<script src="supabase-app.js?v=20270102-shellv14" defer></script>
+<script src="supabase-app.js?v=20270102-shellv15" defer></script>
 <script src="wallet.js?v=20270101-ownermobile" defer></script>
-<script src="shell.js?v=20270102-shellv14" defer></script>
+<script src="shell.js?v=20270102-shellv15" defer></script>
 <script src="modern.js?v=20270101-immunefilogin" defer></script>
 </body>
 </html>

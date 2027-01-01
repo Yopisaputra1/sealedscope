@@ -286,3 +286,21 @@ scope checker on detail, Cantina Opportunities decision strip
 (count + active filters + clear), Linear keyboard (`?`, `g`+key,
 `/` search). Screenshot QA desktop+mobile still required before
 any clean/perfect claim.
+
+## Shell v15 (2027-01-02) — wide shell, forward, no revert
+QA screenshot v14 scored 4.2/10; root causes were cascade, not taste:
+v12–v14 `min-height:auto` killed the sticky footer, the 1120px shell
+left ~380px dead margins at 1920, white Sign in lost to the solid-mint
+active nav pill, and the hero grid stranded an empty right column on
+pages without a formula card. v15 is the final CSS layer with
+`!important` shell geometry so it provably wins: `--shell-max:1360px`,
+flex column `min-height:100dvh` + footer `margin-top:auto`, logo 36px
+(32 mobile), Sign in solid mint always visible signed-out on every
+public page incl. auth (label swaps) and privacy.html (identical
+header), active nav soft tint, banner as a fit-content chip, hero
+two-column only `:has(.formula)`, proof bar 4 stages full shell width,
+trust strip (vault/claim proof, who-sees-what, honest limits) filling
+short public pages, leaderboard points explainer cards, receipt
+one-tap real example proof, auth aside explicit grid placement
+stretched full height with proof links. Screenshot QA desktop+mobile
+still required before any clean/perfect claim.
