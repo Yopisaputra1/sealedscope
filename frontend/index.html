@@ -16,7 +16,7 @@
 <meta name="twitter:description" content="Private bug-bounty payouts on BSC testnet: sealed ask, blind triage, payout = min(ask, cap).">
 <meta name="twitter:image" content="https://yopisaputra1.github.io/sealedscope/logo.svg">
 <link rel="icon" href="logo.svg" type="image/svg+xml">
-<link rel="stylesheet" href="styles.css?v=20270101-workflow">
+<link rel="stylesheet" href="styles.css?v=20270101-qcpublic">
 <script>/* Stamp the hash route before first paint: page blocks are
    CSS-gated on it, so Sign in never renders inside Projects (or any
    wrong page) while deferred scripts / CDNs are still loading. */
@@ -42,7 +42,7 @@ document.documentElement.dataset.route=(!h||h==="#"||h==="#/")?"home":(m&&ok[m[1
   <a href="#/auditor" data-nav-page="auditor" hidden>Auditor</a>
 </nav>
 </header>
-<p class="mode-bar" role="note"><b>Testnet demo</b> · BSC testnet (97) · Zama FHE · mock cUSDT · no real funds · not audited</p>
+<p class="mode-bar" role="note"><b>Testnet demo</b> · BSC (97) · Zama FHE · mock cUSDT · no real funds · not audited</p>
 
 <div class="hero">
 <h1 id="pageTitle">Sealed payouts for bug bounties.</h1>
@@ -936,7 +936,7 @@ document.documentElement.dataset.route=(!h||h==="#"||h==="#/")?"home":(m&&ok[m[1
 
 <details class="fold card-fold" id="proof-section" style="display:none">
   <summary>Already done on testnet</summary>
-  <p class="note">Real contract on BNB Smart Chain testnet, full lifecycle executed: funded <b>500</b> mock cUSDT (encrypted) → hunter asked <b>400</b> (encrypted, severity 2) → triager approved tier 2 blind, cap <b>500</b> → hunter claimed <b>400</b> = min(400, 500). A second report was then submitted only to prove the triager still cannot decrypt before approval. Read live from the chain:</p>
+  <p class="note">Real contract on BNB Smart Chain testnet, full lifecycle executed: funded <b>500</b> mock cUSDT (encrypted) → hunter asked <b>400</b> (encrypted, severity 2) → triager approved tier 2 blind, cap <b>500</b> → hunter claimed <b>400</b> = min(400, 500). A second report was then submitted only to prove the triager still cannot decrypt before approval. On-chain proof:</p>
   <div class="box proof">
     <div class="row"><span>Vault</span><b><a href="https://testnet.bscscan.com/address/0xe95eb427c9c3106177d86ab22858d791617e2c06">0xe95e…2c06 ↗</a></b></div>
     <div class="row"><span>Reports</span><b id="next">loading…</b></div>
@@ -997,15 +997,15 @@ document.documentElement.dataset.route=(!h||h==="#"||h==="#/")?"home":(m&&ok[m[1
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="ux-batch.js?v=20270101-ownermobile" defer></script>
 <script src="simulator.js?v=20270101-verifyfix" defer></script>
-<script src="app.js?v=20270101-verifyfix" defer></script>
+<script src="app.js?v=20270101-qcpublic" defer></script>
 <script src="profile.js?v=20270101-signinfix" defer></script>
 <script src="auth-providers.js?v=20270101-emailverify" defer></script>
 <script src="dashboard.js?v=20270101-workflow" defer></script>
 <script src="triage-intel.js?v=20270101-hardening" defer></script>
 <script src="role-features.js?v=20270101-rolefeatures" defer></script>
 <script src="trio-ideas.js?v=20270101-trioideas" defer></script>
-<script src="features.js?v=20270101-workflow" defer></script>
-<script src="supabase-app.js?v=20270101-workflow" defer></script>
+<script src="features.js?v=20270101-qcpublic" defer></script>
+<script src="supabase-app.js?v=20270101-qcpublic" defer></script>
 <script src="wallet.js?v=20270101-ownermobile" defer></script>
 <script src="modern.js?v=20270101-immunefilogin" defer></script>
 </body>

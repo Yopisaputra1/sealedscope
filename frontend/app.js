@@ -274,7 +274,7 @@ $("reset").onclick = resetSimulator;
 window.SealedScopeSimulatorReset = resetSimulator;
 render();
 
-// Live, read-only proof from BSC testnet.
+// Read-only proof from BSC testnet.
 const RPC = "https://bsc-testnet-dataseed.bnbchain.org";
 const VAULT = "0xe95eb427c9c3106177d86ab22858d791617e2c06";
 const pad = n => BigInt(n).toString(16).padStart(64, "0");
@@ -321,12 +321,12 @@ async function loadProof() {
     $("caps").textContent = capWords
       .map(h => fmtNum(Number(asInt(h, 0)) / 1e6))
       .join(" / ");
-    $("status").textContent = "Live, read-only.";
+    $("status").textContent = "Read-only · BSC testnet.";
   } catch (e) {
     $("next").textContent = "unavailable";
     $("reportStatus").textContent = "unavailable";
-    // Constructor caps are fixed on-chain; label them as such, not as a live read.
-    $("caps").textContent = capsFmt + " (fixed at deploy; live read failed)";
+    // Constructor caps are fixed on-chain; label them as such.
+    $("caps").textContent = capsFmt + " (fixed at deploy; on-chain read failed)";
     $("status").textContent =
       "Could not read the chain right now (" +
       (e.name === "AbortError" ? "timed out" : e.message) +

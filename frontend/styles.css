@@ -1995,3 +1995,53 @@ body[data-auth="signed-in"] .bottom-nav{display:none!important}
 .workflow-auditor .workflow-steps li{align-items:flex-start;border-radius:12px;flex:1 1 220px;flex-direction:column;gap:3px}
 .workflow-auditor .workflow-steps li span{color:var(--muted,#c2ccd9);font-size:13.5px;line-height:1.45}
 @media(max-width:760px){.workflow-buckets{grid-template-columns:1fr}.workflow-panel{padding:13px}.workflow-steps li{flex:1 1 44%}}
+
+/* v10 QC public (Villain): caps once, header room, sticky rail
+   never cut by the header, compact empty leaderboard, cards that
+   fill their row instead of floating sparse. */
+/* Header: nav wraps instead of clipping the active underline;
+   Auditor drops the GitHub link so wallet + nav fit one row. */
+.page-nav{overflow:visible;flex-wrap:wrap;padding-bottom:6px;row-gap:2px}
+.page-nav a{white-space:nowrap}
+.page-nav a.on{box-shadow:inset 0 -2px 0 var(--accent)}
+body[data-page="auditor"] .gh-link{display:none!important}
+body[data-page="auditor"] .topbar{gap:14px}
+body[data-page="auditor"] .page-nav a{padding:8px 10px}
+body[data-page="auditor"] .wallet-status{display:none}
+@media(max-width:899px){
+  .page-nav{flex-wrap:nowrap;padding-bottom:6px}
+  .page-nav a.on{box-shadow:none}
+}
+/* Sticky summary: clear of the sticky header, and if the rail is
+   taller than the viewport it scrolls itself — checklist + CTA
+   are never cut off under the header or below the fold. */
+@media(min-width:900px){
+  .project-aside{top:96px;max-height:calc(100dvh - 112px);
+    overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin}
+  .project-main,.project-tab-panel{scroll-margin-top:96px}
+}
+/* Leaderboard empty: one compact card, steps side by side on
+   desktop — not a tall void above a pinned footer. */
+#leaderboard-page{max-width:920px;margin-inline:auto;width:100%}
+.lb-empty{padding:20px}
+.lb-empty-steps{margin:10px 0 2px}
+.lb-empty-steps li{padding:8px 0}
+.lb-empty .empty-cta-row{margin-top:12px}
+@media(min-width:760px){
+  .lb-empty-steps{grid-template-columns:repeat(3,1fr);gap:0 20px}
+  .lb-empty-steps li{flex-wrap:wrap;align-content:start;border-top:0;
+    border-left:1px solid var(--line);padding:2px 0 2px 14px}
+  .lb-empty-steps b{flex:1 1 100%}
+  .lb-empty-steps span{flex:1 1 100%;padding-left:38px}
+}
+/* Cards: a lone project fills a readable column, description
+   shows three lines; table rows carry real vertical rhythm. */
+.project-feed:has(>.project-card:only-child){
+  grid-template-columns:minmax(0,660px)}
+.project-card-desc{-webkit-line-clamp:3}
+.project-row{padding-block:14px}
+.project-row-who{gap:6px}
+@media(max-width:640px){
+  .lb-empty{padding:16px}
+  .project-row{padding-block:12px}
+}

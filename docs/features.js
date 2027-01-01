@@ -1054,10 +1054,16 @@
   function wirePrivacyToc() {
     var toc = doc.getElementById("privacyToc");
     if (!toc) return;
-    var heads = doc.querySelectorAll("main h2, main h3");
-    heads.forEach(function (h, i) {
+    toc.textContent = ""; // idempotent: never duplicate chips
+    var seen = {};
+    // Section headings only — h3 chips duplicated the headings
+    // (incl. Contact) and buried the four real sections.
+    doc.querySelectorAll("main h2").forEach(function (h, i) {
+      var label = String(h.textContent || "").trim();
+      if (!label || seen[label]) return;
+      seen[label] = 1;
       if (!h.id) h.id = "privacy-" + i;
-      var a = el("a", "chip", h.textContent);
+      var a = el("a", "chip", label);
       a.href = "#" + h.id;
       toc.appendChild(a);
     });

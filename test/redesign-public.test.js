@@ -31,7 +31,7 @@ ok(T.privacyXray(0).side==="hunter"&&T.privacyXray(100).side==="triager"&&T.priv
 for(const tab of ['["information","Info"]','["scope","Scope"]','["rewards","Rewards"]','["rules","Rules"]'])
   ok(app.includes(tab),"tab "+tab);
 ok(!app.includes('"resources","Resources"'),"resources tab merged");
-ok(!app.includes("Highest reward cap")&&app.includes("Caps live in the Rewards tab"),"aside no caps");
+ok(!app.includes("Highest reward cap")&&!app.includes("Caps live in the Rewards tab"),"aside no caps");
 ok(!app.includes('el("span","tier-chips")'),"card tier chips gone");
 // opportunities list-first + guide fold gone
 ok(app.includes('let projectView = "table"'),"table default");

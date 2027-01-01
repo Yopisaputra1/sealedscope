@@ -182,3 +182,15 @@ reviewer. Owner project rows show setup next step (deploy →
 fund/activate → resume → monitor SLA); Auditor page workflow
 names Owner/Auditor/second-reviewer hand-offs. Screenshot QA
 desktop+mobile all POVs still required before claiming clean.
+
+## v10 QC public (2027-01-01)
+Villain public QC: cap numbers live in the Rewards tab only
+(summary rail + Info health carry no cap repeat); Privacy TOC is
+section headings only, idempotent and deduped, one contact mailto;
+no "live" wording beside testnet labels (mode bar says testnet
+once); Auditor header drops GitHub so wallet + nav fit, nav wraps
+instead of clipping the active underline; sticky summary rail sits
+below the header and scrolls itself when taller than the viewport;
+empty leaderboard is one compact card with steps side by side;
+a lone project card fills a readable column. Screenshot QA
+desktop+mobile all POVs still required before claiming clean.

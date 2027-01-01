@@ -88,7 +88,7 @@ ok(sb.includes("capsInputText") &&
    sb.includes('$("sbProjCaps").value = capsInputText(pr.tier_caps)') &&
    html.includes('value="0,100,500,2000,10000"'),
    "edit-form caps stay raw comma numbers");
-ok(!html.includes("caps-strip") && sb.includes("Caps live in the Rewards tab") &&
+ok(!html.includes("caps-strip") && !sb.includes("Caps live in the Rewards tab") &&
    html.includes("High — cap 2,000") &&
    !/cap 2000|cap 10000/.test(html),
    "static caps formatted");

@@ -1566,7 +1566,7 @@
         const fill=el("span","feat-meter-fill");
         fill.style.width=h.score+"%"; bar.appendChild(fill);
         box.append(bar,el("p","hint small",
-          "Weighted from public facts only — submissions, vault, scope, safe harbor, auditor, SLA, caps, freshness. No report counts, no amounts."+
+          "Weighted from public facts only. No report counts, no amounts."+
           (h.missing.length?" Missing: "+h.missing.join(", ")+".":"")));
         const missing=h.checks.filter(c=>c.known===false||c.points<c.max);
         const passed=h.checks.length-missing.length;
@@ -1685,14 +1685,13 @@
     // gauge / trust / matrix repeats here — How it works carries
     // the concept panels.
     activateTab("information");
-    // Sticky summary: public caps + vault + SLA + honest checklist.
-    // Caps are public ceilings, never an ask/amount/tier of a report.
-    aside.append(el("span","aside-label","Project summary"),
-      el("b","aside-cap","Caps live in the Rewards tab"));
+    // Sticky summary: status + SLA + honest checklist. Cap numbers
+    // live in the Rewards tab only — never repeated here.
+    aside.append(el("span","aside-label","Project summary"));
     const facts=el("div","project-facts aside-facts");
     [["Status",subsOpen(pr)?"Open for reports":"Submissions paused"],
      ["Triage SLA",pr.sla_days?pr.sla_days+" days":"—"],
-     ["Payout","Sealed · min(ask, cap), once"]]
+     ["Payout","Sealed · paid once"]]
      .forEach(([k,v])=>{const f=el("div","project-fact");f.append(el("span",null,k),el("b",null,v));facts.appendChild(f);});
     aside.appendChild(facts);
     const check=el("div","submit-checklist");
