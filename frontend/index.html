@@ -16,7 +16,7 @@
 <meta name="twitter:description" content="Private bug-bounty payouts on BSC testnet: sealed ask, blind triage, payout = min(ask, cap).">
 <meta name="twitter:image" content="https://yopisaputra1.github.io/sealedscope/logo.svg">
 <link rel="icon" href="logo.svg" type="image/svg+xml">
-<link rel="stylesheet" href="styles.css?v=20270101-immunefilogin">
+<link rel="stylesheet" href="styles.css?v=20270101-workflow">
 <script>/* Stamp the hash route before first paint: page blocks are
    CSS-gated on it, so Sign in never renders inside Projects (or any
    wrong page) while deferred scripts / CDNs are still loading. */
@@ -308,6 +308,7 @@ document.documentElement.dataset.route=(!h||h==="#"||h==="#/")?"home":(m&&ok[m[1
     <p class="hint"><b id="sbWho"></b></p>
     <p class="hint small" id="sbPendingNote" hidden></p>
     <section id="sbWelcomeGuide" class="welcome-guide" aria-label="Welcome guide" hidden></section>
+    <section id="sbWorkflow" class="workflow-panel" aria-label="Workflow and next actions" hidden></section>
     <section id="sbOwnerTools" class="dashboard" aria-label="Project Owner tools" hidden>
       <h3>Project Owner tools</h3>
       <p class="hint small" id="sbOwnerToolsStatus">Create a project, deploy and fund its vault, approve Triagers, then assign them per project. You never approve reports or see asks — that separation is the product.</p>
@@ -765,7 +766,7 @@ document.documentElement.dataset.route=(!h||h==="#"||h==="#/")?"home":(m&&ok[m[1
 
 <div class="card login-card" id="auditor-panel" style="display:none">
   <p><span class="simtag">Receipt-only</span></p>
-  <section class="welcome-guide" aria-label="Auditor welcome guide"><h3>Welcome, Auditor</h3><ol class="welcome-steps"><li>Verify the receipt binding first (public, no wallet).</li><li>Decrypt with the disclosed auditor wallet — receipt only.</li><li>Severity, ask and tier stay sealed; grants are permanent.</li></ol></section>
+  <section class="welcome-guide workflow-auditor" aria-label="Auditor workflow"><h3>Auditor workflow</h3><ol class="welcome-steps workflow-steps"><li><b>1 · Owner discloses your wallet at deploy</b><span>Who: Project Owner · Deadline: before Hunters submit — grants are permanent</span></li><li><b>2 · Verify the receipt binding</b><span>Who: You (public data, no wallet) · Deadline: none</span></li><li><b>3 · Decrypt receipt only</b><span>Who: You (disclosed auditor wallet, after claim) · Deadline: none — severity, ask and tier stay sealed</span></li><li><b>4 · Mediation goes back</b><span>Who: Hunter / second reviewer · Deadline: no fixed mediation deadline — Auditors never mediate</span></li></ol></section>
   <p class="hint">Read a vault/receipt on BSC testnet. Only the auditor wallet set at deploy can decrypt the receipt — never severity, ask or tier. Grants are permanent.</p>
   <label for="audVault">Vault address</label>
   <input id="audVault" type="text" placeholder="0x…">
@@ -999,12 +1000,12 @@ document.documentElement.dataset.route=(!h||h==="#"||h==="#/")?"home":(m&&ok[m[1
 <script src="app.js?v=20270101-verifyfix" defer></script>
 <script src="profile.js?v=20270101-signinfix" defer></script>
 <script src="auth-providers.js?v=20270101-emailverify" defer></script>
-<script src="dashboard.js?v=20270101-immunefilogin" defer></script>
+<script src="dashboard.js?v=20270101-workflow" defer></script>
 <script src="triage-intel.js?v=20270101-hardening" defer></script>
 <script src="role-features.js?v=20270101-rolefeatures" defer></script>
 <script src="trio-ideas.js?v=20270101-trioideas" defer></script>
-<script src="features.js?v=20270101-features" defer></script>
-<script src="supabase-app.js?v=20270101-immunefilogin" defer></script>
+<script src="features.js?v=20270101-workflow" defer></script>
+<script src="supabase-app.js?v=20270101-workflow" defer></script>
 <script src="wallet.js?v=20270101-ownermobile" defer></script>
 <script src="modern.js?v=20270101-immunefilogin" defer></script>
 </body>

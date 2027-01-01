@@ -733,6 +733,11 @@
       card.appendChild(el("p", "hint small",
         "Claim stays frozen in web state while open (on-chain claim is not locked — honest limit). " +
         "The original decider cannot resolve their own decision."));
+      card.appendChild(el("p", "row-workflow", d.status === "open"
+        ? "Next: second reviewer resolves with a written reason · Who: " +
+          (me && me.role === "admin" ? "You (unless you made the original decision)" : "Second reviewer") +
+          " · Deadline: no fixed mediation deadline (" + disputeAgeDays(d) + "d waiting)"
+        : "Next: done — " + d.status + " · Who: No one · Deadline: closed"));
       var acts = el("div", "btn-row");
       var openBtn = el("button", "retry", "Open report");
       openBtn.type = "button";

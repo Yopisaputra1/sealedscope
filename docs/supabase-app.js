@@ -310,6 +310,7 @@
       } catch (e) { /* storage off */ }
       disputesByReport = {}; submissionTab = "submitted"; currentDraftId = null;
       const wg = $("sbWelcomeGuide"); if (wg) { wg.hidden = true; wg.textContent = ""; }
+      const wf = $("sbWorkflow"); if (wf) { wf.hidden = true; wf.textContent = ""; }
       const dl = $("sbDraftList"); if (dl) dl.textContent = "";
       ["sbPassword", "sbUpPassword"].forEach(id => { const el = $(id); if (el) el.value = ""; });
       ["sbPseudonym", "sbProfileWallet", "sbBio", "sbSkills",
@@ -358,6 +359,7 @@
     if (!isHunter) submissionTab = "submitted";
     paintSubmissionTabs();
     renderWelcomeGuide();
+    renderWorkflow();
     renderSettingsPayments();
     // Role features: hunter creates own reports; admin triages
     // (status + blind tier); program reads/chats only — no approve tools.
@@ -1319,9 +1321,10 @@
     return el("span", "pill pill-" + tone, D ? D.statusLabel(status) : String(status || "—"));
   }
   // Structured inbox row: title + project left, pill + meta right.
-  function reportRow(main, sub, status, meta) {
+  function reportRow(main, sub, status, meta, workflow) {
     const left = el("span", "row-main");
     left.append(el("b", "row-title", main), el("small", "row-sub", sub));
+    if (workflow) left.appendChild(el("small", "row-workflow", workflow));
     const right = el("span", "row-side");
     if (status) right.appendChild(statusPill(status));
     if (meta) right.appendChild(el("small", "row-meta", meta));
@@ -2476,7 +2479,15 @@
         if ($("sbProjSla")) $("sbProjSla").value = pr.sla_days || 7;
         if ($("sbProjVisibility")) $("sbProjVisibility").value = pr.visibility || "public";
         $("sbSaveProject").textContent = "Save project"; };
-      acts.appendChild(e); row.append(label, acts); list.appendChild(row);
+      acts.appendChild(e);
+      const Dwf = window.SealedScopeDashboard;
+      if (Dwf && Dwf.projectWorkflowLine) {
+        const wfEl = document.createElement("small");
+        wfEl.className = "row-workflow";
+        wfEl.textContent = Dwf.projectWorkflowLine(pr, reports, Date.now());
+        label.appendChild(wfEl);
+      }
+      row.append(label, acts); list.appendChild(row);
       if (pr.vault_address) {
         const panel = document.createElement("div");
         panel.className = "vault-controls";
@@ -3044,6 +3055,113 @@
     note.textContent = "Real state only — no paid credits, no KYC form. Testnet mock cUSDT; amounts stay sealed.";
     mount.append(head, ol, note);
   }
+  // Workflow panel: always visible signed-in (not dismissible like
+  // the welcome guide). End-to-end role steps, then the three
+  // buckets that matter — your move, waiting on others, done — with
+  // the most urgent item and nearest real deadline up front.
+  function renderWorkflow() {
+    const mount = $("sbWorkflow"), D = window.SealedScopeDashboard;
+    if (!mount || !D || !me || !D.workflowSummary) return;
+    mount.hidden = false; mount.textContent = "";
+    const head = el("div", "workflow-head");
+    head.appendChild(el("h3", null, "Workflow — next actions"));
+    head.appendChild(el("span", "simtag", roleLabel[me.role] || me.role));
+    mount.appendChild(head);
+    const steps = el("ol", "workflow-steps workflow-role-steps");
+    D.roleWorkflow(me.role).forEach((label, i) => {
+      const li = el("li");
+      li.append(el("b", null, (i + 1) + " · " + label));
+      steps.appendChild(li);
+    });
+    mount.appendChild(steps);
+    if (me.role_status === "pending" && me.requested_role) {
+      mount.appendChild(el("p", "workflow-next",
+        "Next: an approved Project Owner approves your " +
+        (roleLabel[me.requested_role] || me.requested_role) +
+        " request · Who: Approved Project Owner · Deadline: no fixed deadline — privileged tools stay locked until then."));
+    }
+    const sum = D.workflowSummary(reports, me.role, disputesByReport, Date.now(), me.id);
+    const grid = el("div", "workflow-buckets");
+    const bucket = (title, count, body) => {
+      const box = el("div", "workflow-bucket");
+      const h = el("h4", null, title + " ");
+      h.appendChild(el("span", "chip-count", String(count)));
+      box.appendChild(h);
+      if (body) box.appendChild(body);
+      return box;
+    };
+    // Your move: most urgent report, or the Owner project setup step.
+    const youBody = el("div");
+    const top = sum.you[0];
+    const setup = me.role === "program"
+      ? myProjects.map(pr => ({ pr, w: D.projectWorkflow(pr, reports, Date.now()) }))
+          .find(x => x.w.canAct && x.w.actorKey === "owner")
+      : null;
+    if (top) {
+      youBody.appendChild(el("p", "workflow-next",
+        top.report.title + " — " + top.workflow.next +
+        " · Deadline: " + top.workflow.deadlineText));
+      const open = el("button", "retry", "Open most urgent");
+      open.type = "button";
+      open.onclick = () => openReport(top.report.id);
+      youBody.appendChild(open);
+    } else if (setup) {
+      youBody.appendChild(el("p", "workflow-next",
+        setup.pr.name + " — " + D.projectWorkflowLine(setup.pr, reports, Date.now())));
+    } else if (!reports.length && !myProjects.length) {
+      youBody.appendChild(el("p", "workflow-next",
+        me.role === "program"
+          ? "Next: create your first project below · Who: You · Deadline: none"
+          : me.role === "admin"
+            ? "Next: a Project Owner assigns you to a project · Who: Project Owner · Deadline: none"
+            : "Next: pick an in-scope project in Opportunities and submit sealed · Who: You · Deadline: project SLA starts at submit"));
+    } else {
+      youBody.appendChild(el("p", "workflow-next",
+        "Nothing needs you right now."));
+    }
+    grid.appendChild(bucket("You act now", sum.you.length, youBody));
+    const waitBody = el("div");
+    const waitLines = Object.keys(sum.waitingBy);
+    waitBody.appendChild(el("p", "workflow-next", waitLines.length
+      ? waitLines.map(k => k + ": " + sum.waitingBy[k]).join(" · ")
+      : "Nothing waiting on anyone else."));
+    if (sum.waiting[0])
+      waitBody.appendChild(el("p", "hint small",
+        "Soonest: " + sum.waiting[0].report.title + " — " +
+        sum.waiting[0].workflow.deadlineText));
+    grid.appendChild(bucket("Waiting on others", sum.waiting.length, waitBody));
+    const doneBody = el("div");
+    doneBody.appendChild(el("p", "workflow-next", sum.done.length
+      ? "Closed/decided — appeal or retest only where the report row says so."
+      : "Nothing closed yet."));
+    if (sum.nearest)
+      doneBody.appendChild(el("p", "hint small",
+        "Nearest deadline: " + sum.nearest.deadlineText +
+        " (" + sum.nearest.report.title + ")"));
+    grid.appendChild(bucket("Done", sum.done.length, doneBody));
+    mount.appendChild(grid);
+  }
+  // Report detail stepper: Submitted → Triage → Decision →
+  // Payout/retest, current step lit, plus next/who/deadline.
+  function workflowDetailBox(report) {
+    const D = window.SealedScopeDashboard;
+    const w = D.workflowFor(report, me.role, disputesByReport, Date.now(), me.id);
+    const box = el("div", "workflow-detail");
+    box.setAttribute("aria-label", "Report workflow");
+    const ol = el("ol", "workflow-steps workflow-report-steps");
+    w.steps.forEach((label, i) => {
+      const li = el("li", i < w.stage ? "done" : i === w.stage ? "current" : "");
+      if (i === w.stage) li.setAttribute("aria-current", "step");
+      li.append(el("span", "welcome-mark", i < w.stage ? "✓" : i === w.stage ? "●" : "○"),
+        el("b", null, label));
+      ol.appendChild(li);
+    });
+    box.appendChild(ol);
+    box.appendChild(el("p", "workflow-next",
+      "Status: " + w.label + " · Next: " + w.next + " · Who: " +
+      (w.canAct ? "You" : w.actor) + " · Deadline: " + w.deadlineText));
+    return box;
+  }
   function renderSettingsPayments() {
     const body = $("sbSettingsPaymentsBody"), D = window.SealedScopeDashboard;
     const walletState = $("sbSettingsWalletState");
@@ -3155,7 +3273,8 @@
       b.appendChild(reportRow(r.title,
         D.projectName(r) + (at ? " · " + fmtDate(at) : "") +
         (ref ? " · vault " + ref.vault.slice(0, 10) + "…" : ""),
-        r.status, state === "collected" ? "Collected once" : "Ready to claim"));
+        r.status, state === "collected" ? "Collected once" : "Ready to claim",
+        D.workflowLine ? D.workflowLine(r, me.role, disputesByReport, Date.now(), me.id) : ""));
       b.onclick = () => openReport(r.id);
       listEl.appendChild(b);
     });
@@ -3700,7 +3819,8 @@
         (D && D.TRIAGE_OPEN.includes(r.status) ? " · unassigned" : "");
       const dup = r.status === "duplicate" && r.duplicate_of
         ? " · duplicate of " + String(r.duplicate_of).slice(0, 8) + "…" : "";
-      const next = TI() ? TI().nextAction(r, me.role) : "";
+      const wfLine = D && D.workflowLine
+        ? D.workflowLine(r, me.role, disputesByReport, Date.now(), me.id) : "";
       const dupFlag = (me.role === "admin" || me.role === "program") && TI() &&
         TI().possibleDuplicates(r, reports).length
         ? " · possible duplicate" : "";
@@ -3725,9 +3845,8 @@
         r.category ? "category " + r.category : ""
       ].filter(Boolean).map(x => " · " + x).join("") : "";
       b.appendChild(reportRow(r.title,
-        `${r.projects?.name ? r.projects.name + " · " : ""}submitted ${fmtDate(r.created_at)} · ${ageD}d old${asg}${dup}${dupFlag}${medFlag}${payFlag}${sevFlag}${sigFlag}` +
-        (next ? " · Next: " + next : ""),
-        r.status, sla ? sla.replace(/^ · /, "") : ""));
+        `${r.projects?.name ? r.projects.name + " · " : ""}submitted ${fmtDate(r.created_at)} · ${ageD}d old${asg}${dup}${dupFlag}${medFlag}${payFlag}${sevFlag}${sigFlag}`,
+        r.status, sla ? sla.replace(/^ · /, "") : "", wfLine));
       b.onclick = () => openReport(r.id);
       if (isTriagerNow() && D && D.bulkAssignEligible(r)) {
         const wrapRow = document.createElement("div");
@@ -3821,7 +3940,8 @@
         : "";
       b.appendChild(reportRow(r.title,
         `${D.projectName(r)} · ${fmt(D.submittedAt(r))}`, r.status,
-        dl ? dl.replace(/^ · /, "") : ""));
+        dl ? dl.replace(/^ · /, "") : "",
+        D.workflowLine ? D.workflowLine(r, me.role, disputesByReport, Date.now(), me.id) : ""));
       b.onclick = () => openReport(r.id);
       histEl.appendChild(b);
     });
@@ -3836,6 +3956,7 @@
       row.appendChild(label);
       projEl.appendChild(row);
     });
+    renderWorkflow();
     renderOwnerDashboard(D, fmt);
     if (window.SealedScopeRoleFeatures)
       window.SealedScopeRoleFeatures.render(me, reports, myProjects, openReport);
@@ -4346,10 +4467,9 @@
         (activeReportRow.asset ? " · Asset: " + activeReportRow.asset : "") +
         (activeReportRow.category ? " · Category: " + activeReportRow.category : "") +
         (activeReportRow.cwe_id ? " · " + activeReportRow.cwe_id.toUpperCase() : "") +
-        (activeReportRow.root_cause ? " · Root cause: " + activeReportRow.root_cause : "") +
-        (TI() && TI().nextAction(activeReportRow, me.role)
-          ? " · Next: " + TI().nextAction(activeReportRow, me.role) : "");
+        (activeReportRow.root_cause ? " · Root cause: " + activeReportRow.root_cause : "");
       det.append(h, body);
+      if (D && D.workflowFor) det.appendChild(workflowDetailBox(activeReportRow));
       if (me && me.role === "researcher" && D) {
         const wrap = document.createElement("div"); wrap.className = "severity-label-row";
         const lab = document.createElement("label");

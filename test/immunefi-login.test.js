@@ -99,7 +99,7 @@ ok(!/buy credits|purchase credits|verify your identity|upload.*passport|governme
 ok(css.includes(".submission-tabs") && css.includes(".welcome-guide") &&
    css.includes(".settings-nav") && css.includes("@media (max-width:760px)"),
    "css tabs/welcome/settings + mobile stack");
-ok(html.includes("Welcome, Auditor") && html.includes("receipt only"), "auditor welcome guide");
+ok(html.includes("Auditor workflow") && html.includes("receipt only"), "auditor welcome guide");
 // Mirror frontend = docs for every touched file.
 for (const f of ["index.html", "styles.css", "dashboard.js", "pages.js", "modern.js", "supabase-app.js"])
   ok(read("frontend/" + f) === read("docs/" + f), "mirror docs/" + f);

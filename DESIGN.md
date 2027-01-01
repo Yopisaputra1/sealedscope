@@ -165,3 +165,20 @@ only, no paid credits, no KYC form, no bank details. Welcome
 guide per role from real state (dismiss/reopen in Settings);
 Auditor guide static wallet-only. Screenshot QA desktop+mobile
 all POVs still required before claiming clean.
+
+## v9 workflow clarity (2027-01-01)
+Yopi: every workflow clear end-to-end. Always-visible signed-in
+Workflow panel (role steps Hunter/Owner/Triager + You act now /
+Waiting on others / Done buckets, most urgent + nearest deadline,
+pending-role approval lane). Every report row (list, dashboard
+history, claim history) and the report detail stepper
+(Submitted → Triage → Decision → Payout/retest) show Next step ·
+Who acts · Deadline from one pure workflowFor() in dashboard.js.
+Deadlines are never invented: triage/retest = project SLA date,
+needs-info = SLA paused, approved = vault deadline + 30d claim
+window rule (pause extends, exact date on-chain), appeal/mediation
+= no fixed deadline. Open mediation overrides to the second
+reviewer. Owner project rows show setup next step (deploy →
+fund/activate → resume → monitor SLA); Auditor page workflow
+names Owner/Auditor/second-reviewer hand-offs. Screenshot QA
+desktop+mobile all POVs still required before claiming clean.

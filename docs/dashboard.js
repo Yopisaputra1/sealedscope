@@ -958,6 +958,208 @@
     return ["mediation_help"];
   }
 
+  // ---- Workflow clarity: next step, who acts, deadline ----
+  // One truthful answer per report for every viewer: where it is,
+  // what happens next, whose move it is, and which deadline is real.
+  // Deadlines are never invented: triage/retest use the project SLA
+  // clock above; needs-info pauses it; appeal/mediation have no
+  // fixed deadline in the server rules; an approved claim runs to
+  // the vault report deadline + 30d claim window (pause extends it,
+  // exact date lives on-chain, so the rule is shown, not a fake date).
+  var WORKFLOW_STEPS = ["Submitted", "Triage", "Decision", "Payout / retest"];
+  var ROLE_WORKFLOW = {
+    researcher: ["Pick an in-scope project", "Submit sealed report",
+      "Answer needs-info", "Claim once / confirm retest", "Appeal once if wrong"],
+    program: ["Create project", "Deploy & fund vault",
+      "Approve & assign Triager", "Monitor SLA (never approve)",
+      "Fix & request retest"],
+    admin: ["Get assigned to a project", "Start triage",
+      "Decide blind with a reason", "Confirm retest",
+      "Resolve mediation as second reviewer"],
+    auditor: ["Owner discloses your wallet at deploy",
+      "Verify receipt binding (public)", "Decrypt receipt only",
+      "Send mediation back to Hunter/Triager"]
+  };
+  function roleWorkflow(role) {
+    return (ROLE_WORKFLOW[role] || ROLE_WORKFLOW.researcher).slice();
+  }
+  function workflowStage(status) {
+    if (status === "submitted" || status === "triaging" ||
+        status === "needs_info") return 1;
+    if (status === "approved" || status === "retesting") return 3;
+    if (DECIDED.indexOf(status) !== -1) return 4; // all steps done
+    return 0;
+  }
+  function workflowFor(report, role, disputesByReport, now, meId) {
+    now = now || Date.now();
+    var status = report && report.status || "";
+    var mediation = mediationState(report, disputesByReport);
+    var dl = deadlineAt(report);
+    var out = {
+      status: status, label: statusLabel(status),
+      stage: workflowStage(status), steps: WORKFLOW_STEPS.slice(),
+      next: "", actor: "No one", actorKey: "none", canAct: false,
+      terminal: DECIDED.indexOf(status) !== -1 && mediation !== "open",
+      deadlineAt: dl, deadlineText: "No live deadline"
+    };
+    if (dl !== null)
+      out.deadlineText = (status === "retesting" ? "Retest window " : "Triage SLA ") +
+        fmtDate(dl) + " (" + deadlineLabel(report, now) + ")";
+    // Open mediation overrides the lifecycle lane: a second reviewer
+    // (never the original decider) owns the next move.
+    if (mediation === "open") {
+      out.next = "Second reviewer resolves the appeal";
+      out.actor = "Second reviewer (not the original decider)";
+      out.actorKey = "second_reviewer";
+      out.canAct = role === "admin";
+      out.deadlineAt = null;
+      out.deadlineText = "No fixed mediation deadline";
+      return out;
+    }
+    var mine = !!(meId && report && report.assigned_to === meId);
+    var unassigned = !!(report && !report.assigned_to);
+    switch (status) {
+      case "submitted":
+        out.next = unassigned ? "A Triager picks it up and starts triage"
+          : "Assigned Triager starts triage";
+        out.actor = unassigned ? "Triager (unassigned)" : "Assigned Triager";
+        out.actorKey = "triager"; out.canAct = role === "admin";
+        break;
+      case "triaging":
+        out.next = "Decide blind: approve tier / needs info / duplicate / reject, with a written reason";
+        out.actor = unassigned ? "Triager (unassigned)" : "Assigned Triager";
+        out.actorKey = "triager";
+        out.canAct = role === "admin" && (mine || unassigned || !meId);
+        break;
+      case "needs_info":
+        out.next = "Hunter replies with the missing proof/info (reply returns it to Triaging)";
+        out.actor = "Hunter"; out.actorKey = "hunter";
+        out.canAct = role === "researcher";
+        out.deadlineText = "SLA paused — no fixed reply deadline";
+        break;
+      case "approved":
+        out.next = "Hunter claims min(ask, cap) once with their wallet";
+        out.actor = "Hunter"; out.actorKey = "hunter";
+        out.canAct = role === "researcher";
+        out.deadlineText = "Claim by vault deadline + 30d claim window (pause extends it)";
+        break;
+      case "retesting":
+        out.next = "Retest the fix and record pass/fail with evidence";
+        out.actor = "Hunter or assigned Triager"; out.actorKey = "hunter";
+        out.canAct = role === "researcher" || role === "admin";
+        break;
+      case "claimed":
+        out.next = "Done — payout collected once. Owner/Triager may request a retest after a fix";
+        out.deadlineText = "Closed for payout — no live deadline";
+        break;
+      case "resolved":
+        out.next = "Done — fix confirmed resolved";
+        out.deadlineText = "Closed — no deadline";
+        break;
+      case "duplicate":
+        out.next = "Closed as duplicate (first valid report wins). Hunter may appeal once with new evidence";
+        out.actor = "Hunter (appeal only)"; out.actorKey = "hunter";
+        out.canAct = role === "researcher" && mediation === "none";
+        out.deadlineText = "No fixed appeal deadline";
+        break;
+      case "rejected":
+        out.next = mediation === "resolved"
+          ? "Done — appeal resolved, decision stands"
+          : "Hunter may appeal once with new evidence";
+        out.actor = mediation === "resolved" ? "No one" : "Hunter (appeal only)";
+        out.actorKey = mediation === "resolved" ? "none" : "hunter";
+        out.canAct = role === "researcher" && mediation === "none";
+        out.deadlineText = mediation === "resolved"
+          ? "Closed — no deadline" : "No fixed appeal deadline";
+        break;
+      default:
+        out.next = "Open the report to see its current state";
+    }
+    // Terminal is viewer-relative: a rejected report is done for
+    // staff, but still the Hunter's move while their one appeal is
+    // unused.
+    out.terminal = DECIDED.indexOf(status) !== -1 && !out.canAct;
+    return out;
+  }
+  function workflowLine(report, role, disputesByReport, now, meId) {
+    var w = workflowFor(report, role, disputesByReport, now, meId);
+    return "Next: " + w.next + " · Who: " +
+      (w.canAct ? "You" : w.actor) + " · Deadline: " + w.deadlineText;
+  }
+  // Dashboard buckets: your move / waiting on others / done, most
+  // urgent first (real deadline ascending, no-deadline last).
+  function workflowSummary(reports, role, disputesByReport, now, meId) {
+    now = now || Date.now();
+    var items = (reports || []).map(function (r) {
+      return { report: r, workflow: workflowFor(r, role, disputesByReport, now, meId) };
+    });
+    var byUrgency = function (a, b) {
+      var da = a.workflow.deadlineAt, db = b.workflow.deadlineAt;
+      if (da !== null && db !== null && da !== db) return da - db;
+      if (da !== null && db === null) return -1;
+      if (da === null && db !== null) return 1;
+      return (submittedAt(a.report) || 0) - (submittedAt(b.report) || 0);
+    };
+    var you = items.filter(function (x) {
+      return x.workflow.canAct && !x.workflow.terminal; }).sort(byUrgency);
+    var waiting = items.filter(function (x) {
+      return !x.workflow.canAct && !x.workflow.terminal; }).sort(byUrgency);
+    var done = items.filter(function (x) { return x.workflow.terminal; });
+    var waitingBy = {};
+    waiting.forEach(function (x) {
+      waitingBy[x.workflow.actor] = (waitingBy[x.workflow.actor] || 0) + 1;
+    });
+    var nearest = null;
+    you.concat(waiting).forEach(function (x) {
+      var d = x.workflow.deadlineAt;
+      if (d !== null && (nearest === null || d < nearest.deadlineAt))
+        nearest = { report: x.report, deadlineAt: d,
+          deadlineText: x.workflow.deadlineText };
+    });
+    return { you: you, waiting: waiting, done: done,
+      waitingBy: waitingBy, nearest: nearest, total: items.length };
+  }
+  // Owner project setup workflow from published fields only. Vault
+  // balance is on-chain and not in this row, so funding is phrased
+  // as "if needed", never claimed done/undone from web data.
+  function projectWorkflow(project, reports, now) {
+    now = now || Date.now();
+    var pr = project || {};
+    var rows = (reports || []).filter(function (r) {
+      return r && pr.id && r.project_id === pr.id; });
+    var nearest = null;
+    rows.forEach(function (r) {
+      var d = deadlineAt(r);
+      if (d !== null && (nearest === null || d < nearest)) nearest = d;
+    });
+    var slaText = nearest !== null
+      ? "Nearest triage SLA " + fmtDate(nearest)
+      : "No live report deadline";
+    if (pr.status === "closed")
+      return { next: "Done — project closed", actor: "No one",
+        actorKey: "none", canAct: false, deadlineText: "Closed — no deadline" };
+    if (!pr.vault_address)
+      return { next: "Deploy the vault with your wallet (caps + Triager wallet lock at deploy)",
+        actor: "You (Project Owner)", actorKey: "owner", canAct: true,
+        deadlineText: "No deadline — Hunters cannot be paid until the vault exists" };
+    if (pr.status === "draft")
+      return { next: "Fund the vault if needed, assign a Triager, then set the project Active",
+        actor: "You (Project Owner)", actorKey: "owner", canAct: true,
+        deadlineText: "No deadline — not open for reports yet" };
+    if (pr.status === "paused" || pr.submissions_open === false)
+      return { next: "Submissions paused — resume when ready; existing reports keep triaging",
+        actor: "You (Project Owner)", actorKey: "owner", canAct: true,
+        deadlineText: slaText };
+    return { next: "Monitor incoming reports and SLA — the assigned Triager decides blind, you never approve",
+      actor: "Assigned Triager (decisions) · You (monitoring)",
+      actorKey: "triager", canAct: false, deadlineText: slaText };
+  }
+  function projectWorkflowLine(project, reports, now) {
+    var w = projectWorkflow(project, reports, now);
+    return "Next: " + w.next + " · Who: " + w.actor +
+      " · Deadline: " + w.deadlineText;
+  }
+
   var api = {
     OPEN: OPEN, TRIAGE_OPEN: TRIAGE_OPEN, DECIDED: DECIDED, VALID: VALID,
     LABELS: LABELS, isOpen: isOpen, isDecided: isDecided, isValid: isValid,
@@ -992,7 +1194,12 @@
     scopeState: scopeState, triageSignal: triageSignal,
     MANAGED_LANES: MANAGED_LANES, managedFilter: managedFilter,
     managedMetrics: managedMetrics, TRIAGE_TEMPLATES: TRIAGE_TEMPLATES,
-    triageTemplate: triageTemplate, quickActionsFor: quickActionsFor
+    triageTemplate: triageTemplate, quickActionsFor: quickActionsFor,
+    WORKFLOW_STEPS: WORKFLOW_STEPS, roleWorkflow: roleWorkflow,
+    workflowStage: workflowStage, workflowFor: workflowFor,
+    workflowLine: workflowLine, workflowSummary: workflowSummary,
+    projectWorkflow: projectWorkflow,
+    projectWorkflowLine: projectWorkflowLine
   };
   global.SealedScopeDashboard = api;
   if (typeof module !== "undefined" && module.exports) module.exports = api;

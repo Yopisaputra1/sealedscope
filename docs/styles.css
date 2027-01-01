@@ -1975,3 +1975,23 @@ body[data-auth="signed-in"] .bottom-nav{display:none!important}
 .managed-triage .btn-row{flex-wrap:wrap}
 .managed-triage textarea,#sbMediationTemplate,#audTemplate{width:100%;box-sizing:border-box}
 @media(max-width:640px){.managed-triage{padding:12px}.managed-triage .btn-row button{flex:1 1 44%}}
+
+/* v9 workflow clarity: next step / who acts / deadline, every POV */
+.workflow-panel{border:1px solid var(--line,#2a3648);border-radius:14px;padding:16px;margin:14px 0;background:var(--card,#1c2330)}
+.workflow-head{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.workflow-head h3{margin:0}
+.workflow-steps{list-style:none;display:flex;flex-wrap:wrap;gap:8px;margin:12px 0;padding:0}
+.workflow-steps li{display:flex;align-items:center;gap:7px;border:1px solid var(--line,#2a3648);border-radius:999px;padding:7px 12px;font-size:14px;color:var(--muted,#c2ccd9)}
+.workflow-steps li b{font-weight:600}
+.workflow-steps li.done{color:var(--accent,#63b8a6);border-color:rgba(99,184,166,.45)}
+.workflow-steps li.current{color:var(--ink,#e8eef5);border-color:var(--accent,#63b8a6);background:rgba(99,184,166,.10)}
+.workflow-buckets{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.workflow-bucket{border:1px solid var(--line,#2a3648);border-radius:12px;padding:12px;min-width:0}
+.workflow-bucket h4{margin:0 0 8px;display:flex;align-items:center;gap:8px}
+.workflow-next{font-size:15px;line-height:1.55;margin:6px 0;color:var(--ink,#e8eef5)}
+.workflow-bucket button{min-height:44px}
+.row-workflow{display:block;color:var(--accent,#63b8a6);font-size:13.5px;font-weight:600;line-height:1.45;margin-top:3px;white-space:normal}
+.workflow-detail{border:1px solid var(--line,#2a3648);border-radius:12px;padding:12px 14px;margin:12px 0}
+.workflow-auditor .workflow-steps li{align-items:flex-start;border-radius:12px;flex:1 1 220px;flex-direction:column;gap:3px}
+.workflow-auditor .workflow-steps li span{color:var(--muted,#c2ccd9);font-size:13.5px;line-height:1.45}
+@media(max-width:760px){.workflow-buckets{grid-template-columns:1fr}.workflow-panel{padding:13px}.workflow-steps li{flex:1 1 44%}}
