@@ -13,7 +13,7 @@
     typeof cfg.anonKey === "string" && cfg.anonKey.length > 20;
   if (!configured || !window.supabase) {
     // No real auth available: fall back to the clearly-labelled local demo.
-    ["wallet-card", "demo-login"].forEach(id => {
+    ["walletTopbar", "demo-login"].forEach(id => {
       const el = $(id); if (el) el.hidden = false;
     });
     // Simulator stays locked in demo fallback: login-only means real login.
@@ -197,11 +197,11 @@
     const qf = $("sbQueueFilter"); if (qf) qf.hidden = !(me && me.role === "admin");
     const qfl = $("sbQueueFilterLabel"); if (qfl) qfl.hidden = !(me && me.role === "admin");
     if (dashIn) dashIn.hidden = loggedIn;
-    // Wallet card and the role simulator unlock after login only.
+    // Top-bar Connect wallet and the role simulator unlock after login only.
     // The demo role
     // switcher stays hidden once real login exists, so nobody can confuse
     // a demo role with their real profiles.role.
-    const wc = $("wallet-card"); if (wc) wc.hidden = false; // page-gated to role/Auditor pages
+    const wt = $("walletTopbar"); if (wt) wt.hidden = !(loggedIn || location.hash === "#/auditor"); // top bar; Auditor is wallet-only
     const sim = $("simulator"); if (sim) sim.hidden = !loggedIn;
     const simLock = $("simulator-locked"); if (simLock) simLock.hidden = loggedIn;
     if (!loggedIn && window.SealedScopeSimulatorReset) window.SealedScopeSimulatorReset();
@@ -545,7 +545,7 @@
   // Connect/disconnect wallet from the profile. Connect only reads
   // the address (eth_requestAccounts) and saves it to the profile —
   // no transaction, no signature. Disconnect clears the saved
-  // address and the local wallet-card state; it does not sign the
+  // address and the local top-bar wallet state; it does not sign the
   // account out and cannot revoke the site inside the wallet itself.
   async function saveProfileWallet(wallet) {
     const { error } = await sb.from("profiles")
@@ -584,7 +584,7 @@
     try {
       await saveProfileWallet(null);
       const disc = $("walletDisconnect");
-      if (disc && !disc.hidden) disc.click(); // local wallet-card state
+      if (disc && !disc.hidden) disc.click(); // local top-bar wallet state
       profSay("Wallet disconnected here — saved address removed from your profile. " +
         "Your wallet still lists this site until you revoke it in the wallet. You are still signed in; use Sign out to end the session.");
       await loadMyProfile();
@@ -1701,20 +1701,22 @@
     closeProfileMenu();
     location.hash = "#/" + me.role;
   };
-  const profileEditBtn = $("sbProfileMenuEdit");
-  if (profileEditBtn) profileEditBtn.onclick = () => {
+  // My profile / Edit profile: own page (#/profile), never a panel
+  // on the role page. Edit focuses the first field.
+  function openProfilePage(focusField) {
     if (!me) return;
     closeProfileMenu();
-    location.hash = "#/" + me.role;
-    const panel = $("sbProfile");
-    if (panel) panel.open = true;
-    setTimeout(() => {
-      if (!panel) return;
-      panel.scrollIntoView({ behavior: "smooth", block: "start" });
+    if (location.hash !== "#/profile") location.hash = "#/profile";
+    loadMyProfile();
+    if (focusField) setTimeout(() => {
       const field = $("sbPseudonym");
       if (field) field.focus({ preventScroll: true });
     }, 80);
-  };
+  }
+  const profileMyBtn = $("sbProfileMenuProfile");
+  if (profileMyBtn) profileMyBtn.onclick = () => openProfilePage(false);
+  const profileEditBtn = $("sbProfileMenuEdit");
+  if (profileEditBtn) profileEditBtn.onclick = () => openProfilePage(true);
   const notifBellBtn = $("sbNotifBell");
   if (notifBellBtn) notifBellBtn.onclick = () => {
     if (!me) return;

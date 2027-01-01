@@ -15,7 +15,7 @@ function section(start, end) {
   return a >= 0 && b > a ? html.slice(a, b) : "";
 }
 const home = section('id="home-summary"', 'id="how-page"');
-const how = section('id="how-page"', 'id="wallet-card"');
+const how = section('id="how-page"', 'id="demo-login"');
 const projects = section('id="project-directory"', 'id="real-app"');
 ok("frontend == docs index", html === docs);
 ok("home: plain-words explanation", home.includes("In plain words"));

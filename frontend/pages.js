@@ -1,9 +1,12 @@
 // SealedScope role pages: one page per character, simple top nav,
 // page title at the top of the app. Hash routes so GitHub Pages works:
 //   #/home  #/projects  #/how  #/leaderboard  #/login  #/signup  #/program  #/admin
-//   #/researcher  #/auditor  #/notifications (login only)
+//   #/researcher  #/auditor  #/notifications  #/profile (login only)
 // Before login only Home + Projects + How it works + Leaderboard are
-// in the nav. Sign in is for existing accounts (no role picker);
+// in the nav. After login the public nav disappears (Yopi
+// 2027-01-01): Owner/Triager see only their role page; Hunter also
+// keeps Projects + Leaderboard (submit + reputation). Bell and
+// avatar menu live in the top bar, not the nav. Sign in is for existing accounts (no role picker);
 // Create account holds the role picker. Role pages appear after login, matched to the signed-in
 // role. Auditor is its own wallet-only page (no account): it never
 // sits in the Hunter/Triager/Project Owner nav. Visibility here is presentation only — login + role
@@ -36,7 +39,9 @@
     auditor:    { title: "Auditor — SealedScope", heading: "Auditor.",
                   sub: "Check a receipt — nothing else opens." },
     notifications: { title: "Notifications — SealedScope", heading: "Notifications.",
-                  sub: "New reports, messages and status changes — click one to open it." }
+                  sub: "New reports, messages and status changes — click one to open it." },
+    profile:    { title: "My profile — SealedScope", heading: "My profile.",
+                  sub: "Your name, wallet address and email alerts — amounts never appear here." }
   };
   // Inside the signed-in app, the page's main action comes first;
   // profile/chat sit below it (notifications have their own page). CSS makes #sbApp a flex
@@ -46,7 +51,7 @@
     admin:      { sbReportsBlock: 1, sbStaffTools: 2, sbOnchain: 3, sbRetestTools: 4, sbAttachments: 5 },
     program:    { sbOwnerTools: 0, sbProgramProjects: 1, sbProgramAdmins: 2, sbReportsBlock: 3, sbRetestTools: 4, sbAttachments: 5, sbDashboard: 8 }
   };
-  var ORDER_TAIL = { sbDashboard: 0, sbChatBlock: 50, sbProfile: 91 };
+  var ORDER_TAIL = { sbDashboard: 0, sbChatBlock: 50 };
   // Which top-level blocks belong to which page.
   // Home is explanation only: hero + feature explanations, no page
   // buttons (the top nav is the only way between pages). Everything
@@ -56,7 +61,7 @@
     "how-page": ["how"],
     "leaderboard-page": ["leaderboard"],
     "notifications-page": ["notifications"],
-    "wallet-card": ["program", "admin", "researcher", "auditor"],
+    "profile-page": ["profile"],
     "project-directory": ["projects"],
     "real-app": ["login", "signup", "verify", "program", "admin", "researcher"],
     "auditor-panel": ["auditor"],
@@ -91,8 +96,8 @@
   function resolvePage(page) {
     // Notifications live on their own page, login only — no panel on
     // any role page. Signed out / unknown auth / demo: sign in first.
-    if (page === "notifications") {
-      return (!auth.demo && auth.known && auth.role) ? "notifications" : "login";
+    if (page === "notifications" || page === "profile") {
+      return (!auth.demo && auth.known && auth.role) ? page : "login";
     }
     if (ROLE_PAGES.indexOf(page) !== -1) {
       if (auth.demo) return page;
@@ -130,6 +135,13 @@
       if (ROLE_PAGES.indexOf(requested) !== -1 && !auth.role) intendedRole = requested;
       global.location.hash = "#/" + page;
     }
+    var brand = doc.getElementById("brandHome");
+    if (brand) {
+      var signedInBrand = auth.known && !auth.demo && !!auth.role;
+      brand.href = signedInBrand ? "#/" + auth.role : "#/home";
+      brand.setAttribute("aria-label",
+        signedInBrand ? "SealedScope — my page" : "SealedScope home");
+    }
     var meta = PAGES[page];
     doc.title = meta.title;
     if (doc.body) doc.body.dataset.page = page;
@@ -145,15 +157,19 @@
     });
     doc.querySelectorAll("[data-nav-page]").forEach(function (a) {
       var navPage = a.getAttribute("data-nav-page");
-      // Before login: Home + Projects + How it works. After login: + own
-      // role page only. Auditor shows in nav only on the Auditor page
-      // itself (entered from Sign in / How it works), never on Hunter.
-      // Demo fallback: everything.
+      // Before login: Home + Projects + How it works + Leaderboard.
+      // After login: public nav gone — Owner/Triager only their role
+      // page; Hunter role page + Projects + Leaderboard. Auditor
+      // shows only on the Auditor page itself. Demo: everything.
+      var signedInNav = auth.known && !auth.demo && !!auth.role;
       a.hidden = ROLE_PAGES.indexOf(navPage) !== -1
         ? !(auth.demo || (auth.known && auth.role === navPage))
         : navPage === "auditor"
           ? !(auth.demo || page === "auditor")
-          : false;
+          : signedInNav
+            ? !(auth.role === "researcher" &&
+                (navPage === "projects" || navPage === "leaderboard"))
+            : false;
       var on = navPage === page;
       a.classList.toggle("on", on);
       if (on) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current");

@@ -25,7 +25,8 @@ ok(P.BLOCK_PAGES["project-directory"].join() === "projects", "project feed only 
 ok(P.BLOCK_PAGES["how-page"].join() === "how", "FAQ/how only on How it works");
 ok(P.BLOCK_PAGES["real-app"].join() === "login,signup,verify,program,admin,researcher", "real app on login/signup + role pages, never Projects/Home");
 ok(P.BLOCK_PAGES["auditor-panel"].join() === "auditor", "auditor panel only on Auditor");
-ok(P.BLOCK_PAGES["wallet-card"].join() === "program,admin,researcher,auditor", "wallet card only after login (role/auditor)");
+ok(P.BLOCK_PAGES["profile-page"].join() === "profile", "profile only on its own page");
+ok(!P.BLOCK_PAGES["wallet-card"] && !html.includes('id="wallet-card"'), "no wallet card at page bottom");
 
 // Role sub-panels stay with their role.
 ok(!P.SUB_PAGES.sbNewReport, "submit form not gated to Hunter page (moved to project detail)");
@@ -58,8 +59,9 @@ ok(P.SUB_PAGES.sbOnchain.join() === "admin,researcher", "on-chain approve/claim 
 ok(P.BLOCK_PAGES["workflow"].join() === "how" && P.BLOCK_PAGES["proof-section"].join() === "how",
    "workflow/proof explanation on How it works, readable pre-login");
 ok(!html.includes('id="sbHeaderSignOut"'), "no duplicate header sign out button");
-ok(html.indexOf('id="wallet-card"') > html.indexOf('id="auditor-panel"'),
-   "wallet card below role/auditor main panels");
+ok(html.indexOf('id="walletTopbar"') < html.indexOf('id="sbNotifBell"') &&
+   html.indexOf('id="walletConnect">Connect wallet') < html.indexOf('class="page-nav"'),
+   "Connect wallet in top bar before bell/avatar");
 ok(html.includes("Sign in with wallet") && html.includes("Save wallet address"),
    "wallet buttons labelled by actual function");
 
@@ -240,5 +242,35 @@ ok(html.includes('id="sbQueueFilterLabel" hidden') &&
    "triage queue label hidden with its filter for non-Triagers");
 ok(!P.BLOCK_PAGES["real-app"].includes("auditor"),
    "Auditor never sees the account dashboard");
+
+
+// Signed-in nav (Yopi 2027-01-01): public nav gone; Hunter keeps
+// Projects+Leaderboard; profile own page via avatar menu.
+ok(pagesJs.includes('auth.role === "researcher"') &&
+   pagesJs.includes('navPage === "projects" || navPage === "leaderboard"'),
+   "signed-in nav: Hunter Projects+Leaderboard, Owner/Triager role only");
+P.setAuth(null);
+ok(P.resolvePage("profile") === "login", "profile login-only signed out");
+ok(P.resolvePage("login") === "login", "login page signed out");
+P.setAuth("program");
+ok(P.resolvePage("profile") === "profile", "profile opens signed in (Owner)");
+ok(P.resolvePage("login") === "program", "login redirects Owner to role page");
+P.setAuth("researcher");
+ok(P.resolvePage("login") === "researcher", "login redirects Hunter to role page");
+P.setAuth(null);
+ok(html.indexOf('id="profile-page"') > html.indexOf('id="notifications-page"') &&
+   html.indexOf('id="sbProfile"') > html.indexOf('id="profile-page"'),
+   "profile panel lives on profile page, not role app");
+ok(!html.includes("My profile — edit"), "no My profile panel heading on role page");
+ok(topbarBlock.includes('id="sbProfileMenuProfile">My profile') &&
+   sbJs.includes('location.hash = "#/profile"') &&
+   sbJs.includes("openProfilePage(true)"),
+   "avatar menu My/Edit profile opens #/profile");
+ok(sbJs.includes('$("walletTopbar")') && sbJs.includes('location.hash === "#/auditor"'),
+   "top-bar wallet shown only signed in");
+const walletJs = fs.readFileSync(path.join(__dirname, "../frontend/wallet.js"), "utf8");
+ok(walletJs.includes("addrEl.hidden = !connected") &&
+   html.includes('id="walletDisconnect" hidden>Disconnect'),
+   "connected wallet shows short address + Disconnect in top bar");
 
 console.log(`function-placement.test.js: ${n}/${n} PASS`);

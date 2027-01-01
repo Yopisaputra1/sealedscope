@@ -43,7 +43,9 @@
     btn.hidden = connected;
     if (discBtn) discBtn.hidden = !connected;
     if (switchBtn) switchBtn.hidden = !(connected && chainId !== CHAIN_ID);
-    if (addrEl) addrEl.textContent = connected ? short(account) : "Not connected";
+    if (addrEl) { addrEl.textContent = connected ? short(account) : "Not connected"; addrEl.hidden = !connected; }
+    var top = document.getElementById("walletTopbar");
+    if (top && msg) top.title = msg;
     if (netEl) netEl.textContent = connected ? netName(chainId) : "BNB Smart Chain Testnet (97)";
     if (msg) statusEl.textContent = msg;
   }

@@ -284,15 +284,14 @@ section{margin-top:32px}
 .btn-block{background:var(--accent)}
 .login-card{max-width:none}
 
-/* wallet: slim bar, not a second hero card */
-#wallet-card{padding:14px 18px}
-#wallet-card h2{font-size:15px;margin:0}
-#wallet-card .hint{margin:4px 0 8px;font-size:13.5px}
-#wallet-card .hint.small{display:none}
-#wallet-card .result{margin:0;border:0;padding:0;display:flex;gap:24px;flex-wrap:wrap}
-#wallet-card .row{border:0;padding:2px 0;gap:8px;justify-content:flex-start}
-#wallet-card .btn-row{margin-top:10px}
-#wallet-card .btn-row button{flex:0 1 auto;padding:9px 16px;font-size:14px}
+/* wallet: top bar, next to bell/avatar — no card at page bottom */
+.wallet-topbar{display:inline-flex;align-items:center;gap:6px}
+.wallet-topbar[hidden]{display:none}
+.wallet-status{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.wallet-addr{font-size:13px;font-variant-numeric:tabular-nums;color:var(--accent);white-space:nowrap}
+.wallet-btn{padding:8px 12px;border:1px solid rgba(46,230,168,.45);border-radius:999px;background:var(--card);color:var(--ink);font-size:13px;font-weight:700;cursor:pointer;white-space:nowrap}
+.wallet-btn:hover{border-color:var(--accent);color:var(--accent)}
+@media(max-width:640px){.wallet-btn{padding:7px 9px;font-size:12px}.wallet-addr{font-size:12px}}
 
 /* signed-in app: main action first (order set by pages.js) */
 #sbApp{display:flex;flex-direction:column}
@@ -382,6 +381,7 @@ html[data-route]:not([data-route="home"]) #home-summary{display:none!important}
 html[data-route]:not([data-route="how"]) #how-page{display:none!important}
 html[data-route]:not([data-route="leaderboard"]) #leaderboard-page{display:none!important}
 html[data-route]:not([data-route="notifications"]) #notifications-page{display:none!important}
+html[data-route]:not([data-route="profile"]) #profile-page{display:none!important}
 html[data-route]:not([data-route="projects"]) #project-directory{display:none!important}
 html[data-route]:not([data-route="login"]):not([data-route="signup"]):not([data-route="verify"]):not([data-route="program"]):not([data-route="admin"]):not([data-route="researcher"]) #real-app{display:none!important}
 html[data-route]:not([data-route="auditor"]) #auditor-panel{display:none!important}
@@ -401,7 +401,6 @@ html[data-route]:not([data-route="how"]) #simulator-locked{display:none!importan
 #sbSubmitHome{display:none!important}
 /* Header Sign in stays top-right on every width, never in the nav row. */
 .topbar-actions{margin-left:auto}
-html[data-route]:not([data-route="program"]):not([data-route="admin"]):not([data-route="researcher"]):not([data-route="auditor"]) #wallet-card{display:none!important}
 
 /* pre-login client guide (Home + Projects) */
 .guide-grid{display:grid;gap:12px;margin:14px 0}

@@ -13,7 +13,7 @@ const css = fs.readFileSync(path.join(__dirname, "../frontend/styles.css"), "utf
 const stamp = html.indexOf("document.documentElement.dataset.route");
 ok(stamp !== -1 && stamp < html.indexOf("</head>"), "route stamped in head");
 // 2. Sign-in / auditor / home blocks are default-hidden in markup.
-for (const id of ["real-app", "auditor-panel", "home-summary", "project-directory", "notifications-page"]) {
+for (const id of ["real-app", "auditor-panel", "home-summary", "project-directory", "notifications-page", "profile-page"]) {
   const tag = new RegExp(`id="${id}"[^>]*style="display:none"`);
   ok(tag.test(html), `#${id} default-hidden`);
 }
@@ -33,11 +33,15 @@ ok(/styles\.css\?v=/.test(html) && /pages\.js\?v=/.test(html), "assets cache-bus
 // 6. Behaviour: pages.js apply() with a fake DOM.
 const els = {};
 const mk = () => ({ style: {}, dataset: {}, hidden: false, textContent: "",
-  classList: { toggle() {} }, setAttribute() {}, getAttribute: () => "" });
+  classList: { toggle() {} }, setAttribute() {}, removeAttribute() {},
+  getAttribute: () => "" });
+const navEls = ["home","projects","how","leaderboard","program","admin","researcher","auditor"]
+  .map(page => { const el = mk(); el.getAttribute = () => page; return el; });
+const navHidden = () => Object.fromEntries(navEls.map(el => [el.getAttribute(), el.hidden]));
 global.document = {
   title: "", body: mk(), documentElement: mk(), readyState: "complete",
   getElementById: (id) => (els[id] = els[id] || mk()),
-  querySelectorAll: () => [],
+  querySelectorAll: (sel) => sel === "[data-nav-page]" ? navEls : [],
 };
 global.location = { hash: "#/projects" };
 global.addEventListener = () => {};
@@ -96,6 +100,33 @@ ok(els["notifications-page"].style.display === "", "notifications shown on own p
 ok(els["real-app"].style.display === "none", "role app hidden on notifications page");
 ok(P.apply("program") === "program" && els["notifications-page"].style.display === "none",
    "notifications hidden on Project Owner page");
+P.setAuth(null);
+
+
+// Signed-in nav: Owner/Triager role only; Hunter +Projects/Leaderboard.
+P.setAuth("program"); P.apply("program");
+ok(JSON.stringify(navHidden()) === JSON.stringify({home:true,projects:true,how:true,leaderboard:true,program:false,admin:true,researcher:true,auditor:true}),
+   "Owner nav: role page only, public nav hidden");
+ok(els["brandHome"].href === "#/program", "brand points to Owner page signed in");
+P.setAuth("admin"); P.apply("admin");
+ok(navHidden().home && navHidden().projects && !navHidden().admin,
+   "Triager nav: role page only");
+P.setAuth("researcher"); P.apply("researcher");
+ok(navHidden().home && navHidden().how && !navHidden().projects &&
+   !navHidden().leaderboard && !navHidden().researcher,
+   "Hunter nav: Hunter + Projects + Leaderboard, no Home/How");
+P.setAuth(null); P.apply("home");
+ok(!navHidden().home && !navHidden().projects && !navHidden().how &&
+   navHidden().program, "signed-out nav: public pages, role hidden");
+ok(els["brandHome"].href === "#/home", "brand points Home signed out");
+
+// Profile: own page, login only, never on role pages.
+ok(P.apply("profile") === "login", "profile signed out -> login");
+P.setAuth("program");
+ok(P.apply("profile") === "profile" && els["profile-page"].style.display === "",
+   "profile shown on own page");
+ok(P.apply("program") === "program" && els["profile-page"].style.display === "none",
+   "profile hidden on Project Owner page");
 P.setAuth(null);
 
 console.log(`page-visibility.test.js: ${n}/${n} PASS`);
