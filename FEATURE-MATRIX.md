@@ -152,3 +152,39 @@ Keyboard shortcuts and saved-search alerts only after live E2E.
 - ✅ Auditor receipt-binding verifier: locked caps, three separate wallets, disclosed-auditor match, sealed receipt handle, claim-tx format + BscScan link — public reads, amount never opened.
 - ✅ Public seed/empty CTA: example-program strip on Opportunities (honest testnet/mock, no fake listings or seeded payouts) + existing leaderboard/hall empty CTAs.
 - 🟡 Still parked honestly: passport publishing/sync (device toggle only), duplicate warning vs other Hunters' reports (server fingerprint exists staff-side; Hunter-facing cross-check would leak), auto-escalation, four-eyes, wallet-asli E2E.
+
+## Trio ideas batch + public tidy (2027-01-01, local, not pushed)
+New ideas built in `frontend/trio-ideas.js` (mirror `docs/`), not
+just fixes to existing surfaces:
+- ✅ Sealed-envelope journey (interactive, tap each hand-off) on
+  Home + dashboard; role-lens preview + privacy meter (sealed-field
+  count per role) on Home; sealed payout simulator with lens switch
+  (Triager/Owner/Public lens = sealed, no ask-derived bars) on How.
+- ✅ Bounty health (9 public-fact checks) + freshness pulse +
+  safe-harbor badge + scope map (in/out typed nodes) + cap/fund
+  gauge + trust-timeline visual: visible example program on How,
+  real fields on project detail. No report counts, no amounts;
+  funded balance labelled unknown unless a public read supplies it.
+- ✅ Submission coach (leakage detection) + duplicate radar
+  (own-history fingerprint, flag only) + SHA-256 draft commitment
+  (ask/severity never inputs) on the submit form.
+- ✅ Blind queue cards + SLA clock, dispute timeline, per-role
+  workspace colours, export audit pack (sanitized JSON) on the
+  signed-in dashboard; auditor receipt passport (QR-ready payload
+  + deterministic seal pattern — honestly not a scannable QR; no
+  QR encoder vendored) on the Auditor page.
+- ✅ Public tidy (Yopi: duplicates/messy, must look different):
+  Home wall removed (What-is box, 4 guide boxes, checklist fold,
+  10 feature boxes, testnet-proof box, onboarding duplicate) →
+  one CTA row, caps strip (Reject 0…Critical 10,000 + proof line),
+  journey track, 2 audience cards, lens, one honest-limits note.
+  How: 4-step boxes + duplicate FAQ + workflow POV grid +
+  hidden-section removed; example panels visible, not folded.
+  Opportunities guide 4→2 boxes, seed strip one CTA; Leaderboard
+  copy deduped. Proof links live only in the proof bar (+ tx list
+  in proof fold).
+- 🟡 Honest limits: presentation/local only — commitment and
+  passport are device-local previews, radar sees own history only,
+  health/trust use public fields, dispute freeze is web-state.
+  No screenshot QA yet (no browser in this workspace); verified by
+  27 node test files + static duplicate counts.

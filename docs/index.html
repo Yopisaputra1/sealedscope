@@ -16,7 +16,7 @@
 <meta name="twitter:description" content="Private bug-bounty payouts on BSC testnet: sealed ask, blind triage, payout = min(ask, cap).">
 <meta name="twitter:image" content="https://yopisaputra1.github.io/sealedscope/logo.svg">
 <link rel="icon" href="logo.svg" type="image/svg+xml">
-<link rel="stylesheet" href="styles.css?v=20270101-hardening">
+<link rel="stylesheet" href="styles.css?v=20270101-trioideas">
 <script>/* Stamp the hash route before first paint: page blocks are
    CSS-gated on it, so Sign in never renders inside Projects (or any
    wrong page) while deferred scripts / CDNs are still loading. */
@@ -70,50 +70,32 @@ document.documentElement.dataset.route=(!h||h==="#"||h==="#/")?"home":(m&&ok[m[1
 </section>
 
 <section id="home-summary" style="display:none" aria-label="What SealedScope is">
-  <div class="box">
-    <h3>What is SealedScope?</h3>
-    <p>A sealed-payout rail for bug bounties: fund a vault, submit sealed, approve blind, claim once. The numbers are sealed; the report text is not.</p>
-    <p><b>In plain words:</b> a project pays for valid bugs without either side seeing the other side's number first — the ask cannot anchor the decision, and the reward cannot be quietly lowered after the report is read.</p>
+  <div class="home-cta">
+    <a class="cta-primary" href="#/projects">Browse opportunities</a>
+    <a class="cta-secondary" href="#/signup">Create account</a>
+    <span class="hint small">No account needed to look around. BSC testnet, mock token — no real money, not audited.</span>
   </div>
-  <h3>Start here — no account needed to look around</h3>
+  <div class="caps-strip" aria-label="Caps Reject 0 / Low 100 / Medium 500 / High 2,000 / Critical 10,000 cUSDCMock">
+    <div><span>Reject cap</span><b>0</b></div>
+    <div><span>Low cap</span><b>100</b></div>
+    <div><span>Medium cap</span><b>500</b></div>
+    <div><span>High cap</span><b>2,000</b></div>
+    <div><span>Critical cap</span><b>10,000</b></div>
+    <div class="caps-proof"><span>Testnet proof</span><b>fund 500 → ask 400 → blind tier 2 → claim 400</b></div>
+  </div>
+  <div class="box ti-home" id="tiJourney" aria-label="Sealed envelope journey"></div>
   <div class="guide-grid" aria-label="Guide for clients and hunters">
-    <div class="box"><h4>For project teams (clients)</h4><p>Publish scope, set public reward caps, fund a vault, assign Triagers. You follow status and retest progress — never the ask or the approved amount.</p><p><b>First steps:</b> read a project page, then <b>Create account</b>, pick <b>Project Owner</b>, verify your email. Approval is required before listing. Already have an account? Use <b>Sign in</b> at the top right — no role pick again.</p></div>
-    <div class="box"><h4>For Hunters</h4><p>Browse open projects first — no account needed. Check scope, out-of-scope, caps, SLA and auditor before testing anything.</p><p><b>First steps:</b> choose a project, then <b>Create account</b>, pick <b>Hunter</b>, verify your email. Already have an account? Use <b>Sign in</b> at the top right — no role pick again.</p></div>
-    <div class="box"><h4>What stays public?</h4><p>Scope, rules, tier caps, status, wallet addresses and timing — anyone can verify the rules and that the vault exists.</p></div>
-    <div class="box"><h4>What stays private?</h4><p>Severity, ask, tier and payout are FHE-sealed on-chain. Report text, chat and attachments are access-controlled in the database, <b>not</b> end-to-end encrypted — never put amounts or secrets there.</p></div>
+    <div class="box audience audience-owner"><h4>For project teams</h4><p>Publish scope + caps, fund your vault, assign Triagers. You follow status — never the ask, never the amount. Listing needs approval from an approved Project Owner.</p></div>
+    <div class="box audience audience-hunter"><h4>For Hunters</h4><p>Read scope, caps, SLA and the disclosed Auditor before testing. Submit sealed from the project page; claim <b>min(ask, cap)</b> once. First valid root cause wins.</p></div>
   </div>
-  <details class="fold"><summary>Before you create an account — 30-second checklist</summary>
-    <div class="box"><ul>
-      <li><b>Project team:</b> decide scope, out-of-scope, reward caps, triage SLA, Triager wallet and whether to disclose an Auditor.</li>
-      <li><b>Hunter:</b> test only what is listed in scope, keep proof reproducible, never put your ask or secrets in report text or chat.</li>
-      <li><b>Everyone:</b> BSC testnet, mock token — no real money, not audited. Your wallet confirms every transaction; SealedScope never signs for you.</li>
-    </ul></div>
-  </details>
-  <details class="fold"><summary>All features</summary>
-  <div class="features">
-    <div class="box feature"><h4>Projects, vaults &amp; sealed submit</h4><p>Owners list side by side and deploy + fund their own vault from their wallet. Severity + ask are encrypted with Zama FHE — never stored in plain text.</p></div>
-    <div class="box feature"><h4>Blind triage, claim once</h4><p>Needs-info, duplicate-of, blind tier, retest, resolved — judged on impact and proof, never the ask. The contract pays <b>min(ask, cap)</b> once, amount still encrypted.</p></div>
-    <div class="box feature"><h4>Auditor receipt-only</h4><p>A disclosed auditor decrypts only the receipt. Severity, ask and tier stay sealed. <a href="#/auditor">Open the Auditor page</a> (wallet only).</p></div>
-    <div class="box feature"><h4>Pick your role on Create account</h4><p>Existing users just sign in — no role pick again. Hunter starts after email verification; Triager needs Project Owner approval, Project Owner needs an already-approved Project Owner.</p></div>
-    <div class="box feature"><h4>Chat, attachments &amp; notifications</h4><p>Project chat for scope questions, private report thread for details, proof files with SHA-256, in-app + email alerts with no message text or amounts.</p></div>
-    <div class="box feature"><h4>Reputation &amp; leaderboard</h4><p>Flat points from valid reports (10 each, +2 per duplicate) — never tier, never money. Hall of fame, opt-in public profiles, watchlist that syncs when signed in.</p></div>
-    <div class="box feature"><h4>Simulator &amp; testnet proof</h4><p>After sign-in, replay fund → submit → approve blind → claim as each role. The executed testnet proof below is public.</p></div>
-    <div class="box feature"><h4>2FA, API keys &amp; webhooks <span class="simtag">New</span></h4><p>TOTP setup, read-only API keys shown once, signed project webhooks — ids/status only, never amounts or report text.</p></div>
-    <div class="box feature"><h4>Vault pause &amp; refund <span class="simtag">New vaults</span></h4><p>New vaults can pause submit/approve (claims keep working) and refund only after every deadline + claim window. Legacy vaults stay locked.</p></div>
-    <div class="box feature"><h4>Honest limits</h4><p>Amounts are private, metadata is not. Testnet demo, mock token, not audited, no real funds.</p></div>
-  </div>
-  </details>
-  <h3>Testnet proof</h3>
-  <div class="box">
-    <p>Executed on BNB Smart Chain testnet: funded <b>500</b> cUSDCMock → Hunter asked <b>400</b> (severity 2) → Triager approved tier 2 blind, cap <b>500</b> → claimed <b>400</b> = min(400, 500), all encrypted. Hunter decrypted their receipt; the granted auditor only the receipt; Triager, Owner and unrelated wallets were denied.</p>
-    <p class="note"><a href="https://testnet.bscscan.com/address/0xe95eb427c9c3106177d86ab22858d791617e2c06">Vault on BscScan ↗</a> · <a href="https://testnet.bscscan.com/tx/0x356a467995726e037b75bb8b21af7f748127a077cbdd066fe99e038d6c6f5985">Claim tx ↗</a> · Caps Reject 0 / Low 100 / Medium 500 / High 2,000 / Critical 10,000 cUSDCMock</p>
-  </div>
+  <div class="box" id="tiLens" aria-label="Role lens and privacy meter"></div>
+  <p class="note home-limits"><b>Honest limits:</b> amounts are private, metadata (addresses, timing, status) is public. Report text and chat are access-controlled plaintext, not end-to-end encrypted — never put amounts or secrets there. Before you create an account: decide scope/caps/SLA (teams) or read the project rules first (Hunters).</p>
 </section>
 
 <section id="leaderboard-page" style="display:none" aria-label="Hunter leaderboard">
   <div class="box">
     <h3>Hunter reputation</h3>
-    <p>All-time board (period boards need dated reputation data — not faked). Flat 10 points per valid report, +2 per duplicate of a valid original (max 3). Points, never money — amounts stay sealed. Tap a Hunter for their public profile.</p>
+    <p>Flat 10 points per valid report, +2 per duplicate (max 3). Points, never money — amounts stay sealed. Tap a Hunter for their public profile.</p>
     <div class="feed-toolbar" id="sbLeaderboardControls" hidden>
       <input id="sbLeaderboardSearch" type="text" placeholder="Search Hunters by pseudonym…" aria-label="Search Hunters">
       <select id="sbLeaderboardSort" aria-label="Sort leaderboard">
@@ -127,23 +109,21 @@ document.documentElement.dataset.route=(!h||h==="#"||h==="#/")?"home":(m&&ok[m[1
   </div>
   <div class="box">
     <h3>Hall of fame</h3>
-    <p>All-time reputation, wider board. Bio/skills show only if the Hunter opted in. Email, wallet, titles, tier and amounts are never public.</p>
+    <p class="hint small">Wider board. Bio/skills only if opted in; email, wallet, titles, tier and amounts are never public.</p>
     <div id="sbHallOfFame" class="sb-reports" aria-live="polite"><div class="skeleton" aria-label="Loading hall of fame"></div></div>
   </div>
 </section>
 
 <section id="how-page" style="display:none" aria-label="How SealedScope works and frequently asked questions">
-  <div class="two">
-    <div class="box"><h3>1 · Fund the vault</h3><p>Project Owner lists the project, deploys its vault from their own wallet and funds it. Scope and tier caps are public.</p></div>
-    <div class="box"><h3>2 · Submit sealed</h3><p>Hunter picks a project and submits the report with severity + ask encrypted by Zama FHE. The ask is never stored in plain text.</p></div>
-    <div class="box"><h3>3 · Approve blind</h3><p>Triager judges impact and proof — never the ask — and assigns an encrypted tier with a written reason.</p></div>
-    <div class="box"><h3>4 · Claim once</h3><p>The contract pays <b>min(ask, cap)</b> once, amount still encrypted. A disclosed auditor can check only the receipt.</p></div>
-  </div>
+  <p class="hint">Fund → submit sealed → approve blind → claim once. Try the numbers below, then read the rules.</p>
+  <div class="box" id="tiSimulator" aria-label="Sealed payout simulator"></div>
+  <div class="box" id="tiExampleProject" aria-label="Example program bounty health and scope map"></div>
+  <div class="box" id="tiTrustExample" aria-label="Example program trust timeline"></div>
+  <p class="note">Example facts from the testnet proof program. Real projects render the same panels from their published fields.</p>
   <h3>FAQ</h3>
   <details class="fold"><summary>Who can see my ask?</summary><p class="note">Only you. Severity, ask, approved tier and payout are FHE-sealed on-chain. The Triager approves blind, the Project Owner cannot decrypt them, and a disclosed auditor can decrypt only the receipt. Never paste the ask amount into the report text or chat — those are access-controlled, not end-to-end encrypted.</p></details>
   <details class="fold"><summary>How is the payout decided?</summary><p class="note">Payout = <b>min(ask, cap)</b>. The Triager assigns a tier from impact and proof, each tier has a public cap fixed when the vault is deployed, and the contract pays the smaller number once. Asking more than the cap never pays more than the cap.</p></details>
-  <details class="fold"><summary>What is public, what is private?</summary><p class="note">Public: project scope, tier caps, wallet addresses, timing, status and report hash. Sealed on-chain: severity, ask, tier and payout amount. Access-controlled but stored as plaintext in the database (row-level security, not end-to-end encrypted): report text, chat and attachments. Amounts are private, metadata is not.</p></details>
-  <details class="fold"><summary>How do roles work?</summary><p class="note">Pick your role on the Create account page. Existing users just sign in — no role pick again. Hunter starts after email verification. Triager is a request only — no access and no approve rights until a Project Owner approves you <b>and</b> assigns you to a project. Project Owner needs approval from an already-approved Project Owner. Auditor is invite-only: no account, the Owner discloses an auditor wallet at deploy and it can decrypt receipts only.</p></details>
+  <details class="fold"><summary>How do roles work?</summary><p class="note">Pick your role on the Create account page. Existing users just sign in — no role pick again. Hunter starts after email verification. Triager is a request only — no access and no approve rights until a Project Owner approves you <b>and</b> assigns you to a project. Project Owner needs approval from an already-approved Project Owner. Auditor is invite-only: no account, the Owner discloses an auditor wallet at deploy and it can decrypt receipts only. <a href="#/auditor">Open the Auditor page</a> (wallet only).</p></details>
   <details class="fold"><summary>What if I disagree with the tier?</summary><p class="note">Every decision needs a written reason. You may appeal once with new evidence; a second reviewer — not the original Triager — resolves it. Duplicates: the first valid report of the same root cause wins.</p></details>
   <details class="fold"><summary>Is this real money?</summary><p class="note">No. This is a BSC testnet demo with a mock token (cUSDCMock), not audited, no real funds. Every transaction is confirmed in your own wallet — no server key, no automatic signing.</p></details>
 </section>
@@ -152,16 +132,14 @@ document.documentElement.dataset.route=(!h||h==="#"||h==="#/")?"home":(m&&ok[m[1
 <div class="project-directory" id="project-directory" style="display:none">
   <div id="sbProjectFeed">
     <div class="project-feed-head">
-      <div><p class="hint">Browse open bug-bounty projects — no account needed. Open one to read its scope, rewards and rules before you test or submit anything. Payouts are sealed: the Triager approves blind and the contract pays min(ask, cap) once.</p></div>
+      <div><p class="hint">Open a project to read scope, caps and rules before testing. Payouts stay sealed — blind triage, <b>min(ask, cap)</b>, once.</p></div>
     </div>
     <div id="sbProjectStats" class="profile-stats" aria-label="Platform statistics"></div>
     <details class="fold guide-fold"><summary>New here? How to read this page</summary>
     <div class="guide-grid project-guide" aria-label="How to read a project">
       <div class="box"><h4>How to read a card</h4><p><b>Status</b> tells you if reports are open. <b>Scope</b> is what may be tested. <b>Top cap</b> is the highest public reward ceiling. <b>Vault</b> shows whether the payout vault is deployed.</p></div>
       <div class="box"><h4>Before submitting</h4><p>Open the project and check in-scope, out-of-scope, safe harbor, disclosure rules, SLA, tier caps and the disclosed Auditor. If it is not listed as in scope, do not test it.</p></div>
-      <div class="box"><h4>How rewards work</h4><p>The Triager judges impact and proof without seeing the ask, then assigns a tier. Payout = <b>min(ask, cap)</b>, claimed once. Asking above the cap never pays above the cap.</p></div>
-      <div class="box"><h4>For project teams</h4><p>Your project page is your public promise: clear scope, caps and rules help Hunters send valid reports instead of noise. Amounts stay FHE-sealed; report text and chat are access-controlled, not end-to-end encrypted.</p></div>
-    </div>
+      </div>
     </details>
     <div class="feed-toolbar" id="sbProjectControls">
       <input id="sbProjectSearch" type="text" placeholder="Search by name or scope…" aria-label="Search projects">
@@ -204,8 +182,8 @@ document.documentElement.dataset.route=(!h||h==="#"||h==="#/")?"home":(m&&ok[m[1
     <p class="hint small" id="sbProjectResultCount" aria-live="polite"></p>
     <div class="box public-seed" id="sbPublicSeed">
       <h4>New here? Start with the example program</h4>
-      <p class="hint small">SealedScope is a BSC testnet trial with a mock token — the example program is open on testnet so you can read real scope, caps and rules before signing up. Programs are added by approved Project Owners; no fake listings, no seeded payouts.</p>
-      <div class="btn-row"><a class="dash-cta empty-cta" href="#/projects/sealedscope-example">Open the example program</a><a class="dash-cta empty-cta" href="#/signup">Create account — Hunter, Triager or Project Owner</a></div>
+      <p class="hint small">Read real scope, caps and rules on the testnet example before signing up. No fake listings, no seeded payouts.</p>
+      <div class="btn-row"><a class="dash-cta empty-cta" href="#/projects/sealedscope-example">Open the example program</a></div>
     </div>
     <div id="sbProjects" class="project-feed"><div class="skeleton" aria-label="Loading projects"></div><div class="skeleton" aria-hidden="true"></div></div>
   </div>
@@ -242,6 +220,9 @@ document.documentElement.dataset.route=(!h||h==="#"||h==="#/")?"home":(m&&ok[m[1
       <label for="sbReportFiles">Proof attachments (optional, private — uploaded after the report is saved)</label>
       <input id="sbReportFiles" type="file" multiple accept=".png,.jpg,.jpeg,.gif,.webp,.pdf,.txt,.md,.log,.json,.zip">
       <div class="quality-meter" id="sbQualityMeter" aria-live="polite"></div>
+      <div class="ti-submit-tools" id="tiCoach" aria-live="polite"></div>
+      <div class="ti-submit-tools" id="tiRadar" aria-live="polite"></div>
+      <div class="ti-submit-tools" id="tiCommitment"></div>
       <div class="sealed-preview" id="sbSubmitPreview" aria-live="polite"></div>
       <p class="hint small" id="sbSubmitQuota" role="status"></p>
       <p class="hint small">One wallet tx seals severity + ask on-chain, then the report is saved here. Payout = min(ask, cap). Submit limits: 3 reports per project per hour, 10 per day, 20 open — quality beats volume. Renaming a duplicate does not hide it: asset, category, root cause and proof are compared, and the first valid report of the same root cause wins.</p>
@@ -352,6 +333,7 @@ document.documentElement.dataset.route=(!h||h==="#"||h==="#/")?"home":(m&&ok[m[1
       </section>
       <h4 id="sbDashHistoryTitle">Reports</h4>
       <div id="sbDashHistory" class="sb-reports"><p class="hint small">Loading…</p></div>
+      <section id="tiDashboard" hidden aria-label="Trio workspace tools"></section>
       <div id="sbClaimHistoryBlock" hidden>
       <h4>Payout / claim history</h4>
       <p class="hint small">Approved reports ready to claim and payouts already collected once. Amounts stay sealed on-chain — only you can decrypt your receipt.</p>
@@ -677,6 +659,7 @@ document.documentElement.dataset.route=(!h||h==="#"||h==="#/")?"home":(m&&ok[m[1
   <input id="audClaimTx" type="text" placeholder="0x… (64 hex)">
   <button type="button" class="btn-block btn-secondary" id="audVerifyBinding">Verify receipt binding</button>
   <div id="audBindingResult" aria-live="polite"></div>
+  <div id="tiPassport" aria-live="polite"></div>
   <details class="fold"><summary>Auditor profile — grant &amp; consent</summary>
   <p class="hint">Look up which active projects disclosed this wallet as auditor. Grant scope is <b>receipt-only</b>: entitlement/receipt decrypt, never severity, ask or tier. FHE ACL grants are <b>permanent</b> and cannot be revoked, so the auditor is disclosed on the project before anyone submits — submitting is consent to that receipt-only decrypt. This lookup shows public disclosure data only, no reports and no amounts.</p>
   <label for="audProfileWallet">Auditor wallet</label>
@@ -785,18 +768,7 @@ document.documentElement.dataset.route=(!h||h==="#"||h==="#/")?"home":(m&&ok[m[1
 </div>
 
 <details class="fold card-fold" id="workflow" style="display:none">
-  <summary>Workflow — every point of view</summary>
-  <p class="note">Project information is public: scope, rules, tier caps and deadlines are open so any hunter knows what to test. What stays private is each report, its chat thread, and the reward numbers. <b>Honest status:</b> login, roles, realtime chat and wallet connect work in this testnet web app, and the vault lifecycle is proven on BSC testnet — and the full loop now runs from this web app on testnet: a Project Owner deploys a vault per project from their own wallet and funds it, a Hunter submits severity + ask sealed on-chain, the Triager approves a tier blind, and the Hunter claims once. Every transaction is confirmed in the user's own wallet — no server key, no automatic signing.</p>
-
-  <div class="two pov">
-    <div class="box"><h3>Project Owner</h3><p>Publishes scope and caps and funds the vault up front. It does not approve reports and cannot decrypt ask, severity, tier or claim — so it cannot lowball, but it also does not know the exact total owed until claim and must keep the vault funded.</p></div>
-    <div class="box"><h3>Hunter</h3><p>Reads the public scope, logs in, connects a wallet, submits the report with a sealed severity and ask, and chats per report. The ask stays hidden until the decision is made; the claim is still capped by the tier.</p></div>
-    <div class="box"><h3>Triager</h3><p>Judges impact, exploitability, scope and proof quality — never the ask. Valid, duplicate or rejected must come with a written reason, because the tier this role assigns is what sets the money.</p></div>
-    <div class="box"><h3>Auditor</h3><p><a href="#/auditor">Open the Auditor page</a> (wallet only, no account). The auditor address is set by the Project Owner and must be shown before anyone submits — submitting is consent to that auditor decrypting only the entitlement/receipt. Changing the auditor later only affects future grants. Severity and ask stay sealed. FHE ACL grants are permanent and cannot be revoked, so the auditor must be chosen narrowly, up front.</p></div>
-    <div class="box"><h3>Public / Attacker</h3><p>Sees addresses, timing, status, report hash and cap policy — never amounts. Metadata can still be analysed, and the web app itself (login, chat, RLS) is part of the attack surface.</p></div>
-    <div class="box"><h3>Judge / Business</h3><p>The value is verifiable trust: escrowed funds, blind approval, decrypt proof per role. It only sells if dispute handling, reputation and honest limits are explicit — not slogans.</p></div>
-  </div>
-
+  <summary>Workflow — lifecycle, disputes, duplicates</summary>
   <div class="box mt">
     <h3>Transaction lifecycle</h3>
     <ol class="lifecycle">
@@ -843,7 +815,7 @@ document.documentElement.dataset.route=(!h||h==="#"||h==="#/")?"home":(m&&ok[m[1
     <div class="row"><span>Submit report 1 tx</span><b><a href="https://testnet.bscscan.com/tx/0xc4e8ffa22d6f720459e54027900a59260ed3e16774c91906f58659ae6ad508a3">0xc4e8…8a3 ↗</a></b></div>
     <div class="row"><span>Mock token</span><b><a href="https://testnet.bscscan.com/address/0xbD875FBC6048461f703691793049Da082CeF9e78">cUSDCMock 0xbD87…9e78 ↗</a></b></div>
   </div>
-  <p class="note"><a href="https://testnet.bscscan.com/address/0xe95eb427c9c3106177d86ab22858d791617e2c06">See vault on BscScan ↗</a> · <span id="status" role="status">Loading…</span> <button class="retry" id="retryProof" hidden>Retry</button></p>
+  <p class="note"><span id="status" role="status">Loading…</span> <button class="retry" id="retryProof" hidden>Retry</button></p>
   <div class="box">
     <h3>Decrypt proof (per role, on testnet)</h3>
     <ul>
@@ -871,15 +843,6 @@ document.documentElement.dataset.route=(!h||h==="#"||h==="#/")?"home":(m&&ok[m[1
   <p class="note"><b>Why FHE?</b> The contract itself must compute min(ask, cap) while both numbers stay sealed — no trusted server, no reveal-then-pay step. A triager who could read the ask first could shade the tier against it; FHE removes that last-mover advantage, and caps committed in the constructor (no setter) stop the Project Owner moving the price after seeing an offer. Without FHE, the fairness property breaks.</p>
 </details>
 
-<details class="fold card-fold" id="hidden-section" style="display:none">
-  <summary>What is hidden?</summary>
-  <div class="two">
-    <div class="box"><h3>Hidden</h3><ul><li>Severity</li><li>Ask</li><li>Approved tier</li><li>Payout</li></ul></div>
-    <div class="box"><h3>Public</h3><ul><li>Report hash</li><li>Wallet addresses</li><li>Timing &amp; status</li><li>Cap policy</li></ul></div>
-  </div>
-  <p class="note">⚠️ Honest limit: amounts are private, but wallet addresses, timing, report hash and status are public metadata — an observer can still see <i>who</i> acted and <i>when</i>, just not <i>how much</i>. Testnet demo with mock tokens — not audited, no real funds.</p>
-</details>
-
 <footer>
   SealedScope · BNB Privacy Hackathon, Zama track<br>
   <a href="#/auditor">Auditor (wallet only)</a> · <a href="privacy.html">Privacy</a> · <a href="privacy.html#terms">Terms</a> · <a href="https://github.com/Yopisaputra1/sealedscope">Code on GitHub</a>
@@ -901,6 +864,7 @@ document.documentElement.dataset.route=(!h||h==="#"||h==="#/")?"home":(m&&ok[m[1
 <script src="dashboard.js?v=20270101-signinfix" defer></script>
 <script src="triage-intel.js?v=20270101-hardening" defer></script>
 <script src="role-features.js?v=20270101-rolefeatures" defer></script>
+<script src="trio-ideas.js?v=20270101-trioideas" defer></script>
 <script src="supabase-app.js?v=20270101-hardening" defer></script>
 <script src="wallet.js?v=20270101-signinfix" defer></script>
 </body>

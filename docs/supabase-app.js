@@ -1570,6 +1570,9 @@
       steps.forEach(([t,b])=>{const li=el("li");li.append(el("b",null,t),el("span",null," — "+b));ol.appendChild(li);});
       proc.appendChild(ol); panels.rules.appendChild(proc);
     }
+    const trioMount=el("div","ti-project-bits");
+    panels.information.appendChild(trioMount);
+    if(window.SealedScopeTrio) window.SealedScopeTrio.renderProjectBits(trioMount,pr);
     const trustMount=el("div","trust-timeline-wrap");
     panels.rules.appendChild(trustMount);
     if(window.SealedScopeUx) window.SealedScopeUx.renderTrustTimeline(trustMount,pr);
@@ -3404,6 +3407,8 @@
     renderOwnerDashboard(D, fmt);
     if (window.SealedScopeRoleFeatures)
       window.SealedScopeRoleFeatures.render(me, reports, myProjects, openReport);
+    if (window.SealedScopeTrio)
+      window.SealedScopeTrio.renderDashboard(me, reports, myProjects, openReport);
   }
 
   // Project Owner dashboard: lifecycle/SLA health per own project +

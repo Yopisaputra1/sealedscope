@@ -122,8 +122,9 @@ const home = html.slice(html.indexOf('id="home-summary"'),
 ok(!home.includes("Who does what") &&
    (home.match(/box feature/g) || []).length <= 10,
    "home feature wall cut");
-ok(home.includes("In plain words") && home.includes("For Hunters"),
-   "home essentials kept");
+ok(home.includes("For Hunters") && home.includes('id="tiJourney"') &&
+   home.includes('id="tiLens"') && home.includes("Browse opportunities"),
+   "home essentials kept (journey + lens + CTA, no wall)");
 
 // frontend == docs for every touched file.
 for (const f of ["index.html", "styles.css", "pages.js", "supabase-app.js",

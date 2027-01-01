@@ -67,7 +67,7 @@
     "notifications-page": ["notifications"],
     "profile-page": ["profile"],
     "project-directory": ["projects"],
-    "onboarding-section": ["home", "how", "program", "admin", "researcher", "auditor"],
+    "onboarding-section": ["how", "program", "admin", "researcher", "auditor"],
     "real-app": ["login", "signup", "verify", "program", "admin", "researcher"],
     "auditor-panel": ["auditor"],
     "demo-login": ["researcher"],
@@ -75,8 +75,7 @@
     "simulator-locked": ["how"],
     "workflow": ["how"],
     "proof-section": ["how"],
-    "matrix-section": ["how"],
-    "hidden-section": ["how"]
+    "matrix-section": ["how"]
   };
   // Sub-panels inside the real app, per role page. Reports + chat are
   // shared by the three signed-in roles; tools stay role-gated as before.
