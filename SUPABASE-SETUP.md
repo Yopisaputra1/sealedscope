@@ -343,6 +343,21 @@ project — nobody creates an account in someone else's name.
     do not ship the matching frontend or approve/claim sync will
     honestly fail instead of moving web status.
 
+14. **Triage tools**: run `supabase/migration-triage-tools.sql` once
+    (also appended to `schema.sql`), then ship the matching frontend.
+    It adds `report_internal_notes` (RLS: only Triagers assigned to
+    the report's project can read/write; own-note edit/delete;
+    2000-char cap — Hunter/Project Owner/Auditor/anon get nothing),
+    `list_assignable_triagers()` for the bulk-assign picker (bulk
+    itself reuses `assign_report`/`triage_report` per report, so
+    partial failure is per item and approve/reject/claim stay
+    on-chain), and Project Owner approval RPCs
+    (`list_pending_program_requests`, `approve_program_request`,
+    `reject_program_request`): an approved Owner decides pending
+    Owner requests, never their own, guard trigger re-validates,
+    `role_audit` logs it. The first Owner is still bootstrapped in
+    SQL. Saved views are device-local and need no migration.
+
 ## Security (honest limits)
 
 - Row-level security: a hunter only sees their own reports/chat; a

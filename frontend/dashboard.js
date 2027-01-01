@@ -358,6 +358,132 @@
     return badges;
   }
 
+  // ---- Bulk triage + saved views + internal notes (Triager) ----
+  // Bulk is deliberately narrow: assign, or move to triaging /
+  // needs_info with a written reason per report. Approve/reject/
+  // claim are on-chain per report and can never be bulked — a bulk
+  // button that moved money/status without its tx would break the
+  // sealed model. Decided/retesting reports are not bulk-eligible.
+  var BULK_STATUSES = ["triaging", "needs_info"];
+  var BULK_FROM = ["submitted", "triaging", "needs_info"];
+  var ASSIGN_FROM = ["submitted", "triaging", "needs_info", "retesting"];
+  function bulkStatusEligible(report, status) {
+    return !!report && BULK_STATUSES.indexOf(status) !== -1 &&
+      BULK_FROM.indexOf(report.status) !== -1 && report.status !== status;
+  }
+  function bulkAssignEligible(report) {
+    return !!report && ASSIGN_FROM.indexOf(report.status) !== -1;
+  }
+  // Validate a bulk-status plan before any RPC fires: every item
+  // needs its own reason (>=3 chars, same floor as triage_report)
+  // and an eligible current status. Returns per-item errors so the
+  // UI can point at the exact rows instead of failing the batch.
+  function bulkPlan(items, status) {
+    var errors = [];
+    (items || []).forEach(function (it) {
+      if (!it || !it.report) { errors.push({ id: null, error: "missing report" }); return; }
+      if (BULK_STATUSES.indexOf(status) === -1)
+        errors.push({ id: it.report.id, error: "bulk status must be triaging or needs_info" });
+      else if (!bulkStatusEligible(it.report, status))
+        errors.push({ id: it.report.id,
+          error: "report is " + it.report.status + "; bulk cannot move it to " + status });
+      if (String(it.reason || "").trim().length < 3)
+        errors.push({ id: it.report.id, error: "written reason required for this report" });
+      if (String(it.reason || "").trim().length > 1000)
+        errors.push({ id: it.report.id, error: "reason over 1000 characters" });
+    });
+    return { ok: errors.length === 0 && (items || []).length > 0, errors: errors };
+  }
+  // Honest per-item outcome: partial failure stays visible, failed
+  // ids stay selected for retry, nothing is reported as all-done
+  // unless every item actually succeeded.
+  function bulkSummary(results) {
+    var rows = results || [];
+    var done = rows.filter(function (r) { return r && r.ok; });
+    var failed = rows.filter(function (r) { return !r || !r.ok; });
+    return { total: rows.length, done: done.length, failed: failed.length,
+      failedIds: failed.map(function (r) { return r && r.id; }).filter(Boolean),
+      allDone: rows.length > 0 && failed.length === 0 };
+  }
+
+  // Report sort orders for the Triager queue. "queue" is the SLA
+  // order above; the rest are plain, predictable orderings a saved
+  // view can pin.
+  var REPORT_SORTS = ["queue", "newest", "oldest", "deadline"];
+  function sortReports(reports, sort, now, meId) {
+    var rows = (reports || []).slice();
+    if (sort === "newest")
+      return rows.sort(function (a, b) { return (submittedAt(b) || 0) - (submittedAt(a) || 0); });
+    if (sort === "oldest")
+      return rows.sort(function (a, b) { return (submittedAt(a) || 0) - (submittedAt(b) || 0); });
+    if (sort === "deadline")
+      return rows.sort(function (a, b) {
+        var da = deadlineAt(a), db = deadlineAt(b);
+        if (da !== null && db !== null && da !== db) return da - db;
+        if (da !== null && db === null) return -1;
+        if (da === null && db !== null) return 1;
+        return (submittedAt(a) || 0) - (submittedAt(b) || 0);
+      });
+    return queueSort(rows, now, meId);
+  }
+
+  // Saved views are device-local (localStorage, per account): a
+  // named snapshot of status/project/search/queue/sort. Nothing
+  // here is trusted server-side; applying a view only sets the
+  // same filter controls the Triager could set by hand.
+  var VIEW_LIMIT = 20;
+  function normalizeView(view) {
+    if (!view || typeof view !== "object") return null;
+    var name = String(view.name || "").trim().slice(0, 60);
+    if (!name) return null;
+    var status = STATUS_ORDER.indexOf(view.status) !== -1 ? view.status : "";
+    var queue = ["all", "mine", "unassigned", "overdue", "needs_info", "retesting"]
+      .indexOf(view.queue) !== -1 ? view.queue : "all";
+    var sort = REPORT_SORTS.indexOf(view.sort) !== -1 ? view.sort : "queue";
+    return { name: name, status: status,
+      projectId: /^[0-9a-f-]{36}$/i.test(String(view.projectId || ""))
+        ? String(view.projectId) : "",
+      search: String(view.search || "").slice(0, 200),
+      queue: queue, sort: sort };
+  }
+  function parseViews(raw) {
+    var rows;
+    try { rows = JSON.parse(raw || "[]"); } catch (e) { return []; }
+    if (!Array.isArray(rows)) return [];
+    var seen = {}, out = [];
+    rows.forEach(function (r) {
+      var v = normalizeView(r);
+      if (v && !seen[v.name.toLowerCase()]) {
+        seen[v.name.toLowerCase()] = true; out.push(v);
+      }
+    });
+    return out.slice(0, VIEW_LIMIT);
+  }
+  // Upsert by name (case-insensitive); returns null when the cap
+  // would be exceeded by a brand-new view.
+  function upsertView(views, view) {
+    var v = normalizeView(view);
+    if (!v) return null;
+    var rows = (views || []).slice();
+    var i = rows.findIndex(function (r) {
+      return r.name.toLowerCase() === v.name.toLowerCase();
+    });
+    if (i !== -1) { rows[i] = v; return rows; }
+    if (rows.length >= VIEW_LIMIT) return null;
+    rows.push(v);
+    return rows;
+  }
+
+  // Internal notes: Triager-only lane, never Hunter-visible. The
+  // cap matches the DB check; the DB/RLS is the real guard.
+  var NOTE_MAX = 2000;
+  function noteError(body) {
+    var t = String(body || "").trim();
+    if (!t) return "Write the note first.";
+    if (t.length > NOTE_MAX) return "Note is over " + NOTE_MAX + " characters.";
+    return null;
+  }
+
   var api = {
     OPEN: OPEN, TRIAGE_OPEN: TRIAGE_OPEN, DECIDED: DECIDED, VALID: VALID,
     LABELS: LABELS, isOpen: isOpen, isDecided: isDecided, isValid: isValid,
@@ -372,6 +498,12 @@
     submissionsOpen: submissionsOpen, isPrivate: isPrivate,
     leaderboardFilter: leaderboardFilter, scorePercent: scorePercent,
     hunterBadges: hunterBadges,
+    BULK_STATUSES: BULK_STATUSES, bulkStatusEligible: bulkStatusEligible,
+    bulkAssignEligible: bulkAssignEligible, bulkPlan: bulkPlan,
+    bulkSummary: bulkSummary, REPORT_SORTS: REPORT_SORTS,
+    sortReports: sortReports, VIEW_LIMIT: VIEW_LIMIT,
+    normalizeView: normalizeView, parseViews: parseViews,
+    upsertView: upsertView, NOTE_MAX: NOTE_MAX, noteError: noteError,
     summarize: summarize, ownerSummary: ownerSummary
   };
   global.SealedScopeDashboard = api;

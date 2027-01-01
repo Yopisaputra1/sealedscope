@@ -565,3 +565,24 @@ body[data-page="researcher"] .card{padding:20px}
   .rank-row .score-bar{grid-column:1/-1;order:3}
   .rank-row .rank-num{text-align:left}
 }
+/* bulk triage + saved views + internal notes (Triager queue) */
+.saved-views,.bulk-bar{border:1px solid var(--line);border-radius:16px;
+  background:var(--bg-2);padding:16px;margin-top:14px}
+.saved-views h4,.bulk-bar h4{margin:0 0 8px;font-size:15px}
+.sb-report-wrap{display:flex;gap:10px;align-items:stretch}
+.sb-report-wrap .sb-report{flex:1;min-width:0}
+.bulk-check{display:flex;align-items:center;padding:0 4px}
+.bulk-check input{width:18px;height:18px;accent-color:var(--accent)}
+.bulk-reason-row{display:grid;gap:6px;border:1px solid var(--line);
+  border-radius:12px;padding:10px 12px}
+.bulk-reason-row label{margin:0}
+.bulk-result-ok{color:var(--accent)}
+.bulk-result-fail{color:#ff8a8a}
+.internal-notes{border-top:1px solid var(--line);margin-top:16px;padding-top:12px}
+.internal-notes h4{margin:0 0 6px;font-size:15px}
+.internal-note{border:1px solid var(--line);border-radius:12px;
+  padding:10px 12px;display:grid;gap:6px}
+.internal-note p{margin:0;white-space:pre-wrap;overflow-wrap:anywhere}
+.internal-note .note-meta{color:var(--faint);font-size:12.5px}
+.internal-note .acts{display:flex;gap:8px;flex-wrap:wrap}
+.internal-note .acts button{padding:6px 12px;font-size:13px}

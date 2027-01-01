@@ -60,6 +60,13 @@
   let activeReportRow = null; const V = () => window.SealedScopeVault;
   const TI = () => window.SealedScopeTriageIntel;
   let reportsShown = 20;
+  // Bulk triage selection (Triager only): ids + per-report reason
+  // drafts survive list reloads so a partial failure can retry the
+  // failed items without retyping. Cleared on logout.
+  let bulkSelected = new Set();
+  let bulkReasons = new Map();
+  let assignableTriagers = [];
+  let visibleReportIds = [];
   const DRAFT_KEY = "sealedscope-submit-draft-v1";
   const RETURN_KEY = "sealedscope-return-to-v1";
   async function audit(projectId, action, tx, wallet) {
@@ -83,7 +90,7 @@
 
   // Role picker (before login): the pick is only a REQUEST. Hunter is
   // active immediately; Triager stays pending until an approved Project Owner
-  // approves it in the UI, Project Owner until the owner approves in SQL. The
+  // approves it in the UI, Project Owner until an approved Project Owner approves it in the UI (first Owner bootstrapped in SQL). The
   // client can never grant itself a privileged role — the
   // database trigger + RLS enforce that even against direct API calls.
   function paintPicker() {
@@ -196,6 +203,11 @@
     paintProfileMenu();
     const qf = $("sbQueueFilter"); if (qf) qf.hidden = !(me && me.role === "admin");
     const qfl = $("sbQueueFilterLabel"); if (qfl) qfl.hidden = !(me && me.role === "admin");
+    const isTriager = !!(me && me.role === "admin" && me.role_status === "approved");
+    ["sbReportProjectFilter", "sbReportProjectFilterLabel", "sbReportSort",
+     "sbReportSortLabel", "sbSavedViews", "sbBulkBar"].forEach(id => {
+      const el = $(id); if (el) el.hidden = !isTriager;
+    });
     if (dashIn) dashIn.hidden = loggedIn;
     // Top-bar Connect wallet and the role simulator unlock after login only.
     // The demo role
@@ -240,6 +252,10 @@
         const el = $(id); if (el) el.value = "";
       });
       myProjects = []; adminsList = []; editingProject = null;
+      bulkSelected = new Set(); bulkReasons = new Map();
+      assignableTriagers = []; visibleReportIds = [];
+      ["sbPendingPrograms", "sbViewList", "sbBulkReasons", "sbBulkResults"]
+        .forEach(id => { const el = $(id); if (el) el.textContent = ""; });
     }
     const prof = $("sbProfile");
     if (prof) prof.hidden = !loggedIn;
@@ -274,7 +290,7 @@
       const isPending = !!(me && me.role_status === "pending" && me.requested_role);
       pend.hidden = !isPending;
       if (isPending) pend.textContent =
-        `⏳ ${roleLabel[me.requested_role] || me.requested_role} role requested — pending ${me.requested_role === "admin" ? "Project Owner" : "SealedScope owner"} approval. ` +
+        `⏳ ${roleLabel[me.requested_role] || me.requested_role} role requested — pending approved Project Owner approval. ` +
         `Until it is approved you are signed in as ${roleLabel[me.role] || me.role} and privileged tools stay locked.`;
     }
   }
@@ -369,6 +385,8 @@
       await loadAdmins();
       await loadMyProjects();
     }
+    if (me.role === "admin" && me.role_status === "approved")
+      await loadAssignableTriagers();
     await loadMyProfile();
   }
 
@@ -701,6 +719,7 @@
       pendEl.textContent =
         "Triager list unavailable — run supabase/migration-program-adds-admin.sql once in the Supabase SQL Editor.";
       curEl.textContent = "";
+      await loadPendingPrograms();
       return;
     }
     pendEl.textContent = "";
@@ -744,6 +763,7 @@
     const sel = $("sbAssignAdmin");
     if (sel) { sel.textContent = ""; const o=document.createElement("option"); o.value=""; o.textContent="Pick an approved Triager…"; sel.appendChild(o);
       adminsList.forEach(a=>{ const op=document.createElement("option"); op.value=a.id; op.textContent=a.display_name || a.email || "Triager"; sel.appendChild(op); }); }
+    await loadPendingPrograms();
   }
 
   async function decideAdmin(fn, r, doneMsg) {
@@ -751,6 +771,48 @@
     if (error) { say("Triager decision failed: " + error.message); return; }
     say(doneMsg + (r.display_name || r.email || "Triager") + " (audit-logged).");
     await loadAdmins();
+  }
+
+  // Project Owner requests: an approved Owner decides pending
+  // program requests (never their own). RPCs re-check role +
+  // exact transition server-side and audit-log to role_audit;
+  // hiding this list is presentation, not the guard.
+  async function loadPendingPrograms() {
+    const el = $("sbPendingPrograms");
+    if (!el) return;
+    const { data, error } = await sb.rpc("list_pending_program_requests");
+    if (error) {
+      el.textContent = /function|schema cache|404/i.test(error.message || "")
+        ? "Project Owner requests unavailable — run supabase/migration-triage-tools.sql once in the Supabase SQL Editor."
+        : "Project Owner requests failed: " + error.message;
+      return;
+    }
+    el.textContent = "";
+    if (!data.length) { el.textContent = "No pending Project Owner requests."; return; }
+    data.forEach(r => {
+      const row = document.createElement("div");
+      row.className = "sb-admin-row";
+      const label = document.createElement("span");
+      label.textContent = `⏳ ${r.display_name || r.email || "Project Owner candidate"} · requested ${new Date(r.role_requested_at).toLocaleDateString()}`;
+      const acts = document.createElement("span");
+      acts.className = "acts";
+      const ok = document.createElement("button");
+      ok.type = "button"; ok.textContent = "Approve Owner";
+      ok.onclick = () => decideProgram("approve_program_request", r, "Project Owner approved: ");
+      const no = document.createElement("button");
+      no.type = "button"; no.textContent = "Reject";
+      no.onclick = () => decideProgram("reject_program_request", r, "Project Owner request rejected: ");
+      acts.append(ok, no);
+      row.append(label, acts);
+      el.appendChild(row);
+    });
+  }
+
+  async function decideProgram(fn, r, doneMsg) {
+    const { error } = await sb.rpc(fn, { target: r.id });
+    if (error) { say("Project Owner decision failed: " + error.message); return; }
+    say(doneMsg + (r.display_name || r.email || "Project Owner") + " (audit-logged).");
+    await loadPendingPrograms();
   }
 
 
@@ -1300,8 +1362,10 @@
       renderProjects();
     };
   });
-  ["sbReportSearch", "sbReportFilter", "sbQueueFilter"].forEach(id => {
-    const el = $(id); if (el) el.addEventListener("input", () => loadReports());
+  ["sbReportSearch", "sbReportFilter", "sbQueueFilter", "sbReportProjectFilter", "sbReportSort"].forEach(id => {
+    const el = $(id);
+    if (el) el.addEventListener("input", () => loadReports());
+    if (el) el.addEventListener("change", () => loadReports());
   });
 
   async function loadMyProjects() {
@@ -1662,6 +1726,364 @@
     });
   }
 
+  // ---- Bulk triage + saved views (Triager queue) ----------------
+  // Bulk runs the existing per-report RPCs one item at a time:
+  // assign_report for assignment, triage_report (CAS expected
+  // status + written reason) for triaging/needs_info. There is no
+  // bulk approve/reject/claim anywhere — those stay on-chain per
+  // report with server tx verification. Partial failure is shown
+  // per item and failed items stay selected for retry.
+  const isTriagerNow = () => !!(me && me.role === "admin" && me.role_status === "approved");
+
+  function renderBulkBar() {
+    const bar = $("sbBulkBar"), D = window.SealedScopeDashboard;
+    if (!bar || !D) return;
+    bar.hidden = !isTriagerNow();
+    if (!isTriagerNow()) return;
+    // Drop selections that no longer exist / are no longer open.
+    bulkSelected.forEach(id => {
+      const r = reports.find(x => x.id === id);
+      if (!r || !D.bulkAssignEligible(r)) { bulkSelected.delete(id); bulkReasons.delete(id); }
+    });
+    const count = $("sbBulkCount");
+    if (count) count.textContent = bulkSelected.size + " selected";
+    const sel = $("sbBulkAssignee");
+    if (sel) {
+      const keep = sel.value;
+      sel.textContent = "";
+      const o = document.createElement("option");
+      o.value = ""; o.textContent = "Pick a Triager…"; sel.appendChild(o);
+      const meOpt = document.createElement("option");
+      meOpt.value = me.id; meOpt.textContent = "Me (" + (me.display_name || me.email || "Triager") + ")";
+      sel.appendChild(meOpt);
+      assignableTriagers.filter(t => t.id !== me.id).forEach(t => {
+        const op = document.createElement("option");
+        op.value = t.id;
+        op.textContent = t.display_name || t.email || "Triager";
+        sel.appendChild(op);
+      });
+      if (keep) sel.value = keep;
+    }
+    renderBulkReasons();
+  }
+
+  function renderBulkReasons() {
+    const wrap = $("sbBulkReasons"), D = window.SealedScopeDashboard;
+    if (!wrap || !D) return;
+    wrap.textContent = "";
+    if (!bulkSelected.size) {
+      wrap.textContent = "No reports selected yet — tick open reports in the list below.";
+      return;
+    }
+    bulkSelected.forEach(id => {
+      const r = reports.find(x => x.id === id);
+      if (!r) return;
+      const row = document.createElement("div");
+      row.className = "bulk-reason-row";
+      const label = document.createElement("label");
+      label.textContent = r.title + " · " + D.statusLabel(r.status) +
+        " — reason for this report (required)";
+      const input = document.createElement("input");
+      input.type = "text"; input.maxLength = 1000;
+      input.placeholder = "Why this move, for this report… (never the ask)";
+      input.value = bulkReasons.get(id) || "";
+      input.setAttribute("aria-label", "Bulk reason for " + r.title);
+      input.addEventListener("input", () => bulkReasons.set(id, input.value));
+      row.append(label, input);
+      wrap.appendChild(row);
+    });
+  }
+
+  function renderBulkResults(results, verb) {
+    const wrap = $("sbBulkResults"), D = window.SealedScopeDashboard;
+    if (!wrap || !D) return;
+    const sum = D.bulkSummary(results);
+    wrap.textContent = "";
+    const head = document.createElement("p");
+    head.className = "hint small";
+    head.textContent = verb + ": " + sum.done + "/" + sum.total + " done" +
+      (sum.failed ? ", " + sum.failed + " failed — still selected below, fix and retry." : " ✓");
+    wrap.appendChild(head);
+    results.forEach(res => {
+      const row = document.createElement("div");
+      row.className = "sb-admin-row";
+      const label = document.createElement("span");
+      label.className = res.ok ? "bulk-result-ok" : "bulk-result-fail";
+      label.textContent = (res.ok ? "✓ " : "✗ ") + res.title +
+        (res.ok ? "" : " — " + res.error);
+      row.appendChild(label);
+      wrap.appendChild(row);
+    });
+  }
+
+  async function loadAssignableTriagers() {
+    if (!isTriagerNow()) return;
+    const { data, error } = await sb.rpc("list_assignable_triagers");
+    if (!error && data) assignableTriagers = data;
+    renderBulkBar();
+  }
+
+  async function bulkAssign() {
+    const D = window.SealedScopeDashboard;
+    if (!isTriagerNow() || !D) return;
+    const target = $("sbBulkAssignee")?.value || "";
+    if (!bulkSelected.size) { say("Select at least one open report first."); return; }
+    if (!target) { say("Pick who to assign the selected reports to."); return; }
+    const btn = $("sbBulkAssign"); if (btn) btn.disabled = true;
+    const results = [];
+    try {
+      for (const id of [...bulkSelected]) {
+        const r = reports.find(x => x.id === id);
+        if (!r || !D.bulkAssignEligible(r)) {
+          results.push({ id, title: r ? r.title : id, ok: false,
+            error: "no longer in the open queue" });
+          continue;
+        }
+        const { error } = await sb.rpc("assign_report",
+          { p_report_id: id, p_assigned_to: target });
+        results.push({ id, title: r.title, ok: !error,
+          error: error ? error.message : "" });
+      }
+    } finally { if (btn) btn.disabled = false; }
+    const sum = D.bulkSummary(results);
+    results.filter(r => r.ok).forEach(r => {
+      bulkSelected.delete(r.id); bulkReasons.delete(r.id);
+    });
+    renderBulkResults(results, "Bulk assign");
+    say("Bulk assign: " + sum.done + "/" + sum.total + " assigned" +
+      (sum.failed ? ", " + sum.failed + " failed (see list — target must be a Triager assigned to each report's project)." : "."));
+    await loadReports();
+  }
+
+  async function bulkApplyStatus() {
+    const D = window.SealedScopeDashboard;
+    if (!isTriagerNow() || !D) return;
+    const status = $("sbBulkStatus")?.value || "";
+    const items = [...bulkSelected].map(id => ({
+      report: reports.find(x => x.id === id),
+      reason: (bulkReasons.get(id) || "").trim(),
+    }));
+    const plan = D.bulkPlan(items, status);
+    if (!plan.ok) {
+      const first = plan.errors[0];
+      say(!items.length ? "Select at least one open report first."
+        : "Bulk " + status + " blocked: " + plan.errors.length +
+          " problem(s) — first: " + (first ? first.error : "invalid plan") +
+          ". Every selected report needs its own written reason.");
+      renderBulkReasons();
+      return;
+    }
+    const btn = $("sbBulkApplyStatus"); if (btn) btn.disabled = true;
+    const results = [];
+    try {
+      for (const it of items) {
+        const { error } = await sb.rpc("triage_report", {
+          p_report_id: it.report.id,
+          p_status: status,
+          p_reason: it.reason,
+          p_duplicate_of: null,
+          p_category: status === "needs_info" ? "needs_info" : null,
+          p_expected_status: it.report.status,
+        });
+        results.push({ id: it.report.id, title: it.report.title,
+          ok: !error, error: error ? error.message : "" });
+      }
+    } finally { if (btn) btn.disabled = false; }
+    const sum = D.bulkSummary(results);
+    results.filter(r => r.ok).forEach(r => {
+      bulkSelected.delete(r.id); bulkReasons.delete(r.id);
+    });
+    renderBulkResults(results, "Bulk " + D.statusLabel(status));
+    say("Bulk " + D.statusLabel(status) + ": " + sum.done + "/" + sum.total +
+      " moved" + (sum.failed ? ", " + sum.failed + " failed and still selected." : "."));
+    await loadReports();
+  }
+
+  // Saved views: device-local per account. Applying one only sets
+  // the filter controls; RLS still decides what rows exist.
+  const viewsKey = () => "sealedscope.savedViews." + (me ? me.id : "anon");
+  function loadViews() {
+    const D = window.SealedScopeDashboard;
+    if (!D || !me) return [];
+    try { return D.parseViews(window.localStorage.getItem(viewsKey())); }
+    catch (e) { return []; }
+  }
+  function storeViews(views) {
+    try { window.localStorage.setItem(viewsKey(), JSON.stringify(views)); }
+    catch (e) { /* storage off */ }
+  }
+  function currentView(name) {
+    return { name,
+      status: $("sbReportFilter")?.value || "",
+      projectId: $("sbReportProjectFilter")?.value || "",
+      search: $("sbReportSearch")?.value || "",
+      queue: $("sbQueueFilter")?.value || "all",
+      sort: $("sbReportSort")?.value || "queue" };
+  }
+  function applyView(view) {
+    const D = window.SealedScopeDashboard;
+    const v = D ? D.normalizeView(view) : null;
+    if (!v) return;
+    if ($("sbReportFilter")) $("sbReportFilter").value = v.status;
+    if ($("sbReportProjectFilter")) $("sbReportProjectFilter").value = v.projectId;
+    if ($("sbReportSearch")) $("sbReportSearch").value = v.search;
+    if ($("sbQueueFilter")) $("sbQueueFilter").value = v.queue;
+    if ($("sbReportSort")) $("sbReportSort").value = v.sort;
+    reportsShown = 20;
+    const st = $("sbViewStatus");
+    if (st) st.textContent = "View applied: " + v.name;
+    loadReports();
+  }
+  function renderSavedViews() {
+    const wrap = $("sbSavedViews"), list = $("sbViewList");
+    if (!wrap || !list) return;
+    wrap.hidden = !isTriagerNow();
+    if (!isTriagerNow()) return;
+    const views = loadViews();
+    list.textContent = "";
+    if (!views.length) {
+      list.textContent = "No saved views on this device yet — set filters, name them, save.";
+      return;
+    }
+    views.forEach(v => {
+      const row = document.createElement("div");
+      row.className = "sb-admin-row";
+      const label = document.createElement("span");
+      const D = window.SealedScopeDashboard;
+      label.textContent = v.name + " · " +
+        (v.status ? D.statusLabel(v.status) : "All statuses") +
+        (v.projectId ? " · one project" : "") +
+        (v.search ? " · “" + v.search + "”" : "") +
+        " · queue " + v.queue + " · sort " + v.sort;
+      const acts = document.createElement("span");
+      acts.className = "acts";
+      const apply = document.createElement("button");
+      apply.type = "button"; apply.textContent = "Apply";
+      apply.onclick = () => applyView(v);
+      const del = document.createElement("button");
+      del.type = "button"; del.textContent = "Delete";
+      del.onclick = () => {
+        storeViews(loadViews().filter(x =>
+          x.name.toLowerCase() !== v.name.toLowerCase()));
+        renderSavedViews();
+      };
+      acts.append(apply, del);
+      row.append(label, acts);
+      list.appendChild(row);
+    });
+  }
+
+  // ---- Internal notes (Triager-only lane) -----------------------
+  // RLS limits this table to Triagers assigned to the report's
+  // project; Hunter/Owner/anon cannot read it at all. The panel
+  // only renders for Triagers, and edit/delete only on own notes.
+  async function loadInternalNotes(id) {
+    const det = $("sbReportDetail"), D = window.SealedScopeDashboard;
+    if (!det || !D || !isTriagerNow()) return;
+    det.querySelector(".internal-notes")?.remove();
+    const wrap = document.createElement("div");
+    wrap.className = "internal-notes";
+    const h = document.createElement("h4");
+    h.textContent = "Internal notes (Triagers only)";
+    const hint = document.createElement("p");
+    hint.className = "hint small";
+    hint.textContent = "Private to Triagers assigned to this project — the Hunter and Project Owner cannot read these. Max " +
+      D.NOTE_MAX + " characters. Never paste asks, amounts or secrets.";
+    const list = document.createElement("div");
+    list.className = "sb-reports";
+    list.textContent = "Loading notes…";
+    const input = document.createElement("textarea");
+    input.maxLength = D.NOTE_MAX;
+    input.placeholder = "Internal note for assigned Triagers…";
+    input.setAttribute("aria-label", "New internal note");
+    const add = document.createElement("button");
+    add.type = "button"; add.className = "btn-block";
+    add.textContent = "Add internal note";
+    const status = document.createElement("p");
+    status.className = "hint small"; status.setAttribute("role", "status");
+    wrap.append(h, hint, list, input, add, status);
+    det.appendChild(wrap);
+
+    const render = notes => {
+      list.textContent = "";
+      if (!notes.length) { list.textContent = "No internal notes yet."; return; }
+      notes.forEach(note => {
+        const card = document.createElement("div");
+        card.className = "internal-note";
+        const meta = document.createElement("span");
+        meta.className = "note-meta";
+        meta.textContent = (note.author_id === me.id ? "You" : "Triager " +
+          String(note.author_id).slice(0, 8) + "…") + " · " +
+          new Date(note.created_at).toLocaleString() +
+          (note.updated_at && note.updated_at !== note.created_at ? " · edited" : "");
+        const body = document.createElement("p");
+        body.textContent = note.body;
+        card.append(meta, body);
+        if (note.author_id === me.id) {
+          const acts = document.createElement("span");
+          acts.className = "acts";
+          const edit = document.createElement("button");
+          edit.type = "button"; edit.textContent = "Edit";
+          edit.onclick = () => {
+            const ta = document.createElement("textarea");
+            ta.maxLength = D.NOTE_MAX; ta.value = note.body;
+            ta.setAttribute("aria-label", "Edit internal note");
+            const save = document.createElement("button");
+            save.type = "button"; save.textContent = "Save note";
+            save.onclick = async () => {
+              const err = D.noteError(ta.value);
+              if (err) { status.textContent = err; return; }
+              const { error } = await sb.from("report_internal_notes")
+                .update({ body: ta.value.trim() }).eq("id", note.id);
+              if (error) { status.textContent = "Edit failed: " + error.message; return; }
+              loadInternalNotes(id);
+            };
+            card.replaceChildren(meta, ta, save);
+          };
+          const del = document.createElement("button");
+          del.type = "button"; del.textContent = "Delete";
+          del.onclick = async () => {
+            const { error } = await sb.from("report_internal_notes")
+              .delete().eq("id", note.id);
+            if (error) { status.textContent = "Delete failed: " + error.message; return; }
+            loadInternalNotes(id);
+          };
+          acts.append(edit, del);
+          card.appendChild(acts);
+        }
+        list.appendChild(card);
+      });
+    };
+
+    add.onclick = async () => {
+      const err = D.noteError(input.value);
+      if (err) { status.textContent = err; return; }
+      add.disabled = true;
+      const { error } = await sb.from("report_internal_notes")
+        .insert({ report_id: id, author_id: me.id, body: input.value.trim() });
+      add.disabled = false;
+      if (error) {
+        status.textContent = /relation|schema cache|404/i.test(error.message || "")
+          ? "Internal notes need supabase/migration-triage-tools.sql run once in the Supabase SQL Editor."
+          : "Add failed: " + error.message;
+        return;
+      }
+      loadInternalNotes(id);
+    };
+
+    const { data, error } = await sb.from("report_internal_notes")
+      .select("id,report_id,author_id,body,created_at,updated_at")
+      .eq("report_id", id).order("created_at", { ascending: true });
+    if (activeReport !== id) return;
+    if (error) {
+      list.textContent = /relation|schema cache|404/i.test(error.message || "")
+        ? "Internal notes unavailable — run supabase/migration-triage-tools.sql once in the Supabase SQL Editor."
+        : "Notes failed to load: " + error.message;
+      return;
+    }
+    render(data || []);
+  }
+
   async function loadReports() {
     const listEl = $("sbReports");
     if (listEl && !reports.length) listEl.textContent = "Loading reports…";
@@ -1701,13 +2123,39 @@
         : "No reports yet.";
     }
     const D = window.SealedScopeDashboard;
+    // Project filter options come from the RLS-scoped rows already
+    // loaded — a Triager only ever sees their assigned projects.
+    const projSel = $("sbReportProjectFilter");
+    if (projSel) {
+      const keep = projSel.value;
+      const byId = new Map();
+      reports.forEach(r => {
+        if (r.project_id) byId.set(r.project_id, r.projects?.name || "Project");
+      });
+      projSel.textContent = "";
+      const all = document.createElement("option");
+      all.value = ""; all.textContent = "All projects";
+      projSel.appendChild(all);
+      [...byId.entries()].sort((a, b) => a[1].localeCompare(b[1]))
+        .forEach(([id, name]) => {
+          const op = document.createElement("option");
+          op.value = id; op.textContent = name;
+          projSel.appendChild(op);
+        });
+      if (keep && byId.has(keep)) projSel.value = keep;
+    }
     const q = ($("sbReportSearch")?.value || "").toLowerCase();
     const f = $("sbReportFilter")?.value || "";
     const qf = $("sbQueueFilter")?.value || "all";
+    const pf = isTriagerNow() ? ($("sbReportProjectFilter")?.value || "") : "";
+    const sort = isTriagerNow() ? ($("sbReportSort")?.value || "queue") : "queue";
     let shown = reports.filter(r => (!f || r.status === f) &&
+      (!pf || r.project_id === pf) &&
       (!q || (r.title + " " + (r.projects?.name || "") + " " + (r.asset || "") +
         " " + (r.category || "") + " " + (r.cwe_id || "")).toLowerCase().includes(q)));
-    if (D) shown = D.queueSort(D.queueFilter(shown, qf, Date.now(), me.id), Date.now(), me.id);
+    if (D) shown = D.sortReports(
+      isTriagerNow() ? D.queueFilter(shown, qf, Date.now(), me.id) : shown,
+      sort, Date.now(), me.id);
     if (reports.length && !shown.length)
       list.textContent = "No reports match this queue/filter.";
     const totalShown = shown.length;
@@ -1737,8 +2185,30 @@
         (next ? " · Next: " + next : ""),
         r.status, sla ? sla.replace(/^ · /, "") : ""));
       b.onclick = () => openReport(r.id);
-      list.appendChild(b);
+      if (isTriagerNow() && D && D.bulkAssignEligible(r)) {
+        const wrapRow = document.createElement("div");
+        wrapRow.className = "sb-report-wrap";
+        const checkWrap = document.createElement("label");
+        checkWrap.className = "bulk-check";
+        const check = document.createElement("input");
+        check.type = "checkbox";
+        check.checked = bulkSelected.has(r.id);
+        check.setAttribute("aria-label", "Select for bulk triage: " + r.title);
+        check.addEventListener("change", () => {
+          if (check.checked) bulkSelected.add(r.id);
+          else { bulkSelected.delete(r.id); bulkReasons.delete(r.id); }
+          renderBulkBar();
+        });
+        checkWrap.appendChild(check);
+        wrapRow.append(checkWrap, b);
+        list.appendChild(wrapRow);
+      } else {
+        list.appendChild(b);
+      }
     });
+    visibleReportIds = shown.map(r => r.id);
+    renderBulkBar();
+    renderSavedViews();
     renderDashboard();
     renderClaimHistory();
     renderRetestTools();
@@ -2311,6 +2781,7 @@
     populateDuplicateOptions();
     await loadReports();
     await loadTimeline(id);
+    await loadInternalNotes(id);
     await loadMessages();
     await loadAttachments();
     if (channel) sb.removeChannel(channel);
@@ -2635,7 +3106,7 @@
         location.hash = "#/verify";
         say(pickedRole === "researcher"
           ? "Account created — verify your email to continue. We sent a confirmation link to your email. Open it (check spam), then sign in as Hunter. You can't use SealedScope until your email is verified. No link after a minute? Resend at the bottom of this page."
-          : `Account created — verify your email to continue. We sent a confirmation link to your email. Open it (check spam), then sign in — your ${roleLabel[pickedRole]} request will show as pending ${pickedRole === "admin" ? "Project Owner" : "SealedScope owner"} approval. You can't use SealedScope until your email is verified.`);
+          : `Account created — verify your email to continue. We sent a confirmation link to your email. Open it (check spam), then sign in — your ${roleLabel[pickedRole]} request will show as pending approved Project Owner approval. You can't use SealedScope until your email is verified.`);
         return;
       }
       if (mode === "up") {
@@ -2851,7 +3322,7 @@
   } catch (e) { /* storage off / bad draft */ }
   const reportsMoreBtn = $("sbReportsMore");
   if (reportsMoreBtn) reportsMoreBtn.onclick = () => { reportsShown += 20; loadReports(); };
-  ["sbReportSearch","sbReportFilter","sbQueueFilter"].forEach(id => {
+  ["sbReportSearch","sbReportFilter","sbQueueFilter","sbReportProjectFilter","sbReportSort"].forEach(id => {
     const el = $(id);
     if (el) el.addEventListener("input", () => { reportsShown = 20; });
     if (el) el.addEventListener("change", () => { reportsShown = 20; });
@@ -2866,6 +3337,46 @@
     a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 1000);
     say("Exported " + reports.length + " report(s) as CSV — metadata only, no amounts.");
+  };
+
+  // Bulk triage + saved-view controls (Triager only; server RPCs
+  // and RLS re-check every item — these buttons are not the guard).
+  const bulkSelectBtn = $("sbBulkSelectVisible");
+  if (bulkSelectBtn) bulkSelectBtn.onclick = () => {
+    const D = window.SealedScopeDashboard;
+    visibleReportIds.forEach(id => {
+      const r = reports.find(x => x.id === id);
+      if (r && D && D.bulkAssignEligible(r)) bulkSelected.add(id);
+    });
+    renderBulkBar(); loadReports();
+  };
+  const bulkClearBtn = $("sbBulkClear");
+  if (bulkClearBtn) bulkClearBtn.onclick = () => {
+    bulkSelected.clear(); bulkReasons.clear();
+    const res = $("sbBulkResults"); if (res) res.textContent = "";
+    renderBulkBar(); loadReports();
+  };
+  const bulkAssignBtn = $("sbBulkAssign");
+  if (bulkAssignBtn) bulkAssignBtn.onclick = () => bulkAssign();
+  const bulkStatusBtn = $("sbBulkApplyStatus");
+  if (bulkStatusBtn) bulkStatusBtn.onclick = () => bulkApplyStatus();
+  const saveViewBtn = $("sbSaveView");
+  if (saveViewBtn) saveViewBtn.onclick = () => {
+    const D = window.SealedScopeDashboard;
+    const st = $("sbViewStatus");
+    if (!isTriagerNow() || !D) return;
+    const name = ($("sbViewName")?.value || "").trim();
+    if (!name) { if (st) st.textContent = "Name the view first."; return; }
+    const next = D.upsertView(loadViews(), currentView(name));
+    if (!next) {
+      if (st) st.textContent = "View limit reached (" + D.VIEW_LIMIT +
+        " on this device) — delete one, or reuse an existing name to overwrite it.";
+      return;
+    }
+    storeViews(next);
+    if ($("sbViewName")) $("sbViewName").value = "";
+    if (st) st.textContent = "Saved view: " + name + " (this device only).";
+    renderSavedViews();
   };
 
   const projectChatSendBtn = $("sbProjectChatSend");

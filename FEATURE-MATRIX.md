@@ -53,9 +53,9 @@ counts ✅ when the workflow behind it actually runs.
 | Audit timeline per report | ✅ | ✅ decision log in detail (needs migration-report-timeline.sql for Hunter/second-Triager read) |
 | Blind approve | ❌ (they see ask) | ✅ SealedScope-only: tier without seeing ask/severity |
 | Self-triage guard | 🟡 | ✅ contract + backend reject own report |
-| Bulk actions | ✅ | ❌ one report at a time |
-| Saved views / custom filters | ✅ | ❌ chips + search + queue only |
-| Internal notes vs Hunter-visible | ✅ | 🟡 decision reason is Hunter-visible; no private internal note lane |
+| Bulk actions | ✅ | 🟡 built, not live: bulk assign + bulk triaging/needs_info with per-report written reason, CAS per item, partial failure listed and failed items stay selected; 🚫 bulk approve/reject/claim deliberately absent (on-chain per report) — needs `migration-triage-tools.sql` for the assignable-Triager picker |
+| Saved views / custom filters | ✅ | 🟡 built, not live: named device-local views (status/project/search/queue/sort, per account, cap 20) + project filter and sort orders; no server sync |
+| Internal notes vs Hunter-visible | ✅ | 🟡 built, not live: Triager-only internal notes in report detail, RLS = assigned Triagers of that project only (Hunter/Owner/Auditor/anon denied), own-note edit/delete, 2000-char cap — needs `migration-triage-tools.sql` live |
 | SLA analytics / breach rate | ✅ | ✅ owner dashboard aggregates |
 
 ## Project Owner (program)
@@ -65,6 +65,7 @@ counts ✅ when the workflow behind it actually runs.
 | Create project, scope, caps, SLA | ✅ | ✅ caps locked at deploy, scope locked after first report |
 | Fund escrow/vault | ✅ | ✅ FHE vault BSC testnet, mock token; ❌ no refund/pause yet |
 | Invite/approve/revoke Triagers | ✅ | ✅ per-project, role approval gate |
+| Approve new Project Owners | ✅ | 🟡 built, not live: approved Owner approves/rejects pending Owner requests in UI (never own), guard trigger re-validates transition, role_audit logged — needs `migration-triage-tools.sql` live; first Owner still bootstrapped in SQL |
 | Incoming reports + deadlines | ✅ | ✅ |
 | Pause program / close submissions | ✅ | ✅ one-click Pause/Resume submissions; project stays visible, server (RLS + trigger) rejects new reports, existing reports keep triaging — needs `migration-pause-private.sql` live |
 | Private/invite-only program | ✅ | ✅ visibility flag + account-bound Hunter invites (`project_hunters`); private absent from directory, project/chat/submit owner+Triager+invited only, auditor profile never names private — needs `migration-pause-private.sql` live |
@@ -101,7 +102,6 @@ counts ✅ when the workflow behind it actually runs.
 1. Run `supabase/migration-report-timeline.sql` live.
 2. Deploy `verify-vault-transition`, run `supabase/migration-tx-verification.sql` live, then ship matching frontend (order matters: frontend has no client-trusted fallback).
 3. Run `supabase/migration-pause-private.sql` live (pause switch + private/invite-only built, not yet live).
-4. Bulk triage actions + saved views.
-5. Internal Triager notes lane (RLS-separated from Hunter thread).
-6. 2FA, API keys/webhooks, server-side watchlist.
-7. Mainnet path: real token, refund/pause vault, KYC/tax, audit.
+4. Run `supabase/migration-triage-tools.sql` live (internal notes RLS, assignable-Triager picker, Owner approval RPCs), then ship matching frontend; bulk/saved views degrade honestly before that (picker falls back to self-assign, notes panel explains the migration).
+5. 2FA, API keys/webhooks, server-side watchlist.
+6. Mainnet path: real token, refund/pause vault, KYC/tax, audit.

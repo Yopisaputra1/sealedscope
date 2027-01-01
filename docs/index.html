@@ -75,7 +75,7 @@ document.documentElement.dataset.route=(m&&ok[m[1]])?m[1]:"home";})();</script>
     <div class="box feature"><h4>Blind triage &amp; approve</h4><p>Full lifecycle — needs-info, duplicate-of, blind tier, retest, resolved — judged on impact and proof, never the ask.</p></div>
     <div class="box feature"><h4>Claim once</h4><p>The contract pays <b>min(ask, cap)</b> once, amount still encrypted.</p></div>
     <div class="box feature"><h4>Auditor receipt-only</h4><p>A disclosed auditor can decrypt only the receipt. Severity, ask and tier stay sealed. <a href="#/auditor">Open the Auditor page</a> (wallet only).</p></div>
-    <div class="box feature"><h4>Pick your role on Create account</h4><p>Existing users just sign in — no role pick again. Hunter starts after email verification. Triager needs Project Owner approval, Project Owner needs SealedScope owner approval.</p></div>
+    <div class="box feature"><h4>Pick your role on Create account</h4><p>Existing users just sign in — no role pick again. Hunter starts after email verification. Triager needs Project Owner approval, Project Owner needs approval from an already-approved Project Owner.</p></div>
     <div class="box feature"><h4>Project Owner adds Triagers</h4><p>Approve, reject or revoke Triagers for your projects. Revoke applies immediately.</p></div>
     <div class="box feature"><h4>Project + report chat</h4><p>After login, ask scope questions in each project chat; report details stay in the private report thread. Chat is access-controlled, not end-to-end encrypted.</p></div>
     <div class="box feature"><h4>Attachments &amp; notifications</h4><p>Private proof files with SHA-256, plus in-app notifications the database creates itself.</p></div>
@@ -123,7 +123,7 @@ document.documentElement.dataset.route=(m&&ok[m[1]])?m[1]:"home";})();</script>
   <details class="fold"><summary>Who can see my ask?</summary><p class="note">Only you. Severity, ask, approved tier and payout are FHE-sealed on-chain. The Triager approves blind, the Project Owner cannot decrypt them, and a disclosed auditor can decrypt only the receipt. Never paste the ask amount into the report text or chat — those are access-controlled, not end-to-end encrypted.</p></details>
   <details class="fold"><summary>How is the payout decided?</summary><p class="note">Payout = <b>min(ask, cap)</b>. The Triager assigns a tier from impact and proof, each tier has a public cap fixed when the vault is deployed, and the contract pays the smaller number once. Asking more than the cap never pays more than the cap.</p></details>
   <details class="fold"><summary>What is public, what is private?</summary><p class="note">Public: project scope, tier caps, wallet addresses, timing, status and report hash. Sealed on-chain: severity, ask, tier and payout amount. Access-controlled but stored as plaintext in the database (row-level security, not end-to-end encrypted): report text, chat and attachments. Amounts are private, metadata is not.</p></details>
-  <details class="fold"><summary>How do roles work?</summary><p class="note">Pick your role on the Create account page. Existing users just sign in — no role pick again. Hunter starts after email verification. Triager needs approval from a Project Owner, who assigns Triagers per project. Project Owner needs SealedScope owner approval. Your role page appears after sign-in.</p></details>
+  <details class="fold"><summary>How do roles work?</summary><p class="note">Pick your role on the Create account page. Existing users just sign in — no role pick again. Hunter starts after email verification. Triager needs approval from a Project Owner, who assigns Triagers per project. Project Owner needs approval from an already-approved Project Owner. Your role page appears after sign-in.</p></details>
   <details class="fold"><summary>What if I disagree with the tier?</summary><p class="note">Every decision needs a written reason. You may appeal once with new evidence; a second reviewer — not the original Triager — resolves it. Duplicates: the first valid report of the same root cause wins.</p></details>
   <details class="fold"><summary>Is this real money?</summary><p class="note">No. This is a BSC testnet demo with a mock token (cUSDCMock), not audited, no real funds. Every transaction is confirmed in your own wallet — no server key, no automatic signing.</p></details>
   <p class="note">BSC testnet demo with a mock token — not audited, no real funds. Amounts stay sealed; addresses, timing and status are public.</p>
@@ -232,7 +232,7 @@ document.documentElement.dataset.route=(m&&ok[m[1]])?m[1]:"home";})();</script>
       <p class="hint small">Not verified yet? <a href="#/verify">Verify your email</a></p>
     </div>
     <div id="sbSignUpForm" hidden>
-      <p class="hint small"><b>Pick your role.</b> Hunter starts after email verification · Triager needs Project Owner approval · Project Owner needs SealedScope owner approval.</p>
+      <p class="hint small"><b>Pick your role.</b> Hunter starts after email verification · Triager needs Project Owner approval · Project Owner needs approval from an already-approved Project Owner.</p>
       <div class="login-roles" role="radiogroup" aria-label="Choose your role">
         <button type="button" class="login-role" data-requested-role="program" role="radio" aria-checked="false">Project Owner</button>
         <button type="button" class="login-role" data-requested-role="admin" role="radio" aria-checked="false">Triager</button>
@@ -302,7 +302,36 @@ document.documentElement.dataset.route=(m&&ok[m[1]])?m[1]:"home";})();</script>
     <label for="sbReportFilter" class="sr-only">Filter by status</label>
     <select id="sbReportFilter"><option value="">All statuses</option><option value="submitted">Submitted</option><option value="triaging">Triaging</option><option value="needs_info">Needs info</option><option value="approved">Approved</option><option value="duplicate">Duplicate</option><option value="rejected">Rejected</option><option value="retesting">Retesting</option><option value="resolved">Resolved</option><option value="claimed">Claimed</option></select>
     <label for="sbQueueFilter" id="sbQueueFilterLabel" hidden>Triage queue</label>
-    <select id="sbQueueFilter"><option value="all">All reports (queue order: overdue first)</option><option value="mine">My queue (assigned to me or unassigned)</option><option value="unassigned">Unassigned</option><option value="overdue">SLA overdue</option><option value="needs_info">Waiting on Hunter</option><option value="retesting">Retesting</option></select>
+    <select id="sbQueueFilter" hidden><option value="all">All reports (queue order: overdue first)</option><option value="mine">My queue (assigned to me or unassigned)</option><option value="unassigned">Unassigned</option><option value="overdue">SLA overdue</option><option value="needs_info">Waiting on Hunter</option><option value="retesting">Retesting</option></select>
+    <label for="sbReportProjectFilter" id="sbReportProjectFilterLabel" hidden>Project</label>
+    <select id="sbReportProjectFilter" hidden><option value="">All projects</option></select>
+    <label for="sbReportSort" id="sbReportSortLabel" hidden>Sort reports</label>
+    <select id="sbReportSort" hidden><option value="queue">Queue order (SLA overdue first)</option><option value="deadline">Deadline soonest</option><option value="newest">Newest first</option><option value="oldest">Oldest first</option></select>
+    <div id="sbSavedViews" class="saved-views" hidden>
+      <h4>Saved views</h4>
+      <p class="hint small">Named snapshots of status, project, search, queue and sort — saved on this device for your account only, never synced. Applying a view only sets the filters above.</p>
+      <label for="sbViewName">View name</label>
+      <input id="sbViewName" type="text" maxlength="60" placeholder="e.g. Overdue unassigned">
+      <div class="btn-row"><button type="button" id="sbSaveView">Save current filters as view</button></div>
+      <div id="sbViewList" class="sb-reports"></div>
+      <p class="hint small" id="sbViewStatus" role="status"></p>
+    </div>
+    <div id="sbBulkBar" class="bulk-bar" hidden>
+      <h4>Bulk triage <span class="simtag" id="sbBulkCount">0 selected</span></h4>
+      <p class="hint small">Tick open reports below. Bulk can assign, or move reports to Triaging / Needs info with a written reason per report. Approve, reject and claim stay on-chain one report at a time — they are never bulked. Each item runs on its own; failures stay listed and selected for retry.</p>
+      <div class="btn-row">
+        <button type="button" id="sbBulkSelectVisible">Select visible open reports</button>
+        <button type="button" id="sbBulkClear">Clear selection</button>
+      </div>
+      <label for="sbBulkAssignee">Bulk assign to</label>
+      <select id="sbBulkAssignee"><option value="">Pick a Triager…</option></select>
+      <div class="btn-row"><button type="button" id="sbBulkAssign">Assign selected</button></div>
+      <label for="sbBulkStatus">Bulk status</label>
+      <select id="sbBulkStatus"><option value="triaging">Triaging</option><option value="needs_info">Needs info (waiting on Hunter)</option></select>
+      <div id="sbBulkReasons" class="sb-reports"></div>
+      <div class="btn-row"><button type="button" id="sbBulkApplyStatus">Apply bulk status with per-report reasons</button></div>
+      <div id="sbBulkResults" class="sb-reports" aria-live="polite"></div>
+    </div>
     <div class="btn-row"><button type="button" class="retry" id="sbExportReports">Export reports CSV (no amounts)</button></div>
     <div id="sbReports" class="sb-reports"></div>
     <button type="button" class="retry" id="sbReportsMore" hidden>Load more reports</button>
@@ -379,6 +408,9 @@ document.documentElement.dataset.route=(m&&ok[m[1]])?m[1]:"home";})();</script>
       <div id="sbPendingAdmins" class="sb-reports"></div>
       <div id="sbCurrentAdmins" class="sb-reports"></div>
       <button type="button" class="retry" id="sbRefreshAdmins">Refresh Triager list</button>
+      <h4>Project Owner requests</h4>
+      <p class="hint small">As an approved Project Owner you can approve or reject pending Project Owner requests — never your own. The server re-checks your role and the exact transition; every decision is audit-logged.</p>
+      <div id="sbPendingPrograms" class="sb-reports"></div>
     </details>
     <div class="sealed-preview" id="sbPossibleDuplicates" hidden></div>
     <div id="sbStaffTools" hidden>
