@@ -640,8 +640,8 @@
       mount.textContent = "";
       mount.appendChild(el("h3", null, "Sealed payout simulator"));
       var row = el("div", "login-roles");
-      [["researcher", "Hunter lens (own ask)"], ["admin", "Triager lens (blind)"],
-       ["program", "Owner lens"], ["public", "Public lens"]].forEach(function (pair) {
+      [["researcher", "Hunter"], ["admin", "Triager"],
+       ["program", "Owner"], ["public", "Public"]].forEach(function (pair) {
         var b = el("button", "login-role" + (pair[0] === role ? " on" : ""), pair[1]);
         b.type = "button";
         b.onclick = function () { role = pair[0]; draw(); };

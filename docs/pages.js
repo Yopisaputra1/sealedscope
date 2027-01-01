@@ -19,15 +19,15 @@
     home:       { title: "SealedScope — Sealed bug-bounty payouts", heading: "Sealed payouts for bug bounties.",
                   sub: "Ask, tier and payout are FHE-sealed on-chain — neither side sees the other's number. Report text and chat are access-controlled plaintext, so amounts and secrets never go there." },
     projects:   { title: "Opportunities — SealedScope", heading: "Opportunities.",
-                  sub: "Browse open projects first — scope, caps and rules are public, reports and amounts stay sealed." },
+                  sub: "Scope, caps and rules are public — reports and amounts stay sealed." },
     how:        { title: "How it works — SealedScope", heading: "How it works.",
                   sub: "Fund, submit sealed, approve blind, claim once — plus the questions clients and Hunters ask first." },
     leaderboard:{ title: "Leaderboard — SealedScope", heading: "Leaderboard.",
                   sub: "Valid reports earn reputation points." },
     login:      { title: "Sign in — SealedScope", heading: "Sign in.",
-                  sub: "Welcome back. Sign in with your existing account — no role pick again." },
+                  sub: "Welcome back." },
     signup:     { title: "Create account — SealedScope", heading: "Create account.",
-                  sub: "Pick your role, add name, email and password — then verify your email." },
+                  sub: "Pick a role, then verify your email." },
     verify:     { title: "Verify your email — SealedScope", heading: "Verify your email.",
                   sub: "If a confirmation link was sent to your email, open it, then sign in." },
     program:    { title: "Project Owner — SealedScope", heading: "Project Owner.",
@@ -250,6 +250,21 @@
   if (typeof module !== "undefined" && module.exports) module.exports = api;
 
   if (global.document) {
+    var navToggle = global.document.getElementById("navToggle");
+    var pageNav = global.document.getElementById("pageNav");
+    if (navToggle && pageNav && navToggle.addEventListener) {
+      navToggle.addEventListener("click", function () {
+        var open = pageNav.classList.toggle("nav-open");
+        navToggle.setAttribute("aria-expanded", open ? "true" : "false");
+        navToggle.setAttribute("aria-label", open ? "Close navigation" : "Open navigation");
+      });
+      pageNav.addEventListener("click", function (e) {
+        if (e.target && e.target.closest && e.target.closest("a")) {
+          pageNav.classList.remove("nav-open");
+          navToggle.setAttribute("aria-expanded", "false");
+        }
+      });
+    }
     if (global.history && "scrollRestoration" in global.history)
       global.history.scrollRestoration = "manual";
     var run = function () { apply(routeFromHash(global.location.hash)); };

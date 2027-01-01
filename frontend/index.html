@@ -28,8 +28,8 @@ document.documentElement.dataset.route=(!h||h==="#"||h==="#/")?"home":(m&&ok[m[1
 <body>
 <main class="wrap">
 <header class="topbar">
-<div class="topbar-row"><a class="brand" id="brandHome" href="#/home" aria-label="SealedScope home"><svg class="brand-mark" viewBox="0 0 48 48" aria-hidden="true"><defs><linearGradient id="lg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#22d3c5"/><stop offset="1" stop-color="#a3e635"/></linearGradient></defs><rect width="48" height="48" rx="11" fill="#0e1420"/><circle cx="24" cy="24" r="14.5" fill="none" stroke="url(#lg)" stroke-width="4.5"/><path d="M24 9.5 31 21.5M38.5 24 27 31M24 38.5 17 26.5M9.5 24 21 17" stroke="#eef3f8" stroke-width="3.4" stroke-linecap="round"/><circle cx="24" cy="24" r="4" fill="#a3e635"/></svg><span class="logo">Sealed<b>Scope</b></span></a><span class="topbar-actions"><a class="gh-link" href="https://github.com/Yopisaputra1/sealedscope">GitHub ↗</a><span class="wallet-topbar" id="walletTopbar" hidden title="BSC testnet (97) — connecting only shares your address, no transaction, no signature"><span class="wallet-status" id="walletStatus" role="status">Not connected. Connecting only shares your address — no transaction, no signature.</span><b class="wallet-addr" id="walletAddress" hidden>Not connected</b><span id="walletNetwork" hidden>BNB Smart Chain Testnet (97)</span><button type="button" class="wallet-btn" id="walletConnect">Connect wallet (testnet)</button><button type="button" class="wallet-btn" id="walletSwitch" hidden>Switch network</button><button type="button" class="wallet-btn" id="walletDisconnect" hidden>Disconnect</button></span><button type="button" class="notif-bell" id="sbNotifBell" hidden aria-label="Notifications" title="Notifications"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 16.5v-5.7c0-3.1-1.7-5.5-4.5-6.3V4a1.5 1.5 0 0 0-3 0v.5C7.7 5.3 6 7.7 6 10.8v5.7L4.2 19a.8.8 0 0 0 .7 1.2h14.2a.8.8 0 0 0 .7-1.2L18 16.5Zm-8.2 4.2a2.3 2.3 0 0 0 4.4 0H9.8Z"/></svg><span class="notif-count" id="sbNotifCount" hidden>0</span></button><span class="profile-menu-wrap" id="sbProfileMenuWrap" hidden><button type="button" class="profile-avatar" id="sbAvatarBtn" aria-haspopup="menu" aria-expanded="false" aria-controls="sbProfileMenu" aria-label="Profile menu" title="Profile"><span id="sbAvatarInitials" aria-hidden="true">?</span></button><span class="profile-menu" id="sbProfileMenu" role="menu" hidden><span class="profile-menu-head"><b id="sbProfileMenuName">Signed-in user</b><span id="sbProfileMenuRole"></span></span><button type="button" role="menuitem" id="sbProfileMenuPage">Open my page</button><button type="button" role="menuitem" id="sbProfileMenuProfile">My profile</button><button type="button" role="menuitem" id="sbProfileMenuEdit">Edit profile</button><button type="button" role="menuitem" id="sbProfileMenuSignOut">Sign out</button></span></span><a class="header-signin" id="sbDashSignIn" href="#/login">Sign in</a></span></div>
-<nav class="page-nav" aria-label="Pages">
+<div class="topbar-row"><a class="brand" id="brandHome" href="#/home" aria-label="SealedScope home"><svg class="brand-mark" viewBox="0 0 48 48" aria-hidden="true"><defs><linearGradient id="lg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#22d3c5"/><stop offset="1" stop-color="#a3e635"/></linearGradient></defs><rect width="48" height="48" rx="11" fill="#0e1420"/><circle cx="24" cy="24" r="14.5" fill="none" stroke="url(#lg)" stroke-width="4.5"/><path d="M24 9.5 31 21.5M38.5 24 27 31M24 38.5 17 26.5M9.5 24 21 17" stroke="#eef3f8" stroke-width="3.4" stroke-linecap="round"/><circle cx="24" cy="24" r="4" fill="#a3e635"/></svg><span class="logo">Sealed<b>Scope</b></span></a><button type="button" class="nav-toggle" id="navToggle" aria-expanded="false" aria-controls="pageNav" aria-label="Open navigation"><span aria-hidden="true">☰</span></button><span class="topbar-actions"><a class="gh-link" href="https://github.com/Yopisaputra1/sealedscope">GitHub ↗</a><span class="wallet-topbar" id="walletTopbar" hidden title="BSC testnet (97) — connecting only shares your address, no transaction, no signature"><span class="wallet-status" id="walletStatus" role="status">Not connected. Connecting only shares your address — no transaction, no signature.</span><b class="wallet-addr" id="walletAddress" hidden>Not connected</b><span id="walletNetwork" hidden>BNB Smart Chain Testnet (97)</span><button type="button" class="wallet-btn" id="walletConnect">Connect wallet (testnet)</button><button type="button" class="wallet-btn" id="walletSwitch" hidden>Switch network</button><button type="button" class="wallet-btn" id="walletDisconnect" hidden>Disconnect</button></span><button type="button" class="notif-bell" id="sbNotifBell" hidden aria-label="Notifications" title="Notifications"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 16.5v-5.7c0-3.1-1.7-5.5-4.5-6.3V4a1.5 1.5 0 0 0-3 0v.5C7.7 5.3 6 7.7 6 10.8v5.7L4.2 19a.8.8 0 0 0 .7 1.2h14.2a.8.8 0 0 0 .7-1.2L18 16.5Zm-8.2 4.2a2.3 2.3 0 0 0 4.4 0H9.8Z"/></svg><span class="notif-count" id="sbNotifCount" hidden>0</span></button><span class="profile-menu-wrap" id="sbProfileMenuWrap" hidden><button type="button" class="profile-avatar" id="sbAvatarBtn" aria-haspopup="menu" aria-expanded="false" aria-controls="sbProfileMenu" aria-label="Profile menu" title="Profile"><span id="sbAvatarInitials" aria-hidden="true">?</span></button><span class="profile-menu" id="sbProfileMenu" role="menu" hidden><span class="profile-menu-head"><b id="sbProfileMenuName">Signed-in user</b><span id="sbProfileMenuRole"></span></span><button type="button" role="menuitem" id="sbProfileMenuPage">Open my page</button><button type="button" role="menuitem" id="sbProfileMenuProfile">My profile</button><button type="button" role="menuitem" id="sbProfileMenuEdit">Edit profile</button><button type="button" role="menuitem" id="sbProfileMenuSignOut">Sign out</button></span></span><a class="header-signin" id="sbDashSignIn" href="#/login">Sign in</a></span></div>
+<nav class="page-nav" id="pageNav" aria-label="Pages">
   <a href="#/home" data-nav-page="home">Home</a>
   <a href="#/projects" data-nav-page="projects">Opportunities</a>
   <a href="#/how" data-nav-page="how">How it works</a>
@@ -52,9 +52,7 @@ document.documentElement.dataset.route=(!h||h==="#"||h==="#/")?"home":(m&&ok[m[1
 
 <section id="proof-bar" style="display:none" aria-label="Public proof">
   <span class="proof-theatre"><span class="proof-step"><b>500</b><span>funded</span></span><i>→</i><span class="proof-step"><b>400</b><span>sealed ask</span></span><i>→</i><span class="proof-step"><b>blind</b><span>tier 2</span></span><i>→</i><span class="proof-step"><b>400</b><span>claimed once</span></span></span>
-  <a href="https://testnet.bscscan.com/address/0xe95eb427c9c3106177d86ab22858d791617e2c06">Vault on BscScan ↗</a>
-  <a href="https://testnet.bscscan.com/tx/0x356a467995726e037b75bb8b21af7f748127a077cbdd066fe99e038d6c6f5985">Claim tx ↗</a>
-  <a href="https://github.com/Yopisaputra1/sealedscope#readme">Docs ↗</a>
+  <span class="proof-links"><a href="https://testnet.bscscan.com/address/0xe95eb427c9c3106177d86ab22858d791617e2c06">Vault on BscScan ↗</a><a href="https://testnet.bscscan.com/tx/0x356a467995726e037b75bb8b21af7f748127a077cbdd066fe99e038d6c6f5985">Claim tx ↗</a><a href="https://github.com/Yopisaputra1/sealedscope#readme">Docs ↗</a></span>
 </section>
 
 <section id="notfound-page" style="display:none" aria-label="Page not found">
@@ -72,7 +70,7 @@ document.documentElement.dataset.route=(!h||h==="#"||h==="#/")?"home":(m&&ok[m[1
   <div class="home-cta">
     <a class="cta-primary" href="#/projects">Browse opportunities</a>
     <a class="cta-secondary" href="#/signup">Create account — Hunter or Owner</a>
-    <span class="hint small">No account needed to look around. BSC testnet, mock token — no real money, not audited.</span>
+    <span class="hint small">No account needed to look around — mock token — no real money, not audited.</span>
   </div>
   <div class="split-hero" aria-label="Hunter versus Triager — neither sees the other's number">
     <div class="split-panel split-hunter"><span class="split-tag">Hunter sees</span><b>Ask 400</b><span>own sealed ask + severity</span><span class="split-sealed">tier 🔒 sealed</span></div>
@@ -86,7 +84,7 @@ document.documentElement.dataset.route=(!h||h==="#"||h==="#/")?"home":(m&&ok[m[1
 <section id="leaderboard-page" style="display:none" aria-label="Hunter leaderboard">
   <div class="box">
     <h3>Hunter reputation</h3>
-    <p>Flat 10 points per valid report, +2 per duplicate (max 3). Points, never money. Tap a Hunter for their public profile.</p>
+    <p>Flat 10 points per valid report, +2 per duplicate (max 3). Points, never money.</p>
     <div class="feed-toolbar" id="sbLeaderboardControls" hidden>
       <input id="sbLeaderboardSearch" type="text" placeholder="Search Hunters by pseudonym…" aria-label="Search Hunters">
       <select id="sbLeaderboardSort" aria-label="Sort leaderboard">
@@ -101,7 +99,6 @@ document.documentElement.dataset.route=(!h||h==="#"||h==="#/")?"home":(m&&ok[m[1
 </section>
 
 <section id="how-page" style="display:none" aria-label="How SealedScope works and frequently asked questions">
-  <p class="hint">Fund → submit sealed → approve blind → claim once. Try the numbers below, then read the rules.</p>
   <div class="box" id="tiSimulator" aria-label="Sealed payout simulator"></div>
   <h3>FAQ</h3>
   <input id="sbFaqSearch" type="text" placeholder="Search answers… (ask, tier, dispute, money)" aria-label="Search FAQ">
@@ -262,7 +259,7 @@ document.documentElement.dataset.route=(!h||h==="#"||h==="#/")?"home":(m&&ok[m[1
       <p class="hint small">Not verified yet? <a href="#/verify">Verify your email</a></p>
     </div>
     <div id="sbSignUpForm" hidden>
-      <p class="hint small"><b>Pick your role.</b> Hunter starts after email verification. Triager and Project Owner are requests only — no access and no rights until approved (Triager also needs a Project Owner to assign them to a project). Auditor is not a signup role: it is invite-only, wallet-only, disclosed by the Project Owner at deploy, receipt-decrypt only — no account to create.</p>
+      <p class="hint small">Triager and Project Owner are requests only — no access and no rights until approved, and a Project Owner must assign them to a project. Auditor is not a signup role: invite-only, wallet-only.</p>
       <div class="login-roles" role="radiogroup" aria-label="Choose your role">
         <button type="button" class="login-role" data-requested-role="program" role="radio" aria-checked="false">Project Owner</button>
         <button type="button" class="login-role" data-requested-role="admin" role="radio" aria-checked="false">Triager</button>
@@ -886,10 +883,7 @@ document.documentElement.dataset.route=(!h||h==="#"||h==="#/")?"home":(m&&ok[m[1
   <p class="note"><b>Why FHE?</b> The contract itself must compute min(ask, cap) while both numbers stay sealed — no trusted server, no reveal-then-pay step. A triager who could read the ask first could shade the tier against it; FHE removes that last-mover advantage, and caps committed in the constructor (no setter) stop the Project Owner moving the price after seeing an offer. Without FHE, the fairness property breaks.</p>
 </details>
 
-<footer>
-  SealedScope · BNB Privacy Hackathon, Zama track<br>
-  <a href="#/auditor">Auditor (wallet only)</a> · <a href="privacy.html">Privacy</a> · <a href="privacy.html#terms">Terms</a>
-</footer>
+<footer><span>SealedScope · BNB Privacy Hackathon, Zama track</span><span class="footer-links"><a href="#/auditor">Auditor (wallet only)</a><a href="privacy.html">Privacy</a><a href="privacy.html#terms">Terms</a></span></footer>
 </main>
 
 <script src="config.js?v=20270101-signinfix"></script>

@@ -1406,3 +1406,119 @@ body[data-page="projects"] .hero,body[data-detail="1"] .hero{padding-block:18px 
 .privacy-toc a{text-decoration:none}
 /* Notifications toolbar */
 #notifications-page .feed-toolbar{align-items:center}
+
+/* ===== Screenshot build-view v3 (2027-01-01): desktop+mobile, all POVs ===== */
+/* Nav: hamburger on mobile — Verify receipt never clipped by scroll */
+.nav-toggle{display:none}
+@media(max-width:899px){
+  .topbar-row{gap:10px}
+  .nav-toggle{display:inline-flex;align-items:center;justify-content:center;
+    width:40px;height:40px;margin-left:auto;border:1px solid var(--color-border);
+    border-radius:10px;background:var(--color-surface);color:var(--ink);
+    font-size:18px;cursor:pointer;flex:0 0 auto}
+  .topbar-actions{margin-left:0}
+  .gh-link{display:none}
+  .page-nav{display:none;flex-direction:column;gap:2px;margin:10px 0 4px;
+    overflow:visible;padding:6px;border:1px solid var(--color-border);
+    border-radius:12px;background:var(--color-surface)}
+  .page-nav.nav-open{display:flex}
+  .page-nav a{padding:11px 12px;border-radius:8px;font-size:15px}
+  .page-nav a.on{background:var(--accent-soft);box-shadow:none;color:var(--ink)}
+}
+/* Opportunities mobile: table becomes cards, name+date visible, no head */
+@media(max-width:640px){
+  .project-row-head{display:none}
+  .project-table{border-top:0;display:grid;gap:10px}
+  .project-row{grid-template-columns:40px minmax(0,1fr) auto;
+    grid-template-areas:"avatar who chevron" "avatar cap chevron" "avatar updated chevron";
+    align-items:start;gap:4px 12px;padding:14px;border:1px solid var(--color-border);
+    border-radius:12px;background:var(--color-surface)}
+  .project-row .project-avatar{grid-area:avatar}
+  .project-row-who{grid-area:who}
+  .project-row-name b{white-space:normal;overflow:visible;text-overflow:clip;
+    overflow-wrap:break-word;line-height:1.3}
+  .project-row-cap{grid-area:cap;flex-direction:row;align-items:baseline;
+    gap:6px;justify-content:flex-start}
+  .project-row-cap b{font-size:16px}
+  .project-row-updated{display:block;grid-area:updated;justify-self:start;
+    font-size:12.5px;white-space:nowrap}
+  .project-row-chevron{grid-area:chevron;align-self:center}
+  .project-row-chips .badge{font-size:11px;padding:2px 8px}
+}
+.project-row-updated small{color:var(--color-text-faint);font-size:11px;
+  text-transform:uppercase;letter-spacing:.05em}
+@media(min-width:641px){.project-row-updated small{display:none}}
+/* Dedupe/empty: compact stats, leaderboard, chat, detail tab gap */
+#sbProjectStats{margin:8px 0 0}
+.stat{min-height:0}
+.rank-head,.rank-row{grid-template-columns:minmax(0,1fr) 150px 80px 90px}
+.rank-points{display:flex;align-items:center;gap:10px;min-width:0}
+.rank-points .score-bar{flex:1;min-width:40px}
+.rank-empty-row{padding:12px;border:1px dashed var(--color-border-strong);
+  border-radius:12px}
+.chat-thread{max-height:300px}
+.chat-thread:empty::after{padding:14px;text-align:center}
+.project-tab-panel{padding:14px 0 4px}
+.project-layout{gap:20px}
+.project-aside{display:flex;flex-direction:column;gap:10px}
+.health-box,.project-facts{margin:10px 0}
+section{margin-top:32px}
+#home-summary{margin-top:24px}
+/* Scope: no broken words; stack on mobile */
+.scope-target{overflow-wrap:anywhere;word-break:normal;line-height:1.4}
+.scope-row>*{min-width:0}
+@media(max-width:640px){
+  .scope-head{display:none}
+  .scope-row{grid-template-columns:minmax(0,1fr) auto;gap:4px 10px;padding:10px 4px}
+  .scope-row .scope-target{grid-column:1/-1}
+  .tier-row{gap:8px}
+}
+/* Login Show: same height as input, never orphan */
+.pw-row{align-items:stretch}
+.pw-row input{min-width:0}
+.pw-row .chip{align-self:stretch;min-height:44px;padding-inline:16px;flex:0 0 auto}
+body[data-page="login"] #sbGateNote,body[data-page="signup"] #sbGateNote,
+body[data-page="verify"] #sbGateNote{display:none}
+/* Lens buttons: even grid, Public never orphan; proof links stay together */
+.login-roles{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.login-role{white-space:normal;line-height:1.25;padding:10px 6px}
+@media(max-width:640px){.login-roles{grid-template-columns:1fr 1fr}}
+.proof-links{display:inline-flex;flex-wrap:wrap;gap:6px 16px}
+#proof-bar{gap:10px 18px}
+/* Home/How cards: no empty void */
+.split-panel{gap:4px;padding:16px}
+.split-envelope .ti-journey-track{margin:0}
+.xray-cell{min-height:0}
+.ti-sim-row{gap:8px}
+@media(max-width:640px){.ti-sim-tier{flex-basis:92px}.split-panel b{font-size:22px}}
+/* Footer: one compact bar, not sparse */
+footer{display:flex;flex-wrap:wrap;gap:6px 18px;align-items:center;
+  justify-content:space-between;margin-top:36px;padding:16px 0 4px;
+  font-size:13px;color:var(--muted)}
+.footer-links{display:inline-flex;gap:16px;flex-wrap:wrap}
+/* All POVs mobile: role pages, forms, tables, toolbars */
+@media(max-width:640px){
+  .wrap{padding-bottom:40px}
+  .hero{padding-top:22px}
+  .feed-toolbar{flex-direction:column;align-items:stretch}
+  .feed-toolbar select,.feed-toolbar .filters-btn,.view-toggle{width:100%}
+  .view-toggle .chip{flex:1}
+  .btn-row{flex-wrap:wrap}
+  .btn-row>*{flex:1 1 auto}
+  .profile-stats{grid-template-columns:1fr 1fr}
+  .rank-head{display:none}
+  .rank-row{grid-template-columns:minmax(0,1fr) auto}
+  .rank-points{grid-column:1/-1;order:3}
+  .project-tabs{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;
+    -webkit-overflow-scrolling:touch;padding-bottom:2px}
+  .project-tabs::-webkit-scrollbar{display:none}
+  .project-tab{flex:0 0 auto}
+  .matrix-wrap{overflow-x:auto}
+  .chat-form{flex-direction:column}
+  .chat-form button{width:100%;min-height:44px}
+  .home-cta{flex-direction:column;align-items:stretch;text-align:center}
+  .home-cta .hint{text-align:center}
+  #proof-bar{grid-template-columns:1fr}
+  .detail-head-facts{margin-left:0}
+  input,select,textarea{font-size:16px}
+}

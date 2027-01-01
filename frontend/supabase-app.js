@@ -1432,9 +1432,6 @@
       if(F&&F.healthScore){const hs=F.healthScore(pr);
         facts.appendChild(el("span","badge health-badge",
           "Health "+hs.score+"/100 · "+hs.band));}
-      facts.append(el("span","badge","Top cap "+fmtNum(maxCap(pr))+" mock cUSDT"),
-        el("span","badge",pr.sla_days?"SLA "+pr.sla_days+"d":"SLA —"),
-        el("span","badge",pr.vault_address?"Vault deployed":"Vault pending"));
       head.appendChild(facts);
     }
     d.append(back,head);
@@ -1554,8 +1551,7 @@
       const res=el("div","project-facts");
       [["Vault",pr.vault_address?pr.vault_address+" (BSC testnet)":"Not deployed yet"],
        ["Auditor",pr.auditor_address?pr.auditor_address+" — receipt-only decrypt":"No auditor disclosed"],
-       ["Triage SLA",pr.sla_days?pr.sla_days+" days":"—"],
-       ["Network","BSC testnet · mock token · not audited"]]
+         ["Network","BSC testnet · mock token · not audited"]]
        .forEach(([k,v])=>{const f=el("div","project-fact");f.append(el("span",null,k),el("b",null,v));res.appendChild(f);});
       panels.information.append(el("h3",null,"Program resources"),res);
       if(pr.vault_address){
@@ -1567,7 +1563,7 @@
     }
     // Rewards: public caps + sealed visual (caps only, never an ask).
     panels.rewards.append(el("h3",null,"Reward caps (public ceilings)"),
-      el("p","hint","Payout = min(ask, cap), claimed once. The Triager assigns the tier blind; asking above the cap never pays above the cap."));
+      el("p","hint","Payout is the smaller of the sealed ask and the tier cap, paid once. The Triager assigns the tier blind — asking above the cap does not raise the payout."));
     const rewardTable=el("div","tier-table");
     ["Low","Medium","High","Critical"].forEach((name,i)=>{
       const cap=Array.isArray(pr.tier_caps)?pr.tier_caps[i+1]:null;
@@ -1962,10 +1958,10 @@
     if(filtersBtn){filtersBtn.hidden=!vis.controls;
       filtersBtn.setAttribute("aria-expanded",projectFiltersOpen?"true":"false");
       filtersBtn.classList.toggle("on",projectFiltersOpen);}
-    const statsEl=$("sbProjectStats"); if(statsEl) statsEl.hidden=!projects.length;
+    const statsEl=$("sbProjectStats"); if(statsEl) statsEl.hidden=projects.length<4;
     const rc=$("sbProjectResultCount");
     if(rc) rc.textContent=projects.length
-      ? "Showing "+shown.length+" of "+projects.length+" open project"+(projects.length===1?"":"s")
+      ? "Showing "+shown.length+" of "+projects.length+" project"+(projects.length===1?"":"s")
       : "";
     const clearBtn=$("sbProjectClear");
     const anyFacet=Object.entries(facets).some(([k,v])=>v && k!=="sort" && !(k==="chip"&&v==="all"));
@@ -1981,7 +1977,7 @@
       const tbl=el("div","project-table"); tbl.setAttribute("role","table");
       tbl.setAttribute("aria-label","Programs");
       const head=el("div","project-row project-row-head");
-      ["Program","","Max cap","Updated",""].forEach(t=>head.appendChild(el("span",null,t)));
+      ["Program","Max cap","Updated",""].forEach(t=>head.appendChild(el("span",null,t)));
       tbl.appendChild(head);
       shown.forEach(pr=>{
         const row=el("button","project-row"); row.type="button";
@@ -1989,11 +1985,10 @@
         const health=D&&D.projectHealth?D.projectHealth(pr):null;
         const who=el("span","project-row-who");
         const nameLine=el("span","project-row-name");
-        nameLine.append(el("b",null,(isWatching(pr)?"★ ":"")+pr.name),
-          el("span","badge",subsOpen(pr)?"Open":pr.status==="active"?"Paused":(pr.status||"—")));
-        if(isPriv(pr)) nameLine.appendChild(el("span","badge","Private"));
+        nameLine.appendChild(el("b",null,(isWatching(pr)?"★ ":"")+pr.name));
+        if(!subsOpen(pr)) nameLine.appendChild(el("span","badge",pr.status==="active"?"Paused":(pr.status||"—")));
         const chipLine=el("span","project-row-chips");
-        (D?D.projectBadges(pr):[]).slice(0,3)
+        (D?D.projectBadges(pr):[]).filter(b=>b!=="Sealed payout").slice(0,3)
           .forEach(b=>chipLine.appendChild(el("span","badge",b)));
         {const F=window.SealedScopeFeatures;
          if(F&&F.healthScore){const hs=F.healthScore(pr);
@@ -2006,8 +2001,9 @@
         const cap=el("span","project-row-cap");
         cap.append(el("b",null,fmtNum(maxCap(pr))),
           el("small",null,"mock cUSDT"));
-        const upd=el("span","project-row-updated",
-          fmtDate(pr.updated_at||pr.created_at)||"—");
+        const upd=el("span","project-row-updated");
+        upd.append(el("small",null,"Updated "),
+          document.createTextNode(fmtDate(pr.updated_at||pr.created_at)||"—"));
         row.append(projectAvatar(pr),who,cap,upd,
           el("span","project-row-chevron","›"));
         row.onclick=()=>openProject(pr);
@@ -2192,10 +2188,6 @@
     }
     list.textContent = "";
     if (!leaderboardRows.length) {
-      const head = el("div", "rank-head");
-      ["Rank / Hunter", "Score", "Points", "Valid", "Accepted"].forEach(t =>
-        head.appendChild(el("span", null, t)));
-      list.appendChild(head);
       const row = el("div", "rank-empty-row");
       const cta = el("a", "dash-cta empty-cta", "Browse opportunities");
       cta.href = "#/projects";
@@ -2216,7 +2208,7 @@
       return;
     }
     const head = el("div", "rank-head");
-    ["Rank / Hunter", "Score", "Points", "Valid", "Accepted"].forEach(t =>
+    ["Rank / Hunter", "Points", "Valid", "Accepted"].forEach(t =>
       head.appendChild(el("span", null, t)));
     list.appendChild(head);
     const maxPts = Math.max(...leaderboardRows.map(r => Number(r.reputation_points || 0)), 0);
@@ -2235,8 +2227,9 @@
       const fill = el("span", "score-fill");
       fill.style.width = (D ? D.scorePercent(r.reputation_points, maxPts) : 0) + "%";
       bar.appendChild(fill);
-      row.append(who, bar,
-        el("b", "rank-num", fmtNum(r.reputation_points || 0) + " pts"),
+      const pts = el("span", "rank-points");
+      pts.append(bar, el("b", "rank-num", fmtNum(r.reputation_points || 0) + " pts"));
+      row.append(who, pts,
         el("span", "rank-num", fmtNum(r.reports_valid || 0) + " valid"),
         el("span", "rank-num", ratio));
       row.onclick = () => showHunterProfile(r, rank);
