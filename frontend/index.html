@@ -349,6 +349,9 @@ document.documentElement.dataset.route=(m&&ok[m[1]])?m[1]:"home";})();</script>
       <input id="sbProjVault" type="text" placeholder="0x…" readonly>
       <label for="sbProjStatus">Status</label>
       <select id="sbProjStatus"><option value="draft">Draft</option><option value="active">Active</option><option value="paused">Paused</option><option value="closed">Closed</option></select>
+      <label for="sbProjVisibility">Visibility</label>
+      <select id="sbProjVisibility"><option value="public">Public — listed in the directory, any Hunter can submit</option><option value="private">Private — invite-only, hidden from the directory</option></select>
+      <p class="hint small">Private programs are only visible to you, assigned Triagers and Hunters you invite below. The server enforces this — it is not just hidden in the UI. You can also pause submissions per project from the list above; existing reports keep triaging.</p>
       <div class="btn-row">
         <button type="button" id="sbSaveProject">Create project</button>
         <button type="button" id="sbNewProjectForm">Clear / new</button>
@@ -361,6 +364,14 @@ document.documentElement.dataset.route=(m&&ok[m[1]])?m[1]:"home";})();</script>
       <select id="sbAssignAdmin"><option value="">Pick an approved Triager…</option></select>
       <button type="button" class="btn-block" id="sbAssignBtn">Assign Triager</button>
       <div id="sbProjectAdmins" class="sb-reports"></div>
+      <h3>Invited Hunters (private programs)</h3>
+      <p class="hint small">Invite Hunters to a private program. Only invited Hunters can see it and submit; removing an invite stops future access, existing reports stay. Invites are tied to their account — there is no shareable link.</p>
+      <label for="sbInviteProject">Project</label>
+      <select id="sbInviteProject"><option value="">Pick your project…</option></select>
+      <label for="sbInviteHunter">Hunter</label>
+      <select id="sbInviteHunter"><option value="">Pick a Hunter…</option></select>
+      <button type="button" class="btn-block" id="sbInviteBtn">Invite Hunter</button>
+      <div id="sbProjectHunters" class="sb-reports"></div>
     </div>
     <details class="fold" id="sbProgramAdmins" open hidden>
       <summary>Approve / revoke Triagers</summary>

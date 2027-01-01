@@ -753,6 +753,10 @@
   // anon. Reports/chat/ask have no anon grant and stay private.
   const capsText = c => Array.isArray(c) ? c.join(" / ") : "0 / 100 / 500 / 2000 / 10000";
   const initials = name => String(name || "?").trim().split(/\s+/).slice(0,2).map(w => w[0]).join("").toUpperCase() || "?";
+  const DASH = () => window.SealedScopeDashboard;
+  const subsOpen = pr => DASH() ? DASH().submissionsOpen(pr)
+    : !!pr && pr.status === "active" && pr.submissions_open !== false;
+  const isPriv = pr => !!pr && pr.visibility === "private";
   const maxCap = pr => Array.isArray(pr.tier_caps) && pr.tier_caps.length ? Math.max(...pr.tier_caps) : 10000;
   function el(tag, cls, text) { const n=document.createElement(tag); if(cls)n.className=cls; if(text!=null)n.textContent=text; return n; }
   // Status pill: one glanceable lifecycle state per row, like every
@@ -907,7 +911,9 @@
     const head=el("div","project-detail-head");
     const titleWrap=el("div");
     titleWrap.append(el("h2",null,pr.name),
-      el("p","project-meta",(pr.status||"active")+" · /"+(pr.slug||"project")));
+      el("p","project-meta",(pr.status||"active")+" · /"+(pr.slug||"project")+
+        (isPriv(pr)?" · private, invite-only":"")+
+        (pr.status==="active"&&!subsOpen(pr)?" · submissions paused":"")));
     head.append(projectAvatar(pr,"large"),titleWrap);
     d.append(back,head);
     const watchBtn=el("button","chip",watchlist().has(pr.slug||String(pr.id))?"★ Watching — tap to unwatch":"☆ Watch this project");
@@ -968,9 +974,11 @@
       location.hash="#/login";
     };
     const asideCta=el("button","btn-block",
-      !me?"Login to submit":me.role==="researcher"?"Submit a sealed report":"Hunter-only submission");
+      !subsOpen(pr)?"Submissions paused"
+      :!me?"Login to submit":me.role==="researcher"?"Submit a sealed report":"Hunter-only submission");
     asideCta.type="button";
-    if(!me) asideCta.onclick=goLogin;
+    if(!subsOpen(pr)) asideCta.disabled=true;
+    else if(!me) asideCta.onclick=goLogin;
     else if(me.role==="researcher") asideCta.onclick=()=>{
       const f=$("sbNewReport"); if(f) f.scrollIntoView({block:"start"});
       const t=$("sbTitle"); if(t) t.focus({preventScroll:true});
@@ -978,7 +986,10 @@
     else asideCta.disabled=true;
     aside.appendChild(asideCta);
     {
-      if(me && me.role==="researcher") {
+      if(me && me.role==="researcher" && !subsOpen(pr)) {
+        main.appendChild(el("p","hint",
+          "Submissions are paused by the Project Owner. Existing reports keep triaging and this page/chat stay open — new reports are rejected by the server until submissions resume."));
+      } else if(me && me.role==="researcher") {
         // Submit lives on the project page: scope/caps/rules above,
         // sealed form below, project preset and locked.
         const form=$("sbNewReport");
@@ -1009,9 +1020,11 @@
     }
     const mobileCta=el("div","project-mobile-cta");
     const mBtn=el("button","btn-block",
-      !me?"Login to submit":me.role==="researcher"?"Submit a sealed report":"Hunter-only submission");
+      !subsOpen(pr)?"Submissions paused"
+      :!me?"Login to submit":me.role==="researcher"?"Submit a sealed report":"Hunter-only submission");
     mBtn.type="button";
-    if(!me) mBtn.onclick=goLogin;
+    if(!subsOpen(pr)) mBtn.disabled=true;
+    else if(!me) mBtn.onclick=goLogin;
     else if(me.role==="researcher") mBtn.onclick=()=>{
       const f=$("sbNewReport"); if(f) f.scrollIntoView({block:"start"});};
     else mBtn.disabled=true;
@@ -1071,7 +1084,7 @@
     renderProjectStats();
     list.textContent="";
     const shown=projects.filter(pr=>
-      (projectFilter==="all" || (projectFilter==="active" && pr.status==="active") ||
+      (projectFilter==="all" || (projectFilter==="active" && subsOpen(pr)) ||
        (projectFilter==="vault" && pr.vault_address) ||
        (projectFilter==="watching" && watchlist().has(pr.slug || String(pr.id)))) &&
       (!q||(pr.name+" "+(pr.scope||"")+" "+(pr.description||"")).toLowerCase().includes(q)));
@@ -1092,7 +1105,7 @@
       card.setAttribute("aria-label","Open project "+pr.name);
       const head=el("span","project-card-head");
       const who=el("span","project-card-who");
-      who.append(el("b",null,pr.name),el("small",null,"/"+(pr.slug||"project")+" · "+(pr.status||"active")));
+      who.append(el("b",null,pr.name),el("small",null,"/"+(pr.slug||"project")+" · "+(pr.status||"active")+(isPriv(pr)?" · private":"")+(pr.status==="active"&&!subsOpen(pr)?" · submissions paused":"")));
       head.append(projectAvatar(pr),who,el("span","project-status",pr.vault_address?"Vault live":"Vault pending"));
       card.append(head,
         el("span","project-card-desc",pr.description||"Private bug-bounty project with sealed reports and blind triage."),
@@ -1244,7 +1257,7 @@
     let data, error;
     try {
       ({ data, error } = await withTimeout(sb.from("projects")
-        .select("id,owner_id,slug,name,description,scope,tier_caps,status,vault_address,triager_address,auditor_address,program_wallet,out_of_scope,safe_harbor,disclosure_policy,sla_days,created_at,updated_at")
+        .select("id,owner_id,slug,name,description,scope,tier_caps,status,vault_address,triager_address,auditor_address,program_wallet,out_of_scope,safe_harbor,disclosure_policy,sla_days,created_at,updated_at,submissions_open,visibility")
         .eq("status", "active").order("created_at", { ascending: false })));
       if (error) ({ data, error } = await withTimeout(sb.from("projects")
         .select("id,owner_id,slug,name,description,scope,tier_caps,status,vault_address,triager_address,auditor_address,program_wallet")
@@ -1288,7 +1301,7 @@
 
   async function loadMyProjects() {
     let { data, error } = await sb.from("projects")
-      .select("id,slug,name,description,scope,tier_caps,status,vault_address,triager_address,auditor_address,program_wallet,vault_deploy_tx,out_of_scope,safe_harbor,disclosure_policy,sla_days")
+      .select("id,slug,name,description,scope,tier_caps,status,vault_address,triager_address,auditor_address,program_wallet,vault_deploy_tx,out_of_scope,safe_harbor,disclosure_policy,sla_days,submissions_open,visibility")
       .eq("owner_id", me.id).order("created_at", { ascending: false });
     if (error) ({ data, error } = await sb.from("projects")
       .select("id,slug,name,description,scope,tier_caps,status,vault_address,triager_address,auditor_address,program_wallet,vault_deploy_tx")
@@ -1301,7 +1314,10 @@
     data.forEach(pr => {
       const row = document.createElement("div"); row.className = "sb-admin-row";
       const label = document.createElement("span");
-      label.textContent = `${pr.name} · ${pr.status} · /${pr.slug}` + (pr.vault_address ? ` · vault ${pr.vault_address.slice(0,6)}…${pr.vault_address.slice(-4)}` : " · no vault yet");
+      label.textContent = `${pr.name} · ${pr.status} · /${pr.slug}` +
+        (isPriv(pr) ? " · private" : " · public") +
+        (pr.submissions_open === false ? " · submissions paused" : " · submissions open") +
+        (pr.vault_address ? ` · vault ${pr.vault_address.slice(0,6)}…${pr.vault_address.slice(-4)}` : " · no vault yet");
       const acts = document.createElement("span"); acts.className = "acts";
       if (!pr.vault_address) {
         const dep = document.createElement("button"); dep.type = "button";
@@ -1320,6 +1336,34 @@
         link.target = "_blank"; link.rel = "noopener"; link.textContent = "Vault ↗";
         acts.append(fundAmt, fund, link);
       }
+      const pauseBtn = document.createElement("button"); pauseBtn.type = "button";
+      pauseBtn.textContent = pr.submissions_open === false ? "Resume submissions" : "Pause submissions";
+      pauseBtn.onclick = async () => {
+        pauseBtn.disabled = true;
+        const { error } = await sb.rpc("set_project_submissions",
+          { p_project_id: pr.id, p_open: pr.submissions_open === false });
+        if (error) { say("Pause/resume failed: " + error.message +
+          " — if this mentions a missing function/column, run supabase/migration-pause-private.sql once."); pauseBtn.disabled = false; return; }
+        say(pr.submissions_open === false
+          ? "Submissions resumed for " + pr.name + "."
+          : "Submissions paused for " + pr.name + " — the server now rejects new reports; existing reports keep triaging.");
+        await loadMyProjects(); await loadProjects();
+      };
+      const visBtn = document.createElement("button"); visBtn.type = "button";
+      visBtn.textContent = isPriv(pr) ? "Make public" : "Make private";
+      visBtn.onclick = async () => {
+        visBtn.disabled = true;
+        const next = isPriv(pr) ? "public" : "private";
+        const { error } = await sb.from("projects").update({ visibility: next })
+          .eq("id", pr.id).eq("owner_id", me.id);
+        if (error) { say("Visibility change failed: " + error.message +
+          " — if this mentions a missing column, run supabase/migration-pause-private.sql once."); visBtn.disabled = false; return; }
+        say(next === "private"
+          ? pr.name + " is now private — hidden from the directory; only you, assigned Triagers and invited Hunters can see/submit."
+          : pr.name + " is now public — listed in the directory for every Hunter.");
+        await loadMyProjects(); await loadProjects();
+      };
+      acts.append(pauseBtn, visBtn);
       const e = document.createElement("button"); e.type = "button"; e.textContent = "Edit";
       e.onclick = () => { editingProject = pr.id;
         $("sbProjName").value = pr.name; $("sbProjSlug").value = pr.slug;
@@ -1332,13 +1376,19 @@
         if ($("sbProjSafeHarbor")) $("sbProjSafeHarbor").value = pr.safe_harbor || "";
         if ($("sbProjDisclosure")) $("sbProjDisclosure").value = pr.disclosure_policy || "";
         if ($("sbProjSla")) $("sbProjSla").value = pr.sla_days || 7;
+        if ($("sbProjVisibility")) $("sbProjVisibility").value = pr.visibility || "public";
         $("sbSaveProject").textContent = "Save project"; };
       acts.appendChild(e); row.append(label, acts); list.appendChild(row);
     });
     const sel = $("sbAssignProject");
     if (sel) { sel.textContent = ""; const o=document.createElement("option"); o.value=""; o.textContent="Pick your project…"; sel.appendChild(o);
       myProjects.forEach(pr=>{ const op=document.createElement("option"); op.value=pr.id; op.textContent=pr.name; sel.appendChild(op); }); }
+    const invSel = $("sbInviteProject");
+    if (invSel) { invSel.textContent = ""; const o=document.createElement("option"); o.value=""; o.textContent="Pick your project…"; invSel.appendChild(o);
+      myProjects.forEach(pr=>{ const op=document.createElement("option"); op.value=pr.id;
+        op.textContent=pr.name + (isPriv(pr) ? " (private)" : " (public)"); invSel.appendChild(op); }); }
     await loadProjectAdmins();
+    await loadProjectHunters();
   }
   async function loadProjectAdmins() {
     const el = $("sbProjectAdmins"); if (!el || !myProjects.length) return;
@@ -1408,15 +1458,18 @@
       out_of_scope: $("sbProjOutScope")?.value.trim() || "",
       safe_harbor: $("sbProjSafeHarbor")?.value.trim() || "",
       disclosure_policy: $("sbProjDisclosure")?.value.trim() || "",
-      sla_days: Math.min(90, Math.max(1, Number($("sbProjSla")?.value) || 7)) };
+      sla_days: Math.min(90, Math.max(1, Number($("sbProjSla")?.value) || 7)),
+      visibility: $("sbProjVisibility")?.value === "private" ? "private" : "public" };
     const vaultVal = $("sbProjVault").value.trim();
     if (vaultVal) row.vault_address = vaultVal;
     const q = editingProject
       ? sb.from("projects").update(row).eq("id", editingProject)
       : sb.from("projects").insert(row);
     let { error } = await q;
-    if (error && /out_of_scope|safe_harbor|disclosure_policy|sla_days/.test(error.message)) {
-      ["out_of_scope","safe_harbor","disclosure_policy","sla_days"].forEach(k => delete row[k]);
+    if (error && /out_of_scope|safe_harbor|disclosure_policy|sla_days|visibility/.test(error.message)) {
+      const wantedPrivate = row.visibility === "private";
+      ["out_of_scope","safe_harbor","disclosure_policy","sla_days","visibility"].forEach(k => delete row[k]);
+      if (wantedPrivate) say("Private visibility needs supabase/migration-pause-private.sql — saving as public for now is NOT private; run the migration, then Make private.");
       const retry = editingProject
         ? sb.from("projects").update(row).eq("id", editingProject)
         : sb.from("projects").insert(row);
@@ -1432,7 +1485,57 @@
   if (newBtn) newBtn.onclick = () => { editingProject = null;
     ["sbProjName","sbProjSlug","sbProjDesc","sbProjScope","sbProjVault","sbProjTriager","sbProjAuditor"].forEach(id=>{ $(id).value=""; });
     $("sbProjCaps").value = "0,100,500,2000,10000"; $("sbProjStatus").value = "draft";
+    if ($("sbProjVisibility")) $("sbProjVisibility").value = "public";
     if (saveBtn) saveBtn.textContent = "Create project"; };
+  // Invited Hunters for private programs. RLS: only the project
+  // owner can invite/remove; list_hunters() is owner-gated server-side.
+  let huntersList = [];
+  async function loadProjectHunters() {
+    const el = $("sbProjectHunters"); if (!el || !myProjects.length) return;
+    const list = await sb.rpc("list_hunters");
+    if (list.error) {
+      el.textContent = "Hunter invites unavailable — run supabase/migration-pause-private.sql once in the Supabase SQL Editor.";
+      return;
+    }
+    huntersList = list.data || [];
+    const sel = $("sbInviteHunter");
+    if (sel) { sel.textContent = ""; const o=document.createElement("option"); o.value=""; o.textContent="Pick a Hunter…"; sel.appendChild(o);
+      huntersList.forEach(h=>{ const op=document.createElement("option"); op.value=h.id;
+        op.textContent=h.display_name || h.email || "Hunter"; sel.appendChild(op); }); }
+    const { data, error } = await sb.from("project_hunters")
+      .select("project_id,hunter_id").in("project_id", myProjects.map(p=>p.id));
+    if (error) { el.textContent = ""; return; }
+    el.textContent = data.length ? "" : "No Hunters invited yet.";
+    data.forEach(r => {
+      const pr = myProjects.find(p=>p.id===r.project_id);
+      const hu = huntersList.find(h=>h.id===r.hunter_id);
+      const row = document.createElement("div"); row.className = "sb-admin-row";
+      const label = document.createElement("span");
+      label.textContent = `${hu ? (hu.display_name || hu.email) : r.hunter_id} → ${pr ? pr.name : r.project_id}` +
+        (pr && !isPriv(pr) ? " (project is public — invite takes effect if made private)" : "");
+      const acts = document.createElement("span"); acts.className = "acts";
+      const rm = document.createElement("button"); rm.type="button"; rm.textContent="Remove invite";
+      rm.onclick = async () => {
+        const { error } = await sb.from("project_hunters").delete()
+          .eq("project_id", r.project_id).eq("hunter_id", r.hunter_id);
+        if (error) { say("Remove invite failed: " + error.message); return; }
+        say("Invite removed — that Hunter can no longer see or submit to the private program; existing reports stay.");
+        await loadProjectHunters();
+      };
+      acts.appendChild(rm); row.append(label, acts); el.appendChild(row);
+    });
+  }
+  const inviteBtn = $("sbInviteBtn");
+  if (inviteBtn) inviteBtn.onclick = async () => {
+    const pid = $("sbInviteProject")?.value, hid = $("sbInviteHunter")?.value;
+    if (!pid || !hid) { say("Pick a project and a Hunter first."); return; }
+    const { error } = await sb.from("project_hunters")
+      .insert({ project_id: pid, hunter_id: hid, invited_by: me.id });
+    if (error) { say("Invite failed: " + error.message); return; }
+    say("Hunter invited — they can now see this program and submit while it is private.");
+    await loadProjectHunters();
+  };
+
   const assignBtn = $("sbAssignBtn");
   if (assignBtn) assignBtn.onclick = async () => {
     const pid = $("sbAssignProject").value, aid = $("sbAssignAdmin").value;
@@ -2669,6 +2772,7 @@
     }
     const project = projects.find(pr => pr.id === projectId);
     if (!project) { subSay("Project not found — refresh the directory."); return; }
+    if (!subsOpen(project)) { subSay("Submissions are paused for this project — the server rejects new reports right now, so no on-chain transaction was sent. Wait for the Project Owner to resume."); return; }
     if (!project.vault_address) { subSay("This project has no vault yet. The Project Owner must Deploy vault + Fund first — pick another project."); return; }
     if (!V()) { subSay("Vault module failed to load — reload the page."); return; }
     const ask = $("sbAsk")?.value, severity = $("sbSeverity")?.value;

@@ -294,11 +294,18 @@
     var nums = caps.map(Number).filter(function (n) { return Number.isFinite(n); });
     return nums.length ? Math.max.apply(null, nums) : 0;
   }
+  // Submissions gate: active status AND the owner's pause switch.
+  // Pre-migration rows have no submissions_open — default open, the
+  // server trigger/RLS is the real guard either way.
+  function submissionsOpen(pr) {
+    return !!pr && pr.status === "active" && pr.submissions_open !== false;
+  }
+  function isPrivate(pr) { return !!pr && pr.visibility === "private"; }
   function projectStats(projects) {
     var rows = projects || [];
     return {
       total: rows.length,
-      open: rows.filter(function (pr) { return pr.status === "active"; }).length,
+      open: rows.filter(submissionsOpen).length,
       vaultLive: rows.filter(function (pr) { return !!pr.vault_address; }).length,
       highestCap: rows.reduce(function (m, pr) { return Math.max(m, projectMaxCap(pr)); }, 0)
     };
@@ -308,7 +315,7 @@
     var key = function (pr) { return pr.slug || String(pr.id); };
     return {
       all: rows.length,
-      active: rows.filter(function (pr) { return pr.status === "active"; }).length,
+      active: rows.filter(submissionsOpen).length,
       vault: rows.filter(function (pr) { return !!pr.vault_address; }).length,
       watching: rows.filter(function (pr) { return watch.has(key(pr)); }).length
     };
@@ -318,7 +325,10 @@
   // Safe harbor only when the project published one, PoC required
   // because the submit form rejects steps/proof under 10 chars.
   function projectBadges(pr) {
-    var badges = [pr && pr.status === "active" ? "Live" : "Paused", "Sealed payout"];
+    var badges = [submissionsOpen(pr) ? "Live"
+      : pr && pr.status === "active" ? "Submissions paused" : "Paused",
+      "Sealed payout"];
+    if (isPrivate(pr)) badges.push("Private · invite-only");
     if (pr && String(pr.safe_harbor || "").trim()) badges.push("Safe harbor");
     badges.push("PoC required");
     return badges;
@@ -359,6 +369,7 @@
     timelineEvents: timelineEvents, claimHistory: claimHistory,
     projectMaxCap: projectMaxCap, projectStats: projectStats,
     projectFilterCounts: projectFilterCounts, projectBadges: projectBadges,
+    submissionsOpen: submissionsOpen, isPrivate: isPrivate,
     leaderboardFilter: leaderboardFilter, scorePercent: scorePercent,
     hunterBadges: hunterBadges,
     summarize: summarize, ownerSummary: ownerSummary

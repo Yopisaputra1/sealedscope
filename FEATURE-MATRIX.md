@@ -66,8 +66,8 @@ counts ✅ when the workflow behind it actually runs.
 | Fund escrow/vault | ✅ | ✅ FHE vault BSC testnet, mock token; ❌ no refund/pause yet |
 | Invite/approve/revoke Triagers | ✅ | ✅ per-project, role approval gate |
 | Incoming reports + deadlines | ✅ | ✅ |
-| Pause program / close submissions | ✅ | 🟡 project status exists; no one-click pause-submissions switch |
-| Private/invite-only program | ✅ | ❌ all active projects public |
+| Pause program / close submissions | ✅ | ✅ one-click Pause/Resume submissions; project stays visible, server (RLS + trigger) rejects new reports, existing reports keep triaging — needs `migration-pause-private.sql` live |
+| Private/invite-only program | ✅ | ✅ visibility flag + account-bound Hunter invites (`project_hunters`); private absent from directory, project/chat/submit owner+Triager+invited only, auditor profile never names private — needs `migration-pause-private.sql` live |
 | Analytics funnel | ✅ | 🟡 lifecycle/SLA/workload; no funnel/conversion |
 | CSV export | ✅ | ✅ metadata only, no amounts, formula-injection safe |
 | Webhooks / API keys | ✅ | ❌ |
@@ -100,7 +100,7 @@ counts ✅ when the workflow behind it actually runs.
 
 1. Run `supabase/migration-report-timeline.sql` live.
 2. Verify approve/claim tx on-chain in web sync (close the known gap).
-3. Pause-submissions switch + private program flag (backend + UI).
+3. Run `supabase/migration-pause-private.sql` live (pause switch + private/invite-only built, not yet live).
 4. Bulk triage actions + saved views.
 5. Internal Triager notes lane (RLS-separated from Hunter thread).
 6. 2FA, API keys/webhooks, server-side watchlist.
