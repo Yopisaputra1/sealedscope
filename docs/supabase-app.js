@@ -755,6 +755,24 @@
   const initials = name => String(name || "?").trim().split(/\s+/).slice(0,2).map(w => w[0]).join("").toUpperCase() || "?";
   const maxCap = pr => Array.isArray(pr.tier_caps) && pr.tier_caps.length ? Math.max(...pr.tier_caps) : 10000;
   function el(tag, cls, text) { const n=document.createElement(tag); if(cls)n.className=cls; if(text!=null)n.textContent=text; return n; }
+  // Status pill: one glanceable lifecycle state per row, like every
+  // bounty inbox. Tone only — tier/ask stay sealed, never rendered.
+  function statusPill(status) {
+    const D = window.SealedScopeDashboard;
+    const tone = D && D.statusTone ? D.statusTone(status) : "dead";
+    return el("span", "pill pill-" + tone, D ? D.statusLabel(status) : String(status || "—"));
+  }
+  // Structured inbox row: title + project left, pill + meta right.
+  function reportRow(main, sub, status, meta) {
+    const left = el("span", "row-main");
+    left.append(el("b", "row-title", main), el("small", "row-sub", sub));
+    const right = el("span", "row-side");
+    if (status) right.appendChild(statusPill(status));
+    if (meta) right.appendChild(el("small", "row-meta", meta));
+    const frag = document.createDocumentFragment();
+    frag.append(left, right);
+    return frag;
+  }
   function projectAvatar(pr, cls) { const a=el("span","project-avatar"+(cls?" "+cls:""),initials(pr.name)); a.setAttribute("aria-hidden","true"); return a; }
   function projectChatSay(t) {
     const el = $("sbProjectChatStatus"); if (el) el.textContent = t || "";
@@ -954,12 +972,21 @@
     } else if((location.hash||"")==="#/projects") hideProjectDetail();
   }
   window.addEventListener("hashchange",syncProjectRoute);
+  let projectFilter = "all";
   function renderProjects() {
     const q=($("sbProjectSearch")?.value||"").toLowerCase();
     const list=$("sbProjects"); if(!list)return;
     list.textContent="";
-    const shown=projects.filter(pr=>!q||(pr.name+" "+(pr.scope||"")+" "+(pr.description||"")).toLowerCase().includes(q));
-    if(!shown.length) list.appendChild(el("p","hint","No active projects yet. A Project Owner can create Project A / Project B after login."));
+    const shown=projects.filter(pr=>
+      (projectFilter==="all" || (projectFilter==="active" && pr.status==="active") ||
+       (projectFilter==="vault" && pr.vault_address)) &&
+      (!q||(pr.name+" "+(pr.scope||"")+" "+(pr.description||"")).toLowerCase().includes(q)));
+    const sort=$("sbProjectSort")?.value||"cap";
+    shown.sort((a,b)=>sort==="name" ? String(a.name).localeCompare(String(b.name))
+      : maxCap(b)-maxCap(a));
+    if(!shown.length) list.appendChild(el("p","empty-state",projects.length
+      ? "No projects match this filter. Clear the search or pick another filter."
+      : "No active projects yet. A Project Owner can create Project A / Project B after login."));
     shown.forEach(pr=>{
       const card=el("button","project-card"); card.type="button";
       card.setAttribute("aria-label","Open project "+pr.name);
@@ -970,6 +997,12 @@
       card.append(head,
         el("span","project-card-desc",pr.description||"Private bug-bounty project with sealed reports and blind triage."),
         el("span","project-card-scope",pr.scope?"Scope: "+pr.scope:"Scope published on the project page"));
+      const tiers=el("span","tier-chips");
+      ["Low","Medium","High","Critical"].forEach((name,i)=>{
+        const cap=Array.isArray(pr.tier_caps)?pr.tier_caps[i+1]:null;
+        if(cap!=null) tiers.appendChild(el("span","tier-chip",name+" ≤ "+cap));
+      });
+      if(tiers.childNodes.length) card.appendChild(tiers);
       const foot=el("span","project-card-foot");
       foot.append(el("span",null,"Up to "+maxCap(pr)+" cUSDCMock"),el("span","project-open","View project →"));
       card.appendChild(foot);
@@ -1017,14 +1050,16 @@
       return;
     }
     rows.forEach((r, i) => {
-      const row = el("div", "sb-admin-row");
+      const row = el("div", "sb-admin-row rank-row" + (i < 3 ? " rank-top" : ""));
       const name = String(r.pseudonym || "").trim() || "Anonymous Hunter";
       const ratio = r.accepted_ratio == null ? "—"
         : Math.round(Number(r.accepted_ratio) * 100) + "% accepted";
-      row.append(
-        el("span", null, "#" + (i + 1) + " " + name),
-        el("span", null, Number(r.reputation_points || 0) + " pts · " +
-          Number(r.reports_valid || 0) + " valid · " + ratio));
+      const who = el("span", "rank-who");
+      who.append(el("span", "rank-badge", String(i + 1)), el("b", null, name));
+      const pts = el("span", "rank-pts");
+      pts.append(el("b", null, Number(r.reputation_points || 0) + " pts"),
+        el("small", null, Number(r.reports_valid || 0) + " valid · " + ratio));
+      row.append(who, pts);
       list.appendChild(row);
     });
   }
@@ -1048,6 +1083,18 @@
   }
   const searchEl = $("sbProjectSearch");
   if (searchEl) searchEl.addEventListener("input", renderProjects);
+  const sortEl = $("sbProjectSort");
+  if (sortEl) sortEl.addEventListener("change", renderProjects);
+  document.querySelectorAll("[data-project-filter]").forEach(chip => {
+    chip.onclick = () => {
+      projectFilter = chip.dataset.projectFilter;
+      document.querySelectorAll("[data-project-filter]").forEach(c => {
+        c.classList.toggle("on", c === chip);
+        c.setAttribute("aria-pressed", c === chip ? "true" : "false");
+      });
+      renderProjects();
+    };
+  });
   ["sbReportSearch", "sbReportFilter", "sbQueueFilter"].forEach(id => {
     const el = $(id); if (el) el.addEventListener("input", () => loadReports());
   });
@@ -1295,9 +1342,10 @@
       const dupFlag = (me.role === "admin" || me.role === "program") && TI() &&
         TI().possibleDuplicates(r, reports).length
         ? " · ⚠ possible duplicate" : "";
-      b.textContent = `${r.projects?.name ? r.projects.name + " · " : ""}${r.title} · ` +
-        `${D ? D.statusLabel(r.status) : r.status} · submitted ${new Date(r.created_at).toLocaleDateString()} · ${ageD}d old${sla}${asg}${dup}${dupFlag}` +
-        (next ? " · Next: " + next : "");
+      b.appendChild(reportRow(r.title,
+        `${r.projects?.name ? r.projects.name + " · " : ""}submitted ${new Date(r.created_at).toLocaleDateString()} · ${ageD}d old${asg}${dup}${dupFlag}` +
+        (next ? " · Next: " + next : ""),
+        r.status, sla ? sla.replace(/^ · /, "") : ""));
       b.onclick = () => openReport(r.id);
       list.appendChild(b);
     });
@@ -1365,7 +1413,9 @@
       const dl = D.isOpen(r.status)
         ? " · deadline " + fmt(D.deadlineAt(r)) + " (" + D.deadlineLabel(r) + ")"
         : "";
-      b.textContent = `${fmt(D.submittedAt(r))} · ${D.projectName(r)} · ${r.title} · ${D.statusLabel(r.status)}${dl}`;
+      b.appendChild(reportRow(r.title,
+        `${D.projectName(r)} · ${fmt(D.submittedAt(r))}`, r.status,
+        dl ? dl.replace(/^ · /, "") : ""));
       b.onclick = () => openReport(r.id);
       histEl.appendChild(b);
     });
@@ -1620,14 +1670,14 @@
       paintNotifBell(unread);
     }
     list.textContent = "";
-    if (!data.length) list.textContent = "No notifications yet.";
+    if (!data.length) list.appendChild(el("p", "empty-state",
+      "No notifications yet. New reports, messages and status changes land here."));
     data.forEach(n => {
       const b = document.createElement("button");
       b.type = "button";
       b.className = "sb-report" + (n.is_read ? "" : " on");
-      b.textContent = (n.is_read ? "" : "● ") + n.title +
-        (n.body ? " — " + n.body : "") +
-        " · " + new Date(n.created_at).toLocaleString();
+      b.appendChild(reportRow((n.is_read ? "" : "● ") + n.title,
+        n.body || "", null, new Date(n.created_at).toLocaleString()));
       b.onclick = async () => {
         if (!n.is_read) {
           await sb.from("notifications").update({ is_read: true }).eq("id", n.id);

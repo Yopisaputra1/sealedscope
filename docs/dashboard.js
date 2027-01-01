@@ -24,6 +24,12 @@
   function isDecided(status) { return DECIDED.indexOf(status) !== -1; }
   function isValid(status) { return VALID.indexOf(status) !== -1; }
   function statusLabel(status) { return LABELS[status] || String(status || "—"); }
+  // Pill tone per lifecycle state, same vocabulary as bounty inboxes:
+  // new=blue, working=amber, waiting=violet, good=green, dead=grey/red.
+  var TONES = { submitted: "new", triaging: "working", needs_info: "waiting",
+    approved: "good", claimed: "good", resolved: "good", retesting: "working",
+    duplicate: "dead", rejected: "bad" };
+  function statusTone(status) { return TONES[status] || "dead"; }
   function slaDays(report) {
     var n = Number(report && report.projects && report.projects.sla_days);
     return Number.isFinite(n) && n >= 1 && n <= 90 ? n : 7;
@@ -216,7 +222,7 @@
   var api = {
     OPEN: OPEN, TRIAGE_OPEN: TRIAGE_OPEN, DECIDED: DECIDED, VALID: VALID,
     LABELS: LABELS, isOpen: isOpen, isDecided: isDecided, isValid: isValid,
-    statusLabel: statusLabel, slaDays: slaDays, submittedAt: submittedAt,
+    statusLabel: statusLabel, statusTone: statusTone, slaDays: slaDays, submittedAt: submittedAt,
     deadlineAt: deadlineAt, daysUntil: daysUntil, slaState: slaState,
     deadlineLabel: deadlineLabel, projectName: projectName, ageDays: ageDays,
     queueSort: queueSort, queueFilter: queueFilter,

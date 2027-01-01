@@ -427,3 +427,68 @@ html[data-route]:not([data-route="how"]) #simulator-locked{display:none!importan
 .dup-candidate .acts{display:flex;gap:8px;flex-wrap:wrap;flex-shrink:0}
 .dup-candidate .acts button{padding:8px 12px;font-size:13px}
 .score-pill{font-variant-numeric:tabular-nums;font-weight:800;color:var(--warn)}
+
+/* ---------- platform layer: bounty-inbox patterns ----------
+   Same patterns hunters know from Immunefi/Code4rena/Cantina —
+   wider app column, status pills, table-like inbox rows, filter
+   chips, tier caps on cards, ranked leaderboard. Own brand/colors,
+   presentation only; sealed values still never render. */
+.wrap{max-width:1120px}
+.hero{max-width:760px}
+body:not([data-page="home"]) .hero{padding-top:24px}
+.card,.box,.project-card,.project-detail{box-shadow:0 1px 0 rgba(255,255,255,.02) inset}
+.card h2,section h2{letter-spacing:-.02em}
+.stat b{font-size:24px}
+.stat:hover,.project-fact:hover{border-color:var(--line-2)}
+/* status pills */
+.pill{display:inline-flex;align-items:center;gap:6px;flex:0 0 auto;
+  font-size:11.5px;font-weight:800;letter-spacing:.03em;text-transform:uppercase;
+  border-radius:999px;padding:4px 10px;border:1px solid}
+.pill::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor}
+.pill-new{color:#7dd3fc;background:rgba(56,189,248,.10);border-color:rgba(56,189,248,.35)}
+.pill-working{color:var(--warn);background:rgba(245,196,81,.10);border-color:rgba(245,196,81,.35)}
+.pill-waiting{color:#c4b5fd;background:rgba(167,139,250,.10);border-color:rgba(167,139,250,.35)}
+.pill-good{color:var(--accent);background:var(--accent-soft);border-color:rgba(46,230,168,.4)}
+.pill-dead{color:var(--muted);background:rgba(154,166,181,.08);border-color:var(--line-2)}
+.pill-bad{color:var(--danger);background:rgba(251,113,133,.08);border-color:rgba(251,113,133,.35)}
+/* inbox rows: title left, pill+meta right, zebra hover */
+.sb-reports{gap:8px}
+.sb-report{align-items:center;padding:13px 16px;transition:border-color .15s,background .15s}
+.sb-report:hover{background:var(--card-2)}
+.row-main{display:flex;flex-direction:column;gap:2px;min-width:0;flex:1}
+.row-title{font-size:15px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row-sub{color:var(--muted);font-size:12.5px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row-side{display:flex;flex-direction:column;align-items:flex-end;gap:4px;flex:0 0 auto}
+.row-meta{color:var(--faint);font-size:12px;font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
+@media(max-width:560px){.row-title,.row-sub{white-space:normal}.sb-report{align-items:flex-start}}
+/* feed toolbar + filter chips */
+.feed-toolbar{display:flex;gap:10px;margin-top:18px}
+.feed-toolbar input{flex:1;min-width:0}
+.feed-toolbar select{width:auto;flex:0 0 auto}
+.filter-chips{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0 4px}
+.chip{padding:8px 14px;border-radius:999px;font-size:13.5px;color:var(--muted);background:var(--card)}
+.chip:hover{color:var(--ink)}
+.chip.on{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+/* tier caps on project cards */
+.tier-chips{display:flex;gap:6px;flex-wrap:wrap}
+.tier-chip{font-size:12px;font-weight:700;color:var(--muted);border:1px solid var(--line);
+  background:var(--bg-2);border-radius:999px;padding:4px 9px;font-variant-numeric:tabular-nums}
+.project-card-foot b,.project-open{font-variant-numeric:tabular-nums}
+@media(min-width:900px){.project-feed{grid-template-columns:1fr 1fr 1fr}}
+/* leaderboard ranks */
+.rank-row{align-items:center}
+.rank-who{display:inline-flex;align-items:center;gap:12px;min-width:0}
+.rank-badge{display:inline-flex;align-items:center;justify-content:center;width:30px;height:30px;
+  border-radius:50%;border:1px solid var(--line-2);background:var(--card-2);
+  font-weight:800;font-size:13px;font-variant-numeric:tabular-nums;flex:0 0 auto}
+.rank-top .rank-badge{color:var(--accent-ink);background:var(--accent);border-color:var(--accent)}
+.rank-pts{display:flex;flex-direction:column;align-items:flex-end;gap:1px}
+.rank-pts b{font-size:16px;font-variant-numeric:tabular-nums}
+.rank-pts small{color:var(--muted);font-size:12px}
+/* empty states */
+.empty-state{color:var(--muted);font-size:14.5px;border:1px dashed var(--line-2);
+  border-radius:12px;padding:28px 20px;text-align:center;margin:12px 0;line-height:1.6}
+/* denser app typography on role pages */
+body[data-page="program"] .card,body[data-page="admin"] .card,
+body[data-page="researcher"] .card{padding:20px}
+.dashboard h4{font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:var(--faint)}

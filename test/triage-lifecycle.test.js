@@ -15,6 +15,8 @@ ok(D.isOpen("needs_info") && D.isOpen("retesting") && !D.isOpen("approved"), "op
 ok(D.isDecided("duplicate") && D.isDecided("resolved") && D.isDecided("approved"), "decided set");
 ok(D.isValid("retesting") && D.isValid("resolved") && !D.isValid("duplicate"), "valid set");
 ok(D.statusLabel("needs_info") === "Needs info", "label needs info");
+ok(D.statusTone("submitted") === "new" && D.statusTone("approved") === "good" &&
+   D.statusTone("rejected") === "bad" && D.statusTone("bogus") === "dead", "status pill tones");
 
 // SLA: needs_info pauses the clock (waiting on Hunter), retest window
 // runs from retest_requested_at, decided states have no deadline.

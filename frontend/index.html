@@ -137,8 +137,18 @@ document.documentElement.dataset.route=(m&&ok[m[1]])?m[1]:"home";})();</script>
       <div class="box"><h4>How rewards work</h4><p>The Triager judges impact and proof without seeing the ask, then assigns a tier. Payout = <b>min(ask, cap)</b>, claimed once. Asking above the cap never pays above the cap.</p></div>
       <div class="box"><h4>For project teams</h4><p>Your project page is your public promise: clear scope, caps and rules help Hunters send valid reports instead of noise. Amounts stay FHE-sealed; report text and chat are access-controlled, not end-to-end encrypted.</p></div>
     </div>
-    <label for="sbProjectSearch">Search projects</label>
-    <input id="sbProjectSearch" type="text" placeholder="Search by name or scope…">
+    <div class="feed-toolbar">
+      <input id="sbProjectSearch" type="text" placeholder="Search by name or scope…" aria-label="Search projects">
+      <select id="sbProjectSort" aria-label="Sort projects">
+        <option value="cap">Highest top cap</option>
+        <option value="name">Name A–Z</option>
+      </select>
+    </div>
+    <div class="filter-chips" id="sbProjectFilters" role="group" aria-label="Filter projects">
+      <button type="button" class="chip on" data-project-filter="all" aria-pressed="true">All projects</button>
+      <button type="button" class="chip" data-project-filter="active" aria-pressed="false">Open for reports</button>
+      <button type="button" class="chip" data-project-filter="vault" aria-pressed="false">Vault live</button>
+    </div>
     <div id="sbProjects" class="project-feed"><p class="hint small">Loading projects…</p></div>
   </div>
   <div id="sbProjectDetail" class="project-detail" hidden></div>
