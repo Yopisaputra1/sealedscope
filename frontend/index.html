@@ -5,6 +5,16 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>SealedScope — Private bug-bounty payouts</title>
 <meta name="description" content="Try SealedScope: a private bug-bounty payout demo on BNB Smart Chain testnet with Zama FHE.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="SealedScope">
+<meta property="og:title" content="SealedScope — Private bug-bounty payouts">
+<meta property="og:description" content="The hunter asks in secret, the triager approves in secret, and the contract pays min(ask, cap) — revealing neither. BSC testnet demo with Zama FHE.">
+<meta property="og:url" content="https://yopisaputra1.github.io/sealedscope/">
+<meta property="og:image" content="https://yopisaputra1.github.io/sealedscope/logo.svg">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="SealedScope — Private bug-bounty payouts">
+<meta name="twitter:description" content="Private bug-bounty payouts on BSC testnet: sealed ask, blind triage, payout = min(ask, cap).">
+<meta name="twitter:image" content="https://yopisaputra1.github.io/sealedscope/logo.svg">
 <link rel="icon" href="logo.svg" type="image/svg+xml">
 <link rel="stylesheet" href="styles.css?v=20270101-hardening">
 <script>/* Stamp the hash route before first paint: page blocks are
@@ -231,7 +241,7 @@ document.documentElement.dataset.route=(m&&ok[m[1]])?m[1]:"home";})();</script>
     </div>
   </div>
   <div id="sbApp" hidden>
-    <p class="hint"><b id="sbWho"></b> <button type="button" class="retry" id="sbSignOut">Sign out</button></p>
+    <p class="hint"><b id="sbWho"></b></p>
     <p class="hint small" id="sbPendingNote" hidden></p>
     <section id="sbDashboard" class="dashboard" aria-label="My dashboard">
       <h3>My dashboard</h3>
@@ -303,7 +313,7 @@ document.documentElement.dataset.route=(m&&ok[m[1]])?m[1]:"home";})();</script>
     <p class="hint small" id="sbProgramNote" hidden>Project Owner view: you fund the vault and set caps/scope. You cannot approve reports, change caps after deploy, or decrypt asks/tiers — that separation is the product. The assigned Triager assigns the tier blind, with a written reason.</p>
     <div id="sbProgramProjects" hidden>
       <h3>My projects</h3>
-      <p class="hint small">Create projects, set them Active, then <b>Deploy vault</b> — your wallet deploys the locked template on BSC testnet and the address saves itself. Mock token, no real funds.</p>
+      <p class="hint small">Create projects, set them Active, then <b>Deploy vault</b> — your wallet deploys the locked template on BSC testnet and the address saves itself. Mock token, no real funds. <b>Before you fund:</b> the vault has no withdraw/refund — testnet funds you put in cannot be taken back out, so fund only mock amounts you are happy to leave locked.</p>
       <div id="sbMyProjects" class="sb-reports"></div>
       <label for="sbProjName">Project name</label>
       <input id="sbProjName" type="text" maxlength="120" placeholder="Project A">
@@ -630,11 +640,12 @@ document.documentElement.dataset.route=(m&&ok[m[1]])?m[1]:"home";})();</script>
     <div class="matrix-wrap"><table class="matrix">
       <tr><th>Role</th><th>Project info</th><th>Report &amp; chat</th><th>Ask / severity</th><th>Tier</th><th>Claim amount</th></tr>
       <tr><td><b>Project Owner</b></td><td>Publishes it, funds vault</td><td>Reports in its projects (web)</td><td>Denied</td><td>Denied — triager approves</td><td>Denied</td></tr>
-      <tr><td><b>Triager</b></td><td>Public</td><td>All reports, for triage</td><td>Denied (•••)</td><td>Assigns it, encrypted</td><td>Denied</td></tr>
+      <tr><td><b>Triager</b></td><td>Public</td><td>Only reports in projects assigned to them, for triage</td><td>Denied (•••)</td><td>Assigns it, encrypted</td><td>Denied</td></tr>
       <tr><td><b>Hunter</b></td><td>Public</td><td>Own reports only</td><td>Own severity 2 / ask 400 decrypted</td><td>Sealed — sees status only</td><td>Own entitlement/receipt 400 decrypted</td></tr>
       <tr><td><b>Auditor</b> (set by Project Owner, disclosed pre-submit)</td><td>Public</td><td>No</td><td>Denied</td><td>Denied</td><td>Entitlement/receipt 400 only</td></tr>
       <tr><td><b>Public</b></td><td>Public</td><td>No</td><td>Sealed</td><td>Sealed</td><td>Sealed — status only</td></tr>
     </table></div>
+    <p class="note">Triager access is assignment-scoped: an unassigned Triager cannot read a project's reports or chat. Hunter reputation is points-only — the public leaderboard ranks reputation points from valid reports, never ask or claim amounts.</p>
   </div>
   <p class="note"><b>Why FHE?</b> The contract itself must compute min(ask, cap) while both numbers stay sealed — no trusted server, no reveal-then-pay step. A triager who could read the ask first could shade the tier against it; FHE removes that last-mover advantage, and caps committed in the constructor (no setter) stop the Project Owner moving the price after seeing an offer. Without FHE, the fairness property breaks.</p>
 </details>

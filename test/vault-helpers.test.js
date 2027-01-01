@@ -15,6 +15,18 @@ assert.deepEqual(V.capsToBaseUnits([0, 100, 500, 2000, 10000]),
   [0n, 100000000n, 500000000n, 2000000000n, 10000000000n]); n++; console.log("PASS caps scaled 6 decimals");
 throws(() => V.capsToBaseUnits([0, 100]), "caps need 5 values");
 throws(() => V.capsToBaseUnits([0, -1, 2, 3, 4]), "negative cap rejected");
+throws(() => V.capsToBaseUnits([5, 100, 500, 2000, 10000]), "tier0 cap nonzero rejected");
+throws(() => V.capsToBaseUnits([0, 500, 100, 2000, 10000]), "decreasing caps rejected");
+ok(V.capsToBaseUnits([0, 10, 10, 10, 10]).length === 5, "flat caps allowed");
+// Distinct-role validation mirrors constructor.
+const P = "0x" + "1".repeat(40), T = "0x" + "2".repeat(40), A = "0x" + "3".repeat(40);
+ok(V.validateVaultRoles(P, T, A).auditor === A, "distinct roles ok");
+ok(V.validateVaultRoles(P, T, "").auditor === "0x" + "0".repeat(40), "empty auditor -> zero");
+throws(() => V.validateVaultRoles(P, P, A), "program==triager rejected");
+throws(() => V.validateVaultRoles(P, T, P), "auditor==program rejected");
+throws(() => V.validateVaultRoles(P, T, T), "auditor==triager rejected");
+throws(() => V.validateVaultRoles(null, T, "0x123"), "invalid auditor rejected, not silently zero");
+throws(() => V.validateVaultRoles(null, "0x" + "0".repeat(40), A), "zero triager rejected");
 ok(V.amountToBaseUnits(400) === 400000000n, "ask 400 -> base units");
 throws(() => V.amountToBaseUnits(0), "zero amount rejected");
 throws(() => V.amountToBaseUnits("abc"), "non-number amount rejected");

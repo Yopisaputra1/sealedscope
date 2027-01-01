@@ -43,8 +43,8 @@ contract SealedScopeVault is ZamaBscConfig {
 
     IERC7984Minimal public immutable token;
     address public immutable program; // funds the vault, owns policy
-    address public triager; // approves severity (encrypted)
-    address public auditor; // selective disclosure: decrypts receipts only
+    address public immutable triager; // approves severity (encrypted), fixed at deploy
+    address public immutable auditor; // selective disclosure: decrypts receipts only, fixed at deploy
 
     /// @notice Public severity caps in token base units (6 decimals assumed).
     ///         Policy is public by design; which tier a report lands in is not.
@@ -58,7 +58,7 @@ contract SealedScopeVault is ZamaBscConfig {
 
     uint256 public nextReportId;
     mapping(uint256 => Report) private _reports;
-    mapping(bytes32 => bool) public reportHashUsed; // replay guard
+    mapping(address => mapping(bytes32 => bool)) public reportHashUsed; // replay guard, per researcher
 
     event ReportSubmitted(uint256 indexed id, address indexed researcher, bytes32 reportHash);
     event ReportApproved(uint256 indexed id);
@@ -73,6 +73,10 @@ contract SealedScopeVault is ZamaBscConfig {
     error BadStatus();
     error Expired();
     error ZeroAddress();
+    error RoleConflict();
+    error BadCaps();
+    error DeadlineTooFar();
+    error SelfTriage();
 
     constructor(
         IERC7984Minimal token_,
@@ -83,6 +87,17 @@ contract SealedScopeVault is ZamaBscConfig {
     ) {
         if (address(token_) == address(0) || program_ == address(0) || triager_ == address(0)) {
             revert ZeroAddress();
+        }
+        // Separation of duties is committed at deploy: the funder cannot
+        // also approve, and a nonzero auditor must be a third party.
+        if (program_ == triager_) revert RoleConflict();
+        if (auditor_ != address(0) && (auditor_ == program_ || auditor_ == triager_)) {
+            revert RoleConflict();
+        }
+        // Tier 0 pays nothing; higher tiers never pay less than lower ones.
+        if (caps_[0] != 0) revert BadCaps();
+        for (uint256 i = 1; i < 5; i++) {
+            if (caps_[i] < caps_[i - 1]) revert BadCaps();
         }
         token = token_;
         program = program_;
@@ -112,9 +127,10 @@ contract SealedScopeVault is ZamaBscConfig {
         bytes calldata requestedProof,
         uint64 deadline
     ) external returns (uint256 id) {
-        if (reportHashUsed[reportHash]) revert ReportHashReplay();
+        if (reportHashUsed[msg.sender][reportHash]) revert ReportHashReplay();
         if (deadline <= block.timestamp) revert Expired();
-        reportHashUsed[reportHash] = true;
+        if (deadline > block.timestamp + 90 days) revert DeadlineTooFar();
+        reportHashUsed[msg.sender][reportHash] = true;
 
         euint8 severity = FHE.fromExternal(severityInput, severityProof);
         euint64 requested = FHE.fromExternal(requestedInput, requestedProof);
@@ -159,6 +175,7 @@ contract SealedScopeVault is ZamaBscConfig {
         if (msg.sender != triager) revert NotTriager();
         Report storage r = _reports[id];
         if (r.status != Status.Submitted) revert BadStatus();
+        if (r.researcher == triager) revert SelfTriage();
         if (block.timestamp > r.deadline) revert Expired();
 
         euint8 tier = FHE.fromExternal(approvedSeverityInput, severityProof);
@@ -187,6 +204,7 @@ contract SealedScopeVault is ZamaBscConfig {
         if (msg.sender != triager) revert NotTriager();
         Report storage r = _reports[id];
         if (r.status != Status.Submitted) revert BadStatus();
+        if (r.researcher == triager) revert SelfTriage();
         r.status = Status.Rejected;
         emit ReportRejected(id);
     }
@@ -249,14 +267,4 @@ contract SealedScopeVault is ZamaBscConfig {
         );
     }
 
-    function setTriager(address triager_) external {
-        if (msg.sender != program) revert NotProgram();
-        if (triager_ == address(0)) revert ZeroAddress();
-        triager = triager_;
-    }
-
-    function setAuditor(address auditor_) external {
-        if (msg.sender != program) revert NotProgram();
-        auditor = auditor_;
-    }
 }

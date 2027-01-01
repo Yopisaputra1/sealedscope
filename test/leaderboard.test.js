@@ -15,6 +15,9 @@ for (const dir of ["frontend", "docs"]) {
   ok(js.includes('listError(list, "Leaderboard could not load.", loadLeaderboard)'),
      dir + ": transient errors keep Retry");
   ok(html.includes("supabase-app.js?v=20270101-hardening"), dir + ": cache-busted");
+  ok(js.includes("nobody has a valid report so far") &&
+     js.includes("Ranking is reputation points only"),
+     dir + ": empty state explains points-only ranking");
 }
 // Classifier behaviour mirrored from the patch.
 const missing = e => e.status === 404 || e.code === "PGRST202" ||

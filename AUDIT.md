@@ -1,8 +1,33 @@
-# SealedScope audit — 2026-12-31 (honest)
+# SealedScope audit — updated 2027-01-01 (honest)
 
-Verdict: **privacy concept is real and proven on testnet; the platform is
-NOT yet a publish-ready bug-bounty platform and NOT ready to submit as a
-finished product.** Yopi and Salsa are right: it is still raw.
+## Live update — 2027-01-01 afternoon (supersedes stale lines below)
+- All six Supabase migrations are **live** (attachments/notifications,
+  project-chat-email, leaderboard, social-web3-auth, triage-lifecycle,
+  duplicate-intel after a verified rerun). Live e2e-check **34 PASS /
+  0 FAIL / 0 PENDING-MIGRATION**; dummy write-pass **27 PASS**;
+  GitHub Pages serves the hardening build.
+- **Google OAuth is In production** (public; homepage + privacy URL set)
+  and the Supabase **Web3 wallet provider is enabled** (Ethereum +
+  Solana). A real-wallet login/on-chain browser flow is still unproven.
+- **Brevo SMTP works** (short SMTP key, login
+  `cbde4a001@smtp-brevo.com`): password-reset email Delivered, then
+  **Confirm email turned ON** (`mailer_autoconfirm=false`) and a dummy
+  signup verification email was delivered end-to-end.
+- **Activity email is live**: Edge Function `chat-email-notifications`
+  ACTIVE + Database Webhook on `email_outbox` INSERT; after granting
+  `select on public.profiles to service_role`, a chat alert
+  ("New activity on SealedScope", no chat/report text or amounts) was
+  Delivered to a real test inbox and the outbox drained to **0 pending**.
+- Still open: real-wallet submit/blind-approve/claim + Auditor decrypt
+  in the browser, final ≤3-minute video, X post, HackQuest
+  registration/submission (deadline 2027-01-15 23:59 UTC), no
+  withdraw/refund/pause in the vault, not audited, mock token.
+
+Original verdict (2026-12-31): **privacy concept is real and proven on
+testnet; the platform was NOT yet publish-ready.** Much of that gap
+closed on 2027-01-01 (see live update above); the remaining blockers
+are the real-wallet proof, video/X/HackQuest, and the honest limits
+below — do not claim finished before those pass.
 
 ## Proven (verified this audit)
 - Vault live BSC testnet `0xe95eb427c9c3106177d86ab22858d791617e2c06`:
@@ -20,13 +45,13 @@ finished product.** Yopi and Salsa are right: it is still raw.
 | Scope + out-of-scope + safe harbor + disclosure + SLA | yes | **added this audit** (was scope text only) |
 | Report search/filter, age/SLA visibility | yes | **added this audit** (client-side) |
 | Duplicate / N/A / needs-info triage categories | yes | **added** as decision category (status enum still coarse) |
-| Attachments / PoC files | yes | **built 2027-01-01** (private bucket, RLS per report, SHA-256) — migration not yet run live |
-| Notifications (email/in-app), @mentions | yes | **in-app built 2027-01-01** (trigger-created, realtime; no email/@mentions) — migration not yet run live |
-| Researcher reputation / leaderboard | yes | points in profile + public leaderboard built 2027-01-01 (points only) — migration not yet run live |
+| Attachments / PoC files | yes | **live 2027-01-01** (private bucket, RLS per report, SHA-256, write-pass verified) |
+| Notifications (email/in-app), @mentions | yes | **live 2027-01-01** (in-app realtime + Brevo activity email via Edge Function/webhook, delivered; no @mentions) |
+| Researcher reputation / leaderboard | yes | **live 2027-01-01** (public leaderboard, reputation points only — amounts never rank; empty until first valid report) |
 | Private/invite programs, program stats/analytics | yes | missing |
 | KYC, real payout, tax, mediation by platform | yes | mock token testnet only; dispute = second reviewer only |
 | 2FA, API, webhooks, integrations (Jira/Slack) | yes | missing |
-| Wallet-signature identity binding | Immunefi-ish | profile wallet self-declared, not verified |
+| Wallet-signature identity binding | Immunefi-ish | Web3/SIWE provider enabled 2027-01-01; profile wallet address still self-declared, real-wallet login unproven |
 | Auditor decrypt in UI | n/a | **built 2027-01-01** (auditor-wallet check + permit decrypt of entitlement/receipt; needs real auditor wallet to prove live) |
 | Fund reclaim / refund / pause if expired | escrow norms | **missing** — vault funds can lock forever |
 | Password reset | yes | **added this audit** |
@@ -50,8 +75,8 @@ finished product.** Yopi and Salsa are right: it is still raw.
    assign -> Researcher submit (browser FHE SDK via esm.sh CDN, untested
    with a real wallet) -> blind approve -> claim -> chat/dispute.
    Directory is empty live, so a judge cannot test any role today.
-2. Migrations not run live: migration-audit-fixes.sql,
-   migration-platform-gaps.sql. Fixes not pushed (no git/gh auth here).
+2. ~~Migrations not run live~~ — resolved 2027-01-01: all six
+   migrations live, e2e 34/0/0, hardening + privacy + grant fixes pushed.
 3. Video: only 60s silent demo.mp4; need <=3min voiced pitch. X thread
    not posted ([X_POST_URL]/[VIDEO_URL] placeholders). HackQuest not
    registered/submitted. Deadline 2027-01-15 23:59 UTC.
@@ -62,10 +87,13 @@ finished product.** Yopi and Salsa are right: it is still raw.
    auditor ACL permanent (disclosed).
 
 ## Next build order
-Attachments, notifications and auditor decrypt UI built 2027-01-01;
-run migration-attachments-notifications.sql live + re-run
-scripts/e2e-check.js, then vault refund/pause, leaderboard,
-video/X/HackQuest. Do not claim submit-ready before E2E passes.
+Migrations, Google/Web3 auth, Brevo Confirm email and activity email
+all live and verified 2027-01-01 (see top). Next: real-wallet
+submit/blind-approve/claim + Auditor decrypt proof, then final video,
+X post and HackQuest submission. Vault refund/pause remains missing
+by design for this testnet build — Owners are warned before funding
+that testnet funds cannot be withdrawn. Do not claim submit-ready
+before the real-wallet E2E passes.
 
 ## Simple layout pass (2027-01-01)
 One main action per page, SealedScope identity kept (not a Conflux copy):
@@ -160,8 +188,7 @@ unlocks all role pages locally. Verified: fake-DOM gate harness
   Submit preview separates readable vs sealed fields and warns on
   ask/secret leakage; report list gains next-action, possible-
   duplicate flags, pagination and amount-free CSV export.
-  Migration NOT run live yet — quotas/RPC are code-ready only until
-  the owner runs it in the Supabase SQL Editor.
+  Migration run live 2027-01-01 (verified rerun); quotas/RPC active.
 
 - 2027-01-01: QC hardening appended to
   `supabase/migration-duplicate-intel.sql` + schema (T23 scenarios):
@@ -174,4 +201,4 @@ unlocks all role pages locally. Verified: fake-DOM gate harness
   plus chat with 6/hour + 20/day recipient caps. Frontend approve/
   reject uses the RPC with a labelled pre-migration fallback; Edge
   Function copy covers all kinds without sensitive content.
-  Migration NOT run live yet.
+  Migration run live 2027-01-01.

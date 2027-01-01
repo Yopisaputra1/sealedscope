@@ -997,7 +997,7 @@
       if (missing) {
         list.textContent = "";
         list.appendChild(el("p", "hint small",
-          "No ranked Hunters yet — the leaderboard opens with the first valid report."));
+          "No ranked Hunters yet — the leaderboard opens with the first valid report. Ranking is reputation points only; ask and claim amounts stay sealed and never count."));
       } else {
         listError(list, "Leaderboard could not load.", loadLeaderboard);
       }
@@ -1007,7 +1007,7 @@
     list.textContent = "";
     if (!rows.length) {
       list.appendChild(el("p", "hint small",
-        "No ranked Hunters yet — the first valid report takes the top spot."));
+        "No ranked Hunters yet — nobody has a valid report so far. The first valid report takes the top spot. Ranking is reputation points only; ask and claim amounts stay sealed and never count."));
       return;
     }
     rows.forEach((r, i) => {
@@ -2263,7 +2263,6 @@
       location.hash = "#/home";
     }
   };
-  $("sbSignOut").onclick = doSignOut;
   const menuOutBtn = $("sbProfileMenuSignOut");
   if (menuOutBtn) menuOutBtn.onclick = () => { closeProfileMenu(); doSignOut(); };
 

@@ -22,13 +22,37 @@
 
   // ---- pure helpers (unit-tested in test/vault-helpers.test.js) ----
   function isAddress(a) { return /^0x[0-9a-fA-F]{40}$/.test(String(a || "")); }
+  var ZERO = "0x0000000000000000000000000000000000000000";
+  // Separation of duties, mirrored from the contract constructor so a bad
+  // deploy fails in the browser before any wallet confirmation.
+  function validateVaultRoles(program, triager, auditor) {
+    if (!isAddress(triager) || triager.toLowerCase() === ZERO) {
+      throw new Error("Triager wallet address is invalid (0x…).");
+    }
+    var aud = auditor ? String(auditor) : ZERO;
+    if (!isAddress(aud)) throw new Error("Auditor wallet address is invalid (0x…) — fix it or leave it empty.");
+    var t = triager.toLowerCase(), a = aud.toLowerCase();
+    if (a !== ZERO && a === t) throw new Error("Auditor must be a different wallet from the Triager.");
+    if (program) {
+      if (!isAddress(program)) throw new Error("Project Owner wallet address is invalid.");
+      var pr = program.toLowerCase();
+      if (pr === t) throw new Error("Triager must be a different wallet from the Project Owner — the funder cannot approve its own vault.");
+      if (a !== ZERO && a === pr) throw new Error("Auditor must be a different wallet from the Project Owner.");
+    }
+    return { triager: triager, auditor: aud };
+  }
   function capsToBaseUnits(caps) {
     if (!Array.isArray(caps) || caps.length !== 5) throw new Error("Tier caps need exactly 5 numbers.");
-    return caps.map(function (c) {
+    var base = caps.map(function (c) {
       var n = Number(c);
       if (!Number.isFinite(n) || n < 0) throw new Error("Tier caps must be numbers >= 0.");
       return BigInt(Math.round(n * 1e6)); // cUSDCMock has 6 decimals
     });
+    if (base[0] !== 0n) throw new Error("Tier 0 cap must be 0 (invalid reports pay nothing).");
+    for (var i = 1; i < 5; i++) {
+      if (base[i] < base[i - 1]) throw new Error("Tier caps must not decrease: each higher tier pays at least the tier below.");
+    }
+    return base;
   }
   function amountToBaseUnits(amount) {
     var n = Number(amount);
@@ -62,6 +86,10 @@
     if (/Expired/.test(msg)) return "Report deadline passed on-chain.";
     if (/ReportHashReplay/.test(msg)) return "That exact report was already submitted on-chain (replay guard). Change the title/summary and retry.";
     if (/ZeroAddress/.test(msg)) return "A required wallet address is empty or invalid.";
+    if (/RoleConflict/.test(msg)) return "Project Owner, Triager and Auditor must be different wallets.";
+    if (/BadCaps/.test(msg)) return "Tier caps are invalid: tier 0 must be 0 and caps must not decrease.";
+    if (/SelfTriage/.test(msg)) return "The Triager cannot approve or reject their own report.";
+    if (/DeadlineTooFar/.test(msg)) return "Report deadline is too far out (max 90 days).";
     if (/network|chain/i.test(msg) && /mismatch|wrong|97/i.test(msg)) return "Wrong network — switch the wallet to BSC testnet (97).";
     return msg.length > 240 ? msg.slice(0, 240) + "…" : msg;
   }
@@ -164,11 +192,11 @@
   // ---- actions (each step = one explicit wallet confirmation) ----
   async function deployVault(opts, onStep) {
     // opts: { caps, triager, auditor } — program = connected wallet (owner binding)
-    if (!isAddress(opts.triager)) throw new Error("Triager wallet address is invalid (0x…).");
-    var auditor = opts.auditor && isAddress(opts.auditor) ? opts.auditor
-      : "0x0000000000000000000000000000000000000000";
+    var roles = validateVaultRoles(null, opts.triager, opts.auditor);
+    var auditor = roles.auditor;
     var caps = capsToBaseUnits(opts.caps);
     var w = await signer();
+    validateVaultRoles(w.address, opts.triager, auditor);
     var art = global.SEALEDSCOPE_VAULT;
     if (!art) throw new Error("Vault template failed to load. Reload the page.");
     var factory = new (ethersLib().ContractFactory)(art.abi, art.bytecode, w.signer);
@@ -362,7 +390,7 @@
 
   var api = {
     CHAIN_ID: CHAIN_ID, CUSDC: CUSDC, USDC: USDC, STATUS: STATUS,
-    isAddress: isAddress, capsToBaseUnits: capsToBaseUnits,
+    isAddress: isAddress, validateVaultRoles: validateVaultRoles, capsToBaseUnits: capsToBaseUnits,
     amountToBaseUnits: amountToBaseUnits, parseSealedRef: parseSealedRef,
     makeSealedRef: makeSealedRef, friendlyError: friendlyError,
     isZeroHandle: isZeroHandle, formatBaseUnits: formatBaseUnits,

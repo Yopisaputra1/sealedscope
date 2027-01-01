@@ -188,4 +188,22 @@ ok(sbJs.includes('document.addEventListener("click", closeProfileMenu)') &&
 ok(css.includes('.profile-avatar') && css.includes('.profile-menu{position:absolute'),
    "avatar + dropdown menu styled in top bar");
 
+// UX/copy audit 2027-01-01: one Sign out (avatar menu), social meta,
+// assignment-scoped matrix, points-only reputation, no-withdraw warning.
+ok(!html.includes('id="sbSignOut"') && !sbJs.includes('$("sbSignOut")'),
+   "no duplicate in-app Sign out; avatar menu only");
+ok((html.match(/>Sign out</g) || []).length === 1, "exactly one Sign out control");
+ok(html.includes('property="og:title"') && html.includes('property="og:description"') &&
+   html.includes('property="og:url" content="https://yopisaputra1.github.io/sealedscope/"') &&
+   html.includes('name="twitter:card"') && html.includes('name="twitter:title"'),
+   "OG/Twitter meta present");
+ok(html.includes("Only reports in projects assigned to them") &&
+   !html.includes("<td>All reports, for triage</td>"),
+   "matrix Triager assignment-scoped");
+ok(html.includes("reputation is points-only") &&
+   html.includes("never ask or claim amounts"),
+   "matrix reputation points-only");
+ok(html.includes("Before you fund:</b> the vault has no withdraw/refund"),
+   "Owner warned testnet funds cannot be withdrawn before funding");
+
 console.log(`function-placement.test.js: ${n}/${n} PASS`);

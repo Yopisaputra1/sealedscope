@@ -60,7 +60,8 @@ wallets were denied.
    Triager wallet, clicks **Deploy vault** — their own wallet deploys
    the locked vault template on BSC testnet; the address is saved to the
    project automatically — then **Fund vault** (mint/wrap cUSDCMock, fund
-   encrypted).
+   encrypted). **Before funding:** the vault has no withdraw/refund —
+   testnet mock funds put in cannot be taken back out.
 2. **Hunter** picks the project, writes the report, enters severity +
    ask, and submits from their wallet (both sealed with Zama FHE; the ask
    is never stored in plain text).
@@ -99,6 +100,8 @@ not audited, no real funds.
 - ERC-7984 transfers cap silently at the vault balance instead of
   reverting, so the vault stores the encrypted receipt and the program must
   keep the vault funded.
+- No withdraw/refund/pause: funded testnet mock tokens stay locked in
+  the vault. The Owner UI warns about this before funding.
 - This is a hackathon testnet build with mock tokens. It is not audited and
   must not hold real funds.
 
@@ -157,6 +160,18 @@ see [SUPABASE-SETUP.md](SUPABASE-SETUP.md), schema in
 `frontend/config.js` the site falls back to the local demo. Ask/severity/
 entitlement are never stored in plaintext — only sealed on-chain references.
 
+**Live status (2027-01-01):** all six Supabase migrations are applied
+live (e2e-check 34 PASS / 0 FAIL / 0 pending, dummy write-pass 27 PASS).
+Sign-in offers email (Confirm email ON — verification mail delivered
+via Brevo SMTP), Google OAuth (In production, public) and connect
+wallet (Web3 provider enabled; real-wallet flow still to prove).
+Triager access is assignment-scoped — only assigned projects' reports
+and chat. The public Hunter leaderboard ranks reputation **points
+only**, never amounts, and stays empty until the first valid report.
+Activity email (chat/submit/status/dispute/attachment) is live via an
+Edge Function + Database Webhook through Brevo: alert + link only,
+never report/chat text or amounts, recipient-capped and deduped.
+
 ### Duplicate intelligence + submit limits
 
 Reports carry a structured root cause/CWE. A similarity score
@@ -165,7 +180,7 @@ Reports carry a structured root cause/CWE. A similarity score
 Triager only — renaming a report does not hide it, and the score
 never auto-rejects: a human decides whether the root cause is the
 same, first valid report wins, and a still-reproducible bug after a
-resolved fix is a bypass/new report. Server-side quotas (after
+resolved fix is a bypass/new report. Server-side quotas (live since 2027-01-01,
 `supabase/migration-duplicate-intel.sql`): Hunter 3 reports per
 project/hour, 10/day, 20 open; Project Owner 3 projects/day; every
 approve/reject/duplicate/needs-info decision needs a written,
