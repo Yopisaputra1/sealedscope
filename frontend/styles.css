@@ -2114,3 +2114,120 @@ body[data-page="auditor"] .wallet-status{display:none}
     overflow-wrap:anywhere}
   .scope-row .badge{justify-self:end}
 }
+
+/* ===== v12 screenshot QA leftovers (2027-01-02) =====
+   One mobile nav pattern, no floating bars over menus/text,
+   Scope In/Out as separate cards, dark sidebar scrollbar,
+   less desktop void, logo readable at small size. */
+/* Logo: bigger mark, contrast carried by the SVG strokes. */
+.brand-mark{width:30px;height:30px}
+@media(max-width:640px){.brand-mark{width:28px;height:28px}}
+/* Scope: In/Out separate cards; pill hugs its text, never an
+   empty stretched bar across the column. */
+.scope-group{margin:14px 0}
+.scope-group-title{margin:0 0 8px;font-size:15px}
+.scope-group-out .scope-group-title{color:var(--muted)}
+.scope-table-out{border-color:var(--line-2);background:var(--bg-2)}
+.scope-row{grid-template-columns:minmax(0,1fr) minmax(84px,.45fr) auto}
+.scope-row .scope-pill{justify-self:start;width:fit-content;
+  max-width:100%;white-space:nowrap}
+.scope-pill-in{color:var(--accent);border-color:rgba(99,184,166,.55)}
+.scope-pill-out{color:var(--muted)}
+.scope-type{color:var(--muted);overflow-wrap:anywhere}
+/* Sidebar: Payout fact spans the full card (no empty half cell);
+   internal scrollbar is dark, never a white strip. */
+.aside-facts .project-fact-wide{grid-column:1/-1}
+.project-aside{scrollbar-width:thin;
+  scrollbar-color:var(--line-2) transparent}
+.project-aside::-webkit-scrollbar{width:8px}
+.project-aside::-webkit-scrollbar-track{background:transparent}
+.project-aside::-webkit-scrollbar-thumb{background:var(--line-2);
+  border-radius:999px;border:2px solid var(--color-surface)}
+/* Desktop void: short pages end after their content instead of
+   pinning the footer a screen away; hero/margins compact. */
+@media(min-width:900px){
+  body[data-page="projects"] .wrap,body[data-page="leaderboard"] .wrap,
+  body[data-page="receipt"] .wrap,body[data-page="login"] .wrap,
+  body[data-page="signup"] .wrap{min-height:auto}
+  body[data-page="projects"] footer,body[data-page="leaderboard"] footer,
+  body[data-page="receipt"] footer,body[data-page="login"] footer,
+  body[data-page="signup"] footer{margin-top:36px}
+  body[data-page="projects"] .hero,body[data-page="leaderboard"] .hero,
+  body[data-page="receipt"] .hero,body[data-page="login"] .hero{
+    padding-top:20px}
+  .project-feed:has(>.project-card:only-child){
+    grid-template-columns:minmax(0,820px)}
+  #leaderboard-page{max-width:980px}
+  #receipt-page{margin-top:8px}
+}
+/* Mobile: ONE nav pattern. Public discovery pages (Home,
+   Opportunities, How, Leaderboard, Verify) use the bottom bar
+   only — signed-out, auth-pending and demo included, Hunter
+   included on the public pages a Hunter may open. Role, auth
+   and detail pages use the hamburger only. Never both. */
+@media(max-width:640px){
+  html[data-route="home"] body:not([data-auth="signed-in"]):not([data-detail="1"]) .nav-toggle,
+  html[data-route="projects"] body:not([data-auth="signed-in"]):not([data-detail="1"]) .nav-toggle,
+  html[data-route="how"] body:not([data-auth="signed-in"]):not([data-detail="1"]) .nav-toggle,
+  html[data-route="leaderboard"] body:not([data-auth="signed-in"]):not([data-detail="1"]) .nav-toggle,
+  html[data-route="receipt"] body:not([data-auth="signed-in"]):not([data-detail="1"]) .nav-toggle,
+  html[data-route="home"] body:not([data-auth="signed-in"]):not([data-detail="1"]) .page-nav,
+  html[data-route="projects"] body:not([data-auth="signed-in"]):not([data-detail="1"]) .page-nav,
+  html[data-route="how"] body:not([data-auth="signed-in"]):not([data-detail="1"]) .page-nav,
+  html[data-route="leaderboard"] body:not([data-auth="signed-in"]):not([data-detail="1"]) .page-nav,
+  html[data-route="receipt"] body:not([data-auth="signed-in"]):not([data-detail="1"]) .page-nav,
+  body[data-auth="signed-in"][data-role="researcher"][data-page="projects"]:not([data-detail="1"]) .nav-toggle,
+  body[data-auth="signed-in"][data-role="researcher"][data-page="leaderboard"]:not([data-detail="1"]) .nav-toggle,
+  body[data-auth="signed-in"][data-role="researcher"][data-page="receipt"]:not([data-detail="1"]) .nav-toggle,
+  body[data-auth="signed-in"][data-role="researcher"][data-page="projects"]:not([data-detail="1"]) .page-nav,
+  body[data-auth="signed-in"][data-role="researcher"][data-page="leaderboard"]:not([data-detail="1"]) .page-nav,
+  body[data-auth="signed-in"][data-role="researcher"][data-page="receipt"]:not([data-detail="1"]) .page-nav{
+    display:none!important}
+  /* Bottom bar actually shows on every public page — Leaderboard
+     included, Hunter included — and nowhere else. */
+  body:not([data-auth="signed-in"]):not([data-detail="1"])[data-page="home"] .bottom-nav,
+  body:not([data-auth="signed-in"]):not([data-detail="1"])[data-page="projects"] .bottom-nav,
+  body:not([data-auth="signed-in"]):not([data-detail="1"])[data-page="how"] .bottom-nav,
+  body:not([data-auth="signed-in"]):not([data-detail="1"])[data-page="leaderboard"] .bottom-nav,
+  body:not([data-auth="signed-in"]):not([data-detail="1"])[data-page="receipt"] .bottom-nav,
+  body[data-auth="signed-in"][data-role="researcher"][data-page="projects"]:not([data-detail="1"]) .bottom-nav,
+  body[data-auth="signed-in"][data-role="researcher"][data-page="leaderboard"]:not([data-detail="1"]) .bottom-nav,
+  body[data-auth="signed-in"][data-role="researcher"][data-page="receipt"]:not([data-detail="1"]) .bottom-nav{
+    display:grid!important}
+  /* Reserve bottom-bar height + safe-area under content/footer on
+     those pages (pending auth too): footer links, the Home mint
+     CTA and Verify form labels scroll fully clear of the bar. */
+  body:not([data-auth="signed-in"]):not([data-detail="1"])[data-page="home"] .wrap,
+  body:not([data-auth="signed-in"]):not([data-detail="1"])[data-page="projects"] .wrap,
+  body:not([data-auth="signed-in"]):not([data-detail="1"])[data-page="how"] .wrap,
+  body:not([data-auth="signed-in"]):not([data-detail="1"])[data-page="leaderboard"] .wrap,
+  body:not([data-auth="signed-in"]):not([data-detail="1"])[data-page="receipt"] .wrap,
+  body[data-auth="signed-in"][data-role="researcher"][data-page="projects"]:not([data-detail="1"]) .wrap,
+  body[data-auth="signed-in"][data-role="researcher"][data-page="leaderboard"]:not([data-detail="1"]) .wrap,
+  body[data-auth="signed-in"][data-role="researcher"][data-page="receipt"]:not([data-detail="1"]) .wrap{
+    padding-bottom:calc(148px + env(safe-area-inset-bottom))}
+  html{scroll-padding-bottom:calc(148px + env(safe-area-inset-bottom))}
+  .home-cta a,#receipt-page label,#receipt-page input,
+  #receipt-page .btn-row,footer .footer-links a{
+    scroll-margin-bottom:calc(160px + env(safe-area-inset-bottom))}
+  #receipt-page{padding-bottom:calc(24px + env(safe-area-inset-bottom))}
+  /* Scope cards mobile: pill hugs text on its own row. */
+  .scope-row{grid-template-columns:minmax(0,1fr) auto}
+  .scope-group{margin:12px 0}
+}
+/* Detail sticky CTA: fully opaque (text never shows through or
+   reads as covered), reserved space under every tab, and gone
+   while the mobile menu is open so it cannot float over Watch. */
+@media(max-width:899px){
+  .project-mobile-cta{background:#141922;backdrop-filter:none;
+    border-color:var(--line-2);
+    box-shadow:0 -12px 32px rgba(0,0,0,.45)}
+  .project-detail{padding-bottom:calc(124px + env(safe-area-inset-bottom))}
+  body[data-detail="1"] .wrap{
+    padding-bottom:calc(124px + env(safe-area-inset-bottom))}
+  .project-detail[data-active-tab="chat"],
+  .project-detail[data-active-tab="submit"]{
+    padding-bottom:calc(28px + env(safe-area-inset-bottom))}
+  body.nav-menu-open .project-mobile-cta,
+  body.nav-menu-open .bottom-nav{display:none!important}
+}

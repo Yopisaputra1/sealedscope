@@ -1589,19 +1589,33 @@
       const D=window.SealedScopeDashboard;
       const targets=D&&D.scopeTargets?D.scopeTargets(pr.scope,pr.out_of_scope):[];
       if(targets.length){
-        const tbl=el("div","scope-table"); tbl.setAttribute("role","table");
-        tbl.setAttribute("aria-label","Scope targets");
-        const head=el("div","scope-row scope-head");
-        ["Target","Type","In / out"].forEach(t=>head.appendChild(el("span",null,t)));
-        tbl.appendChild(head);
-        targets.forEach(t=>{
-          const r=el("div","scope-row "+(t.kind==="in"?"scope-in":"scope-out"));
-          r.append(el("span","scope-target",t.target),el("span",null,t.type),
-            el("span","badge",t.kind==="in"?"In scope":"Out of scope"));
-          tbl.appendChild(r);
+        panels.scope.appendChild(el("h3",null,"Scope targets"));
+        // In and Out are separate cards — an Out target must never
+        // read as part of the testable list.
+        [["in","In scope — you may test these"],
+         ["out","Out of scope — do not test"]].forEach(([kind,label])=>{
+          const rows=targets.filter(t=>t.kind===kind);
+          if(!rows.length) return;
+          const group=el("div","scope-group scope-group-"+kind);
+          group.appendChild(el("h4","scope-group-title",label));
+          const tbl=el("div","scope-table scope-table-"+kind);
+          tbl.setAttribute("role","table");
+          tbl.setAttribute("aria-label",label);
+          const head=el("div","scope-row scope-head");
+          ["Target","Type","In / out"].forEach(t=>head.appendChild(el("span",null,t)));
+          tbl.appendChild(head);
+          rows.forEach(t=>{
+            const r=el("div","scope-row scope-"+kind);
+            r.append(el("span","scope-target",t.target),
+              el("span","scope-type",t.type),
+              el("span","badge scope-pill scope-pill-"+kind,
+                kind==="in"?"In scope":"Out of scope"));
+            tbl.appendChild(r);
+          });
+          group.appendChild(tbl);
+          panels.scope.appendChild(group);
         });
-        panels.scope.append(el("h3",null,"Scope targets"),tbl,
-          el("p","hint small","Parsed from the Owner's published scope text for readability — the text below is the rule. If a target is not listed in scope, do not test it."));
+        panels.scope.appendChild(el("p","hint small","Parsed from the Owner's published scope text for readability — the text below is the rule. If a target is not listed in scope, do not test it."));
       }
     }
     {
@@ -1692,7 +1706,7 @@
     [["Status",subsOpen(pr)?"Open for reports":"Submissions paused"],
      ["Triage SLA",pr.sla_days?pr.sla_days+" days":"—"],
      ["Payout","Sealed · paid once"]]
-     .forEach(([k,v])=>{const f=el("div","project-fact");f.append(el("span",null,k),el("b",null,v));facts.appendChild(f);});
+     .forEach(([k,v])=>{const f=el("div","project-fact"+(k==="Payout"?" project-fact-wide":""));f.append(el("span",null,k),el("b",null,v));facts.appendChild(f);});
     aside.appendChild(facts);
     const check=el("div","submit-checklist");
     check.appendChild(el("h3",null,"Before you submit — checklist"));

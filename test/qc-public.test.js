@@ -44,9 +44,9 @@ for (const dir of ["frontend", "docs"]) {
   ok(v10.includes(".project-feed:has(>.project-card:only-child)") &&
      v10.includes(".project-card-desc{-webkit-line-clamp:3}"),
      dir + ": lone card fills column");
-  ok(html.includes("styles.css?v=20270102-mobilep0") &&
-     html.includes("supabase-app.js?v=20270102-mobilep0") &&
-     priv.includes("styles.css?v=20270101-qcpublic"),
+  ok(html.includes("styles.css?v=20270102-screenshotv12") &&
+     html.includes("supabase-app.js?v=20270102-screenshotv12") &&
+     priv.includes("styles.css?v=20270102-screenshotv12"),
      dir + ": cache-bust qcpublic");
 }
 console.log(`qc-public: ${pass} PASS, ${fail} FAIL`);

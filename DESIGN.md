@@ -208,3 +208,22 @@ wraps inside page padding instead of clipping. Dedupe: Ready login
 status, Verify intro, repeated testnet disclaimer (mode bar states
 it once). Screenshot QA desktop+mobile all POVs still required
 before claiming clean.
+
+## v12 screenshot QA leftovers (2027-01-02)
+One mobile nav pattern: public discovery pages (Home,
+Opportunities, How, Leaderboard, Verify) use the bottom bar only
+— auth-pending/demo included (the v11 signed-out-only gate let
+hamburger + bottom bar show together), Hunter included on the
+public pages a Hunter may open, Leaderboard bar always present
+there; role/auth/detail pages use the hamburger only. Bottom-bar
+height + safe-area is reserved under those pages so the footer,
+Home mint CTA and Verify labels scroll clear. Detail sticky CTA
+is fully opaque with reserved padding and hides while the mobile
+menu is open (it floated over Watch). Scope In and Out are
+separate cards, the In/Out pill hugs its text; the sidebar
+Payout fact spans the full card and its internal scrollbar is
+dark. Short desktop pages (Opportunities, Leaderboard, Verify,
+Login) end after their content instead of pinning the footer a
+screen away. Logo mark is larger with brighter scope corners,
+white envelope and brighter mint so it reads at 28px. Screenshot
+QA desktop+mobile all POVs still required before claiming clean.

@@ -186,6 +186,11 @@
     if (nfPath) nfPath.textContent = page === "notfound" ? hashNow : "";
     doc.title = meta.title;
     if (doc.body) {
+      if (doc.body.classList && doc.body.classList.remove) doc.body.classList.remove("nav-menu-open");
+      var nt = doc.getElementById("navToggle");
+      if (nt) nt.setAttribute("aria-expanded", "false");
+      var pn = doc.getElementById("pageNav");
+      if (pn && pn.classList && pn.classList.remove) pn.classList.remove("nav-open");
       doc.body.dataset.page = page;
       // CSS gate: signed-in = no public bottom nav, clean header.
       doc.body.dataset.auth = (auth.known && !auth.demo && auth.role)
@@ -268,12 +273,18 @@
     if (navToggle && pageNav && navToggle.addEventListener) {
       navToggle.addEventListener("click", function () {
         var open = pageNav.classList.toggle("nav-open");
+        // Sticky detail CTA / bottom bar must not float over the
+        // open menu (it covered Watch) — CSS hides them on this.
+        if (global.document.body && global.document.body.classList)
+          global.document.body.classList.toggle("nav-menu-open", open);
         navToggle.setAttribute("aria-expanded", open ? "true" : "false");
         navToggle.setAttribute("aria-label", open ? "Close navigation" : "Open navigation");
       });
       pageNav.addEventListener("click", function (e) {
         if (e.target && e.target.closest && e.target.closest("a")) {
           pageNav.classList.remove("nav-open");
+          if (global.document.body && global.document.body.classList)
+            global.document.body.classList.remove("nav-menu-open");
           navToggle.setAttribute("aria-expanded", "false");
         }
       });
