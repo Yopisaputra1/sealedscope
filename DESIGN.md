@@ -102,3 +102,20 @@ text 15px+ with higher contrast, custom sealed-envelope-in-scope
 SVG logo + matching project avatars, SVG icons instead of emoji,
 sticky footer, wide Verify form, two-column auth with next-steps.
 Screenshot QA desktop+mobile still required before claiming clean.
+
+## v5 mobile all-POV clean (2027-01-01)
+Screenshot QA 390px: Opportunities table card showed only cap +
+Updated — the old max-760px rule hid nth-child(2) (now the
+name/status/tags column) and the chevron; both restored, status
+tag always rendered, cap labelled "mock cUSDT max" (no table head
+on mobile). Detail tabs are a 3x2 grid on mobile so Submit is
+visible without horizontal scroll. Envelope journey flex-wraps
+3+2 full width (no empty slot). Bottom nav is public discovery
+only (home/projects/how/leaderboard/receipt) — hidden on Hunter /
+Owner / Triager / Auditor / profile / notifications / disputes /
+auth, matching the after-login public-nav rule, with 122px page
+clearance + scroll-padding so Verify buttons are never covered.
+Signed-in mobile header: CmdK hidden (desktop utility), wallet
+label truncates, bell/avatar reachable. 44px touch targets,
+role tiles 2-col, auditor passport stacks. Screenshot QA
+desktop+mobile all POVs still required before claiming clean.

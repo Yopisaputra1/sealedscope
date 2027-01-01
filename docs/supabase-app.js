@@ -1998,7 +1998,10 @@
         const who=el("span","project-row-who");
         const nameLine=el("span","project-row-name");
         nameLine.appendChild(el("b",null,pr.name+(isWatching(pr)?" · watching":"")));
-        if(!subsOpen(pr)) nameLine.appendChild(el("span","badge",pr.status==="active"?"Paused":(pr.status||"—")));
+        // Status tag always visible (mobile card has no table head):
+        // Open / Paused / lifecycle status, next to the name.
+        nameLine.appendChild(el("span","badge project-row-status",
+          subsOpen(pr)?"Open":pr.status==="active"?"Paused":(pr.status||"—")));
         const chipLine=el("span","project-row-chips");
         (D?D.projectBadges(pr):[]).filter(b=>b!=="Sealed payout"&&b!=="Open").slice(0,3)
           .forEach(b=>chipLine.appendChild(el("span","badge",b)));
@@ -2012,7 +2015,7 @@
         who.append(nameLine,chipLine);
         const cap=el("span","project-row-cap");
         cap.append(el("b",null,fmtNum(maxCap(pr))),
-          el("small",null,"mock cUSDT"));
+          el("small",null,"mock cUSDT max"));
         const upd=el("span","project-row-updated");
         upd.append(el("small",null,"Updated "),
           document.createTextNode(fmtDate(pr.updated_at||pr.created_at)||"—"));

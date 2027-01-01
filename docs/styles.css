@@ -1804,3 +1804,61 @@ body[data-page="verify"] #real-app{max-width:980px}
   body{font-size:16px}
   .hint.small,.badge,.chip{font-size:15px}
 }
+
+/* ===== v5 mobile all-POV clean (2027-01-01 screenshot QA) =====
+   Root cause of the anonymous Opportunities card: the old
+   max-760px table rule hid nth-child(2) — which is now the
+   name/status/tags column — and nth-child(5), the chevron.
+   Later card rules never re-displayed them. Restore both.
+   Bottom nav is public discovery only: after login the public
+   nav is gone (top bar rule), so it must not cover Hunter /
+   Owner / Triager / Auditor / profile / notifications /
+   disputes / auth actions either. */
+@media(max-width:760px){
+  .project-table .project-row>.project-row-who{display:flex}
+  .project-table .project-row>.project-row-chevron{display:block}
+  .project-row>*{white-space:normal;overflow:visible;text-overflow:clip}
+  .project-row-name{flex-wrap:wrap}
+  .project-row-status{flex:0 0 auto}
+  .project-row-chips{flex-wrap:wrap}
+}
+@media(max-width:640px){
+  /* Detail tabs: all six visible (Submit included), 3x2 grid —
+     no hidden horizontal scroll, no scroll-hint needed. */
+  .project-tabs{display:grid;grid-template-columns:repeat(3,1fr);
+    overflow:visible;gap:2px}
+  .project-tab{flex:none;min-height:44px;padding:10px 4px;
+    text-align:center}
+  /* Envelope journey: 3+2 rows stretch full width, no empty slot. */
+  .ti-journey-track{display:flex;flex-wrap:wrap;gap:6px}
+  .ti-journey-node{flex:1 1 29%}
+  /* Bottom nav only where it is useful: public pages. */
+  body:not([data-page="home"]):not([data-page="projects"]):not([data-page="how"]):not([data-page="leaderboard"]):not([data-page="receipt"]) .bottom-nav{display:none}
+  .wrap{padding-bottom:calc(56px + env(safe-area-inset-bottom))}
+  body[data-page="home"] .wrap,body[data-page="projects"] .wrap,
+  body[data-page="how"] .wrap,body[data-page="leaderboard"] .wrap,
+  body[data-page="receipt"] .wrap{
+    padding-bottom:calc(122px + env(safe-area-inset-bottom))}
+  html{scroll-padding-bottom:calc(118px + env(safe-area-inset-bottom))}
+  button,a,input,select,textarea,summary{
+    scroll-margin-bottom:calc(118px + env(safe-area-inset-bottom))}
+  #receipt-page{margin-bottom:24px}
+  #receipt-page .btn-row{margin-bottom:8px}
+  /* Signed-in header fits 390px: CmdK is a desktop utility,
+     wallet label truncates, bell/avatar stay reachable. */
+  .cmdk-trigger{display:none}
+  .wallet-addr{display:none}
+  .wallet-btn{max-width:92px}
+  .profile-menu{width:min(220px,calc(100vw - 32px))}
+  /* All POVs: touch targets, tiles, rows, passport, QR. */
+  .filter-chips .chip,.btn-row>*{min-height:44px}
+  .rf-tiles{grid-template-columns:1fr 1fr}
+  .sb-report,.sb-admin-row{flex-wrap:wrap}
+  .row-side{align-items:flex-start}
+  .ti-passport{flex-direction:column;align-items:stretch}
+  .ti-passport-seal{align-self:center}
+  .ti-passport-side{min-width:0;width:100%}
+  .ti-passport-side .btn-secondary{width:100%}
+  img{max-width:100%}
+  .matrix-wrap{border:1px solid var(--line);border-radius:12px}
+}
