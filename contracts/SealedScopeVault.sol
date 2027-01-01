@@ -39,6 +39,11 @@ contract SealedScopeVault is ZamaBscConfig {
         euint64 receipt; // encrypted actual transferred, ACL: researcher + auditor
         uint64 deadline;
         Status status;
+        /// @dev accumulatedPausedDuration snapshot at submit. Pauses after
+        ///      submit extend this report's effective deadline by exactly
+        ///      the paused overlap, so pausing approvals can never be used
+        ///      to run out a hunter's clock (see effectiveReportDeadline).
+        uint64 pausedAtSubmit;
     }
 
     IERC7984Minimal public immutable token;
@@ -56,15 +61,54 @@ contract SealedScopeVault is ZamaBscConfig {
     ///      constructor-only assignment is the enforcement.)
     uint64[5] public severityCaps;
 
+    /// @notice Extra claim window after a report's (pause-extended)
+    ///         deadline. Approval must land by the deadline; an approved
+    ///         hunter then has this long to claim before the entitlement
+    ///         expires and the remainder may be refunded.
+    uint64 public constant CLAIM_WINDOW = 30 days;
+
     uint256 public nextReportId;
     mapping(uint256 => Report) private _reports;
     mapping(address => mapping(bytes32 => bool)) public reportHashUsed; // replay guard, per researcher
+
+    // ------------------------------------------------------- pause / refund
+    /// @notice Pause blocks submitReport + approve only. Claim, reject and
+    ///         fund deliberately keep working while paused: a pause must
+    ///         never trap an approved hunter's payout or stop the program
+    ///         topping the vault up. Report deadlines extend by the paused
+    ///         overlap, so pause cannot expire a pending report either.
+    bool public paused;
+    /// @notice Terminal: set by refund(). A refunded vault accepts no new
+    ///         reports, approvals or funding, so refunded funds can never
+    ///         be advertised to fresh hunters from an empty vault.
+    bool public refunded;
+    /// @notice Latest raw report deadline ever submitted (0 = none yet).
+    uint64 public latestReportDeadline;
+    uint64 public pauseStartedAt; // 0 when not paused
+    uint64 public accumulatedPausedDuration; // finalized pause seconds
+    /// @notice Approved-but-unclaimed report count. The reserved AMOUNT
+    ///         cannot be tracked in plaintext: entitlements are encrypted
+    ///         and the contract must not (and cannot) branch on them.
+    ///         So refund is all-or-nothing and time-gated instead of
+    ///         partial: while any live report exists it waits until every
+    ///         approval/claim window has expired (refundUnlockAt), and
+    ///         only then drains whatever balance remains. Counts are
+    ///         public lifecycle metadata, like status; amounts stay sealed.
+    uint256 public approvedUnclaimedCount;
+    /// @notice Submitted + Approved reports (live, not yet resolved).
+    uint256 public pendingReportCount;
+    /// @notice Encrypted handle of the refunded amount (decrypt ACL is
+    ///         granted by the token to the program as transfer recipient).
+    euint64 public refundReceipt;
 
     event ReportSubmitted(uint256 indexed id, address indexed researcher, bytes32 reportHash);
     event ReportApproved(uint256 indexed id);
     event ReportRejected(uint256 indexed id);
     event PayoutClaimed(uint256 indexed id, address indexed researcher);
     event VaultFunded(address indexed from);
+    event VaultPaused(address indexed by);
+    event VaultUnpaused(address indexed by);
+    event VaultRefunded(address indexed program);
 
     error NotProgram();
     error NotTriager();
@@ -77,6 +121,11 @@ contract SealedScopeVault is ZamaBscConfig {
     error BadCaps();
     error DeadlineTooFar();
     error SelfTriage();
+    error VaultIsPaused();
+    error AlreadyPaused();
+    error NotPaused();
+    error RefundLocked();
+    error AlreadyRefunded();
 
     constructor(
         IERC7984Minimal token_,
@@ -112,6 +161,7 @@ contract SealedScopeVault is ZamaBscConfig {
     ///         operator pattern replaces ERC-20 allowance).
     function fund(externalEuint64 amountInput, bytes calldata inputProof) external {
         if (msg.sender != program) revert NotProgram();
+        if (refunded) revert AlreadyRefunded(); // terminal vault: no re-funding a drained shell
         euint64 amount = FHE.fromExternal(amountInput, inputProof);
         FHE.allowTransient(amount, address(token));
         token.confidentialTransferFrom(program, address(this), amount);
@@ -127,6 +177,8 @@ contract SealedScopeVault is ZamaBscConfig {
         bytes calldata requestedProof,
         uint64 deadline
     ) external returns (uint256 id) {
+        if (refunded) revert AlreadyRefunded();
+        if (paused) revert VaultIsPaused();
         if (reportHashUsed[msg.sender][reportHash]) revert ReportHashReplay();
         if (deadline <= block.timestamp) revert Expired();
         if (deadline > block.timestamp + 90 days) revert DeadlineTooFar();
@@ -143,6 +195,9 @@ contract SealedScopeVault is ZamaBscConfig {
         r.requestedReward = requested;
         r.deadline = deadline;
         r.status = Status.Submitted;
+        r.pausedAtSubmit = accumulatedPausedDuration;
+        pendingReportCount++;
+        if (deadline > latestReportDeadline) latestReportDeadline = deadline;
 
         // ACL: contract reuses both handles at approval; only the researcher
         // may decrypt their own severity claim and requested reward.
@@ -173,10 +228,12 @@ contract SealedScopeVault is ZamaBscConfig {
         bytes calldata severityProof
     ) external {
         if (msg.sender != triager) revert NotTriager();
+        if (refunded) revert AlreadyRefunded();
+        if (paused) revert VaultIsPaused();
         Report storage r = _reports[id];
         if (r.status != Status.Submitted) revert BadStatus();
         if (r.researcher == triager) revert SelfTriage();
-        if (block.timestamp > r.deadline) revert Expired();
+        if (block.timestamp > effectiveReportDeadline(id)) revert Expired();
 
         euint8 tier = FHE.fromExternal(approvedSeverityInput, severityProof);
 
@@ -190,6 +247,7 @@ contract SealedScopeVault is ZamaBscConfig {
         euint64 entitlement = FHE.min(r.requestedReward, cap);
         r.entitlement = entitlement;
         r.status = Status.Approved;
+        approvedUnclaimedCount++; // pending unchanged: still live until claim
 
         FHE.allowThis(entitlement);
         FHE.allow(entitlement, r.researcher);
@@ -206,6 +264,7 @@ contract SealedScopeVault is ZamaBscConfig {
         if (r.status != Status.Submitted) revert BadStatus();
         if (r.researcher == triager) revert SelfTriage();
         r.status = Status.Rejected;
+        pendingReportCount--;
         emit ReportRejected(id);
     }
 
@@ -220,9 +279,14 @@ contract SealedScopeVault is ZamaBscConfig {
         Report storage r = _reports[id];
         if (msg.sender != r.researcher) revert NotResearcher();
         if (r.status != Status.Approved) revert BadStatus();
-        if (block.timestamp > r.deadline) revert Expired();
+        // Claim stays open CLAIM_WINDOW past the (pause-extended) deadline
+        // and is never blocked by pause or refund state: an approved
+        // entitlement can only expire by the hunter not claiming in time.
+        if (block.timestamp > effectiveReportDeadline(id) + CLAIM_WINDOW) revert Expired();
 
         r.status = Status.Claimed;
+        approvedUnclaimedCount--;
+        pendingReportCount--;
 
         FHE.allowTransient(r.entitlement, address(token));
         euint64 transferred = token.confidentialTransfer(r.researcher, r.entitlement);
@@ -235,6 +299,90 @@ contract SealedScopeVault is ZamaBscConfig {
         }
 
         emit PayoutClaimed(id, r.researcher);
+    }
+
+    // ---------------------------------------------------------- pause/refund
+    /// @notice Program pauses new submissions and approvals (incident /
+    ///         program wind-down). Existing reports keep their full
+    ///         remaining time: deadlines extend by the paused overlap,
+    ///         and claim/reject/fund are unaffected.
+    function pause() external {
+        if (msg.sender != program) revert NotProgram();
+        if (refunded) revert AlreadyRefunded();
+        if (paused) revert AlreadyPaused();
+        paused = true;
+        pauseStartedAt = uint64(block.timestamp);
+        emit VaultPaused(msg.sender);
+    }
+
+    function unpause() external {
+        if (msg.sender != program) revert NotProgram();
+        if (!paused) revert NotPaused();
+        accumulatedPausedDuration += uint64(block.timestamp) - pauseStartedAt;
+        paused = false;
+        pauseStartedAt = 0;
+        emit VaultUnpaused(msg.sender);
+    }
+
+    /// @notice Report deadline extended by every paused second since the
+    ///         report was submitted (including an ongoing pause).
+    ///         Approval must land by this time; claim by this + CLAIM_WINDOW.
+    function effectiveReportDeadline(uint256 id) public view returns (uint256) {
+        Report storage r = _reports[id];
+        if (r.status == Status.None) return 0;
+        uint256 pausedSinceSubmit = accumulatedPausedDuration - r.pausedAtSubmit;
+        if (paused) pausedSinceSubmit += block.timestamp - pauseStartedAt;
+        return uint256(r.deadline) + pausedSinceSubmit;
+    }
+
+    /// @notice Earliest time refund() may drain the vault while live
+    ///         reports exist: after the latest report's approval deadline
+    ///         (pause-extended), plus CLAIM_WINDOW while any approved
+    ///         entitlement is still unclaimed. Conservative by design —
+    ///         it uses the latest deadline and total pause time, so it can
+    ///         only ever be later than a given hunter's real expiry.
+    ///         Returns 0 when no report was ever submitted.
+    function refundUnlockAt() public view returns (uint256) {
+        if (latestReportDeadline == 0) return 0;
+        uint256 unlock = uint256(latestReportDeadline) + accumulatedPausedDuration;
+        if (paused) unlock += block.timestamp - pauseStartedAt;
+        if (approvedUnclaimedCount > 0) unlock += CLAIM_WINDOW;
+        return unlock;
+    }
+
+    /// @notice Whether refund() would succeed right now (ignoring caller:
+    ///         refund itself additionally requires the program wallet).
+    function canRefund() public view returns (bool) {
+        if (refunded || paused) return false;
+        // No live report = no entitlement and nothing awaiting approval,
+        // so the remaining balance is unbound and refundable at once.
+        // The terminal `refunded` flag then blocks fresh submissions.
+        if (pendingReportCount == 0) return true;
+        return block.timestamp > refundUnlockAt();
+    }
+
+    /// @notice Program reclaims the entire remaining confidential balance.
+    /// @dev All-or-nothing, never partial: the reserved amount behind
+    ///      approved-unclaimed entitlements is encrypted, so no plaintext
+    ///      "balance minus reserved" exists to refund safely. Instead the
+    ///      time gate above guarantees every approval window and every
+    ///      approved hunter's claim window has fully expired (or no live
+    ///      report exists) before any funds move — the drain can therefore
+    ///      only contain money no hunter can still claim. The balance
+    ///      handle's ACL already covers this vault (holder) and the token
+    ///      contract itself, and ERC-7984 grants the recipient decrypt
+    ///      ACL on the transferred handle, so no extra FHE grant is made
+    ///      here; the auditor gets no refund-receipt grant.
+    function refund() external {
+        if (msg.sender != program) revert NotProgram();
+        if (refunded) revert AlreadyRefunded();
+        if (paused) revert VaultIsPaused(); // unpause first: finalize pause accounting
+        if (!canRefund()) revert RefundLocked();
+
+        refunded = true; // CEI: terminal before the external token call
+        euint64 balance = token.confidentialBalanceOf(address(this));
+        refundReceipt = token.confidentialTransfer(program, balance);
+        emit VaultRefunded(program);
     }
 
     // ---------------------------------------------------------------- views

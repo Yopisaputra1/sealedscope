@@ -358,6 +358,77 @@ project — nobody creates an account in someone else's name.
     `role_audit` logs it. The first Owner is still bootstrapped in
     SQL. Saved views are device-local and need no migration.
 
+15. **Platform completion** (frontend built, not live — ship in
+    this order): run `supabase/migration-platform-completion.sql`
+    once (also appended to `schema.sql`), deploy
+    `supabase/functions/platform-api`
+    (`supabase functions deploy platform-api`; it needs the same
+    `CRON_SECRET` secret as chat email for webhook delivery),
+    redeploy `verify-vault-transition` (it now also knows the
+    pause/refund vault template, 8666 bytes), enable MFA (below),
+    then ship the matching frontend. Until the migration is live
+    the frontend degrades honestly: watchlist falls back to
+    device-local labelled not-synced, hall of fame says
+    built-not-live, skills/public-toggle and API-key/webhook
+    saves report the missing migration instead of pretending. It adds server-side
+    `project_watchlist` (own-row RLS, visible projects only),
+    opt-in public Hunter profiles (`profiles.skills` /
+    `profiles.public_profile`, default off, `update_my_public_profile`,
+    `hall_of_fame`, `hunter_public_profile` — chain-verified
+    aggregates only, no email/wallet/amount/tier/title), Project
+    Owner global-power tightening (Hunter/Triager lists scoped to
+    the caller's own projects, pending-request lists without
+    emails, role decisions require owning a project, `role_audit`
+    own-decisions only — see the audit notes in the migration),
+    attachment quotas (10 files / 10 MB per file / 50 MB per report /
+    500 MB per project / 250 MB per uploader, real storage-object
+    size wins over the declared size), `email_outbox` dead-letter +
+    capped exponential backoff (`claim_email_outbox` /
+    `fail_email_outbox` / `complete_email_outbox` /
+    `requeue_dead_letter_email`, service-role only), read-only API
+    keys (`create_api_key` shows the plaintext once, only its
+    SHA-256 hash is stored; `list_my_api_keys`, `revoke_api_key`;
+    scopes `projects:read` / `leaderboard:read` / `reports:read`),
+    and project webhooks (`create_webhook_subscription` shows the
+    HMAC secret once, it is never selectable by clients;
+    `list_my_webhook_subscriptions`, `delete_webhook_subscription`;
+    delivery by `platform-api` `POST /webhook-deliver` with
+    `x-sealedscope-signature: sha256=<HMAC(timestamp.body)>`).
+    API routes: `GET /functions/v1/platform-api/projects`,
+    `/leaderboard`, `/reports` with `Authorization: Bearer ss_live_…`
+    (report rows are metadata only).
+
+    **Outbox scheduling fallback**: the migration schedules
+    `pg_cron` + `pg_net` only when both extensions are available
+    AND `app.email_cron_url` / `app.cron_secret` database settings
+    are configured (see the guarded block in the migration; the
+    secret is never written into the SQL file). If that block
+    no-ops, schedule delivery outside the database instead:
+    Supabase Dashboard → Integrations → Cron (or any external cron)
+    POSTing every 5 minutes to the `chat-email-notifications` and
+    `platform-api/webhook-deliver` function URLs with header
+    `Authorization: Bearer <CRON_SECRET>`, plus the existing
+    Database Webhook on `email_outbox` INSERT for immediate email.
+    Without any scheduler, queued email/webhooks simply wait —
+    retries and dead-lettering still apply once a drain runs.
+
+    **2FA**: no backend table or migration. The profile UI is
+    built (`supabase.auth.mfa.enroll` shows QR/secret once →
+    `challenge` → `verify(code)`, `listFactors` / `unenroll` to
+    manage factors); enable MFA in Dashboard → Authentication →
+    MFA before shipping it, or enrollment fails with that message.
+    The app deliberately does NOT gate sessions on aal2 yet.
+    Optional later hardening: require
+    `(auth.jwt() ->> 'aal') = 'aal2'` in sensitive RPCs once
+    enrollment exists — do not add that check before enrollment,
+    or every existing session locks out.
+
+    **Vault pause/refund**: new-template vaults expose
+    pause/unpause/refund; the Owner UI shows those controls only
+    when `readVault` returns the new fields non-null (legacy
+    vaults stay locked, no buttons). Existing projects keep their
+    legacy vault until the Owner deploys a new one.
+
 ## Security (honest limits)
 
 - Row-level security: a hunter only sees their own reports/chat; a

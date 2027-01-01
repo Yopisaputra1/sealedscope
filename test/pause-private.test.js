@@ -80,7 +80,7 @@ for (const needle of [
   "no on-chain transaction was sent",
   "submissions_open,visibility",
 ]) ok(app.includes(needle), "app wiring: " + needle);
-for (const id of ["sbProjVisibility", "sbInviteProject", "sbInviteHunter",
+for (const id of ["sbProjVisibility", "sbInviteProject", "sbInviteHunterName", "sbInviteHunterList",
                   "sbInviteBtn", "sbProjectHunters"])
   ok(html.includes('id="' + id + '"'), "html has " + id);
 // Paused detail page shows no submit form to Hunters.

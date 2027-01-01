@@ -90,8 +90,41 @@
     if (/BadCaps/.test(msg)) return "Tier caps are invalid: tier 0 must be 0 and caps must not decrease.";
     if (/SelfTriage/.test(msg)) return "The Triager cannot approve or reject their own report.";
     if (/DeadlineTooFar/.test(msg)) return "Report deadline is too far out (max 90 days).";
+    if (/VaultIsPaused/.test(msg)) return "This vault is paused by the Project Owner — new submissions and approvals are on hold. Approved payouts can still be claimed.";
+    if (/AlreadyPaused/.test(msg)) return "This vault is already paused.";
+    if (/NotPaused/.test(msg)) return "This vault is not paused.";
+    if (/RefundLocked/.test(msg)) return "Refund is still locked: live reports must pass their deadline (approved hunters get a 30-day claim window) before the remaining balance can be refunded.";
+    if (/AlreadyRefunded/.test(msg)) return "This vault was already refunded and is closed — deploy a new vault for a new program round.";
     if (/network|chain/i.test(msg) && /mismatch|wrong|97/i.test(msg)) return "Wrong network — switch the wallet to BSC testnet (97).";
     return msg.length > 240 ? msg.slice(0, 240) + "…" : msg;
+  }
+
+  // Pause/refund mirror of the contract gates (pure, unit-tested).
+  // Refund is all-or-nothing: entitlement amounts are encrypted, so no
+  // plaintext "balance minus reserved" exists. While live reports exist
+  // the contract waits out every approval deadline plus the 30-day claim
+  // window for approved-unclaimed hunters; with no live reports the
+  // remainder is unbound and refundable at once (vault then closes).
+  var CLAIM_WINDOW_DAYS = 30;
+  function refundState(s) {
+    s = s || {};
+    if (s.refunded) return { canRefund: false, reason: "Vault already refunded and closed." };
+    if (s.paused) return { canRefund: false, reason: "Vault is paused — unpause before refunding." };
+    var pending = Number(s.pendingReportCount || 0);
+    if (pending === 0) return { canRefund: true, reason: "No live reports — remaining balance is unbound." };
+    var unlock = Number(s.refundUnlockAt || 0);
+    var now = Number(s.now || Math.floor(Date.now() / 1000));
+    if (unlock && now > unlock) return { canRefund: true, reason: "All approval and claim windows have expired." };
+    var approved = Number(s.approvedUnclaimedCount || 0);
+    return {
+      canRefund: false, refundUnlockAt: unlock,
+      reason: approved > 0
+        ? approved + " approved payout(s) still claimable — refund unlocks after the " +
+          CLAIM_WINDOW_DAYS + "-day claim window" +
+          (unlock ? " (" + new Date(unlock * 1000).toISOString() + ")" : "") + "."
+        : pending + " live report(s) still within deadline — refund unlocks" +
+          (unlock ? " after " + new Date(unlock * 1000).toISOString() : " after the latest deadline") + "."
+    };
   }
 
   // ---- wallet plumbing ----
@@ -323,15 +356,79 @@
     return { tx: r.tx.hash };
   }
 
+  // Pause/unpause/refund are Project Owner (program wallet) actions.
+  // Pause blocks submit+approve only; claim/reject/fund keep working and
+  // report deadlines extend by the paused time, so pause cannot expire
+  // a hunter. Refund drains the whole remaining confidential balance to
+  // the program wallet and closes the vault permanently.
+  async function programVault(vaultAddress) {
+    if (!isAddress(vaultAddress)) throw new Error("This project has no vault yet — deploy it first.");
+    var w = await signer();
+    var vault = vaultContract(vaultAddress, w.signer);
+    var program = await vault.program();
+    if (program.toLowerCase() !== w.address.toLowerCase()) {
+      throw new Error("This wallet is not the vault Project Owner wallet (" + program + "). Switch wallet first.");
+    }
+    return { w: w, vault: vault };
+  }
+
+  async function pauseVault(vaultAddress, onStep) {
+    var p = await programVault(vaultAddress);
+    if (await p.vault.refunded()) throw new Error("This vault was already refunded and is closed.");
+    if (await p.vault.paused()) return { tx: null, alreadyPaused: true };
+    var r = await waitTx("Pause vault (submit + approve on hold)", p.vault.pause(), onStep);
+    return { tx: r.tx.hash, paused: true };
+  }
+
+  async function unpauseVault(vaultAddress, onStep) {
+    var p = await programVault(vaultAddress);
+    if (!(await p.vault.paused())) return { tx: null, alreadyUnpaused: true };
+    var r = await waitTx("Unpause vault", p.vault.unpause(), onStep);
+    return { tx: r.tx.hash, paused: false };
+  }
+
+  async function refundVault(vaultAddress, onStep) {
+    var p = await programVault(vaultAddress);
+    var state = refundState({
+      paused: await p.vault.paused(), refunded: await p.vault.refunded(),
+      pendingReportCount: Number(await p.vault.pendingReportCount()),
+      approvedUnclaimedCount: Number(await p.vault.approvedUnclaimedCount()),
+      refundUnlockAt: Number(await p.vault.refundUnlockAt())
+    });
+    if (!state.canRefund) throw new Error(state.reason);
+    if (!(await p.vault.canRefund())) throw new Error("Refund is still locked on-chain. Refresh the vault status.");
+    var r = await waitTx("Refund remaining vault balance (closes the vault)", p.vault.refund(), onStep);
+    return { tx: r.tx.hash, refunded: true, refundReceiptHandle: await p.vault.refundReceipt() };
+  }
+
   async function readVault(vaultAddress) {
     if (!isAddress(vaultAddress)) throw new Error("Invalid vault address.");
     var vault = vaultContract(vaultAddress, readProvider());
     var caps = [];
     for (var i = 0; i < 5; i++) caps.push(Number(await vault.severityCaps(i)) / 1e6);
+    // Pause/refund fields exist only on the new template; legacy vaults
+    // revert on these getters, so read them best-effort (null = legacy).
+    async function tryRead(fn, conv) {
+      try { var v = await fn(); return conv ? conv(v) : v; } catch (e) { return null; }
+    }
+    var paused = await tryRead(function () { return vault.paused(); });
+    var refunded = await tryRead(function () { return vault.refunded(); });
+    var pending = await tryRead(function () { return vault.pendingReportCount(); }, Number);
+    var approved = await tryRead(function () { return vault.approvedUnclaimedCount(); }, Number);
+    var unlock = await tryRead(function () { return vault.refundUnlockAt(); }, Number);
     return {
       vault: vaultAddress, token: await vault.token(), program: await vault.program(),
       triager: await vault.triager(), auditor: await vault.auditor(),
-      caps: caps, nextReportId: Number(await vault.nextReportId())
+      caps: caps, nextReportId: Number(await vault.nextReportId()),
+      paused: paused, refunded: refunded,
+      pendingReportCount: pending, approvedUnclaimedCount: approved,
+      latestReportDeadline: await tryRead(function () { return vault.latestReportDeadline(); }, Number),
+      refundUnlockAt: unlock,
+      canRefund: await tryRead(function () { return vault.canRefund(); }),
+      refundState: paused === null ? null : refundState({
+        paused: paused, refunded: refunded, pendingReportCount: pending,
+        approvedUnclaimedCount: approved, refundUnlockAt: unlock
+      })
     };
   }
 
@@ -406,9 +503,11 @@
     amountToBaseUnits: amountToBaseUnits, parseSealedRef: parseSealedRef,
     makeSealedRef: makeSealedRef, friendlyError: friendlyError,
     isZeroHandle: isZeroHandle, formatBaseUnits: formatBaseUnits,
+    CLAIM_WINDOW_DAYS: CLAIM_WINDOW_DAYS, refundState: refundState,
     deployVault: deployVault, fundVault: fundVault, submitOnchain: submitOnchain,
     approveOnchain: approveOnchain, rejectOnchain: rejectOnchain,
-    claimOnchain: claimOnchain, readVault: readVault, readReport: readReport,
+    claimOnchain: claimOnchain, pauseVault: pauseVault, unpauseVault: unpauseVault,
+    refundVault: refundVault, readVault: readVault, readReport: readReport,
     decryptReceipt: decryptReceipt,
     reportHashFor: reportHashFor
   };

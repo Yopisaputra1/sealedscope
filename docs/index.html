@@ -83,6 +83,9 @@ document.documentElement.dataset.route=(m&&ok[m[1]])?m[1]:"home";})();</script>
     <div class="box feature"><h4>Simulator &amp; testnet proof</h4><p>After sign-in, replay fund → submit → approve blind → claim as each role — every role sees and does something different. The executed testnet proof is public.</p></div>
     <div class="box feature"><h4>Role profiles</h4><p>Reputation from valid reports and tiers — points, never money. Amounts appear nowhere.</p></div>
     <div class="box feature"><h4>Hunter leaderboard</h4><p>Public reputation points from valid reports. Points only — ask and claim amounts never rank anyone.</p></div>
+    <div class="box feature"><h4>Hall of fame &amp; watchlist</h4><p>All-time reputation board with opt-in public Hunter profiles (bio/skills only if the Hunter turns it on), plus a watchlist that syncs to your account when signed in.</p></div>
+    <div class="box feature"><h4>2FA, API keys &amp; webhooks</h4><p>TOTP authenticator setup in your profile, read-only API keys shown once, and signed project webhooks for Project Owners — payloads carry ids/status only, never amounts or report text.</p></div>
+    <div class="box feature"><h4>Vault pause &amp; refund</h4><p>New vaults: the Project Owner wallet can pause submit/approve (claims keep working, deadlines extend), and refund the remainder only after every deadline and claim window passes. Legacy vaults stay locked.</p></div>
     <div class="box feature"><h4>Honest limits</h4><p>Amounts are private, metadata is not. Testnet demo, mock token, not audited, no real funds.</p></div>
   </div>
   <h3>Who does what</h3>
@@ -108,6 +111,11 @@ document.documentElement.dataset.route=(m&&ok[m[1]])?m[1]:"home";})();</script>
     </div>
     <div id="sbLeaderboard" class="sb-reports" aria-live="polite"><p class="hint small">Loading leaderboard…</p></div>
     <div id="sbHunterProfile" hidden></div>
+  </div>
+  <div class="box">
+    <h3>Hall of fame</h3>
+    <p>All-time Hunter reputation from chain-verified valid reports — the same points as the leaderboard, wider board. Tap a Hunter for their public profile: bio and skills appear only when that Hunter opted in to a public profile. Email, wallet, report titles, tier and amounts are never public.</p>
+    <div id="sbHallOfFame" class="sb-reports" aria-live="polite"><p class="hint small">Loading hall of fame…</p></div>
   </div>
 </section>
 
@@ -156,6 +164,7 @@ document.documentElement.dataset.route=(m&&ok[m[1]])?m[1]:"home";})();</script>
       <button type="button" class="chip" data-project-filter="watching" aria-pressed="false">★ Watching</button>
       <button type="button" class="chip" id="sbProjectClear" hidden>Clear filters</button>
     </div>
+    <p class="hint small" id="sbWatchNote" role="status"></p>
     <p class="hint small" id="sbProjectResultCount" aria-live="polite"></p>
     <div id="sbProjects" class="project-feed"><p class="hint small">Loading projects…</p></div>
   </div>
@@ -349,7 +358,7 @@ document.documentElement.dataset.route=(m&&ok[m[1]])?m[1]:"home";})();</script>
     <p class="hint small" id="sbProgramNote" hidden>Project Owner view: you fund the vault and set caps/scope. You cannot approve reports, change caps after deploy, or decrypt asks/tiers — that separation is the product. The assigned Triager assigns the tier blind, with a written reason.</p>
     <div id="sbProgramProjects" hidden>
       <h3>My projects — create, deploy vault, fund</h3>
-      <p class="hint small">Create projects, set them Active, then <b>Deploy vault</b> — your wallet deploys the locked template on BSC testnet and the address saves itself. Mock token, no real funds. <b>Before you fund:</b> the vault has no withdraw/refund — testnet funds you put in cannot be taken back out, so fund only mock amounts you are happy to leave locked.</p>
+      <p class="hint small">Create projects, set them Active, then <b>Deploy vault</b> — your wallet deploys the locked template on BSC testnet and the address saves itself. Mock token, no real funds. <b>Before you fund:</b> new vaults can be paused by the Project Owner wallet, and the remaining balance refunded only after every live report passes its deadline (approved Hunters keep a 30-day claim window) — refund closes the vault for good. Legacy vaults have no pause/refund, so their funds stay locked. Fund only mock amounts you are happy to leave locked until those windows pass.</p>
       <div id="sbMyProjects" class="sb-reports"></div>
       <label for="sbProjName">Project name</label>
       <input id="sbProjName" type="text" maxlength="120" placeholder="Project A">
@@ -390,15 +399,18 @@ document.documentElement.dataset.route=(m&&ok[m[1]])?m[1]:"home";})();</script>
       <label for="sbAssignProject">Project</label>
       <select id="sbAssignProject"><option value="">Pick your project…</option></select>
       <label for="sbAssignAdmin">Triager</label>
-      <select id="sbAssignAdmin"><option value="">Pick an approved Triager…</option></select>
+      <select id="sbAssignAdmin"><option value="">Pick a project first…</option></select>
+      <p class="hint small" id="sbAssignNote" role="status"></p>
       <button type="button" class="btn-block" id="sbAssignBtn">Assign Triager</button>
       <div id="sbProjectAdmins" class="sb-reports"></div>
       <h3>Invited Hunters (private programs)</h3>
-      <p class="hint small">Invite Hunters to a private program. Only invited Hunters can see it and submit; removing an invite stops future access, existing reports stay. Invites are tied to their account — there is no shareable link.</p>
+      <p class="hint small">Invite Hunters to a private program by their exact pseudonym — ask the Hunter for it; Hunter emails are never listed for browsing. Only invited Hunters can see it and submit; removing an invite stops future access, existing reports stay. Invites are tied to their account — there is no shareable link. If two Hunters share one pseudonym the invite is refused until one of them picks a unique name.</p>
       <label for="sbInviteProject">Project</label>
       <select id="sbInviteProject"><option value="">Pick your project…</option></select>
-      <label for="sbInviteHunter">Hunter</label>
-      <select id="sbInviteHunter"><option value="">Pick a Hunter…</option></select>
+      <label for="sbInviteHunterName">Hunter pseudonym (exact)</label>
+      <input id="sbInviteHunterName" type="text" maxlength="60" list="sbInviteHunterList" placeholder="e.g. night-hunter" autocomplete="off">
+      <datalist id="sbInviteHunterList"></datalist>
+      <p class="hint small">Suggestions are Hunters already connected to your projects; any exact pseudonym works.</p>
       <button type="button" class="btn-block" id="sbInviteBtn">Invite Hunter</button>
       <div id="sbProjectHunters" class="sb-reports"></div>
     </div>
@@ -504,12 +516,79 @@ document.documentElement.dataset.route=(m&&ok[m[1]])?m[1]:"home";})();</script>
       <p class="hint small">Connect fills and saves your wallet address from MetaMask/an injected wallet — address only, no transaction or signature. Disconnect removes the saved address here; your wallet still lists this site until you revoke it in the wallet, and disconnecting does not sign you out.</p>
       <label for="sbBio">Bio</label>
       <input id="sbBio" type="text" maxlength="280" placeholder="Short bio (no amounts, no secrets)">
+      <label for="sbSkills">Skills (comma-separated, max 10, each max 32 characters)</label>
+      <input id="sbSkills" type="text" maxlength="340" placeholder="e.g. Solidity, FHE, access control">
+      <label class="check-row" for="sbPublicProfile"><input id="sbPublicProfile" type="checkbox"><span>Public Hunter profile — show my bio and skills in the hall of fame (off by default; reputation points are public either way, email/wallet/amounts never are)</span></label>
       <label class="check-row" for="sbEmailChatNotifications"><input id="sbEmailChatNotifications" type="checkbox" checked><span>Email me about SealedScope activity — new reports, status changes, disputes, attachments and chat (no report text, chat text or amounts in the email)</span></label>
       <button type="button" class="btn-block" id="sbSaveProfile">Save profile</button>
       <p class="hint small" id="sbProfileStatus" role="status"></p>
       <div id="sbProfileStats" class="profile-stats"></div>
       <div id="sbProfileDetail" class="sb-reports"></div>
       <p class="hint small">Ask and claim amounts are never shown here or publicly — reputation is points from valid reports, tier and accepted ratio, never money.</p>
+      <div id="sbMfaBlock">
+        <h3>Two-factor authentication (TOTP)</h3>
+        <p class="hint small">Add an authenticator app as a second factor for this account. Enrolling shows the QR code and secret once — save them in your authenticator, then enter the 6-digit code to verify. Honest limit: this demo does not yet require the second factor at sign-in (no aal2 gate), so it protects the factor setup, not every session — that gate comes before mainnet.</p>
+        <div id="sbMfaList" class="sb-reports"></div>
+        <div class="btn-row"><button type="button" id="sbMfaEnroll">Set up authenticator app</button></div>
+        <div id="sbMfaSetup" hidden>
+          <p class="hint small">Scan this QR code with your authenticator app, or enter the secret manually. It is shown only now — if you lose it before verifying, cancel and start again.</p>
+          <img id="sbMfaQr" alt="TOTP enrollment QR code" width="180" height="180">
+          <label for="sbMfaSecret">TOTP secret (shown once)</label>
+          <input id="sbMfaSecret" type="text" readonly autocomplete="off">
+          <div class="btn-row"><button type="button" id="sbMfaCopySecret">Copy secret</button></div>
+          <label for="sbMfaCode">6-digit code from your authenticator</label>
+          <input id="sbMfaCode" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="123456">
+          <div class="btn-row">
+            <button type="button" id="sbMfaVerify">Verify and enable</button>
+            <button type="button" id="sbMfaCancel">Cancel setup</button>
+          </div>
+        </div>
+        <p class="hint small" id="sbMfaStatus" role="status"></p>
+      </div>
+      <div id="sbApiBlock">
+        <h3>API keys (read-only)</h3>
+        <p class="hint small">Keys read projects, the leaderboard and your own report metadata through the platform API. There is no write scope. The full key is shown once at creation — only its hash is stored, so it can never be shown again. Revoke any key you no longer use.</p>
+        <label for="sbApiKeyName">Key name</label>
+        <input id="sbApiKeyName" type="text" maxlength="80" placeholder="e.g. my dashboard">
+        <label class="check-row" for="sbApiScopeProjects"><input id="sbApiScopeProjects" type="checkbox" checked><span>projects:read</span></label>
+        <label class="check-row" for="sbApiScopeLeaderboard"><input id="sbApiScopeLeaderboard" type="checkbox"><span>leaderboard:read</span></label>
+        <label class="check-row" for="sbApiScopeReports"><input id="sbApiScopeReports" type="checkbox"><span>reports:read (your report metadata only, no amounts)</span></label>
+        <label for="sbApiKeyDays">Expires in (days, 1–365)</label>
+        <input id="sbApiKeyDays" type="number" min="1" max="365" value="90">
+        <button type="button" class="btn-block" id="sbApiKeyCreate">Create API key</button>
+        <div id="sbApiKeyOnce" hidden>
+          <label for="sbApiKeyPlain">Your new API key — copy it now, it will not be shown again</label>
+          <input id="sbApiKeyPlain" type="text" readonly autocomplete="off">
+          <div class="btn-row">
+            <button type="button" id="sbApiKeyCopy">Copy key</button>
+            <button type="button" id="sbApiKeyDismiss">I saved it — hide</button>
+          </div>
+        </div>
+        <div id="sbApiKeyList" class="sb-reports"></div>
+        <p class="hint small" id="sbApiKeyStatus" role="status"></p>
+      </div>
+      <div id="sbWebhookBlock">
+        <h3>Project webhooks</h3>
+        <p class="hint small">Project Owners only: get a signed HTTPS POST when a report is submitted, changes status, or a message arrives on your project. Payloads carry ids and status only — never report text, chat, email, wallet, tier or amounts. The signing secret is shown once at creation.</p>
+        <label for="sbWebhookProject">Your project</label>
+        <select id="sbWebhookProject"><option value="">Pick your project…</option></select>
+        <label for="sbWebhookUrl">Webhook URL (https)</label>
+        <input id="sbWebhookUrl" type="url" maxlength="2048" placeholder="https://example.com/sealedscope-hook">
+        <label class="check-row" for="sbWebhookEvSubmitted"><input id="sbWebhookEvSubmitted" type="checkbox" checked><span>report_submitted</span></label>
+        <label class="check-row" for="sbWebhookEvStatus"><input id="sbWebhookEvStatus" type="checkbox" checked><span>report_status_changed</span></label>
+        <label class="check-row" for="sbWebhookEvMessage"><input id="sbWebhookEvMessage" type="checkbox"><span>message</span></label>
+        <button type="button" class="btn-block" id="sbWebhookCreate">Create webhook</button>
+        <div id="sbWebhookOnce" hidden>
+          <label for="sbWebhookSecret">Webhook signing secret — copy it now, it will not be shown again</label>
+          <input id="sbWebhookSecret" type="text" readonly autocomplete="off">
+          <div class="btn-row">
+            <button type="button" id="sbWebhookCopy">Copy secret</button>
+            <button type="button" id="sbWebhookDismiss">I saved it — hide</button>
+          </div>
+        </div>
+        <div id="sbWebhookList" class="sb-reports"></div>
+        <p class="hint small" id="sbWebhookStatus" role="status"></p>
+      </div>
   </div>
 </section>
 

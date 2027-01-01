@@ -38,6 +38,27 @@
   function disputeEligible(status, alreadyDisputed) {
     return !alreadyDisputed && ["approved", "rejected", "duplicate"].indexOf(status) !== -1;
   }
+  // Skills input: comma-separated, max 10, each 1..32 chars after
+  // trimming (mirrors profiles_skills_check + update_my_public_profile).
+  // Over-limit input is an honest error, never silently truncated.
+  // Case-insensitive duplicates collapse to the first spelling.
+  function parseSkills(input) {
+    var raw = Array.isArray(input) ? input : String(input || "").split(",");
+    var skills = [], seen = {};
+    for (var i = 0; i < raw.length; i++) {
+      var s = String(raw[i] || "").trim().replace(/\s+/g, " ");
+      if (!s) continue;
+      if (s.length > 32)
+        return { skills: null, error: "Each skill must be at most 32 characters: \"" + s.slice(0, 40) + "\"." };
+      var key = s.toLowerCase();
+      if (seen[key]) continue;
+      seen[key] = true;
+      skills.push(s);
+    }
+    if (skills.length > 10)
+      return { skills: null, error: "At most 10 skills — remove " + (skills.length - 10) + " and save again." };
+    return { skills: skills, error: null };
+  }
   function validateProfile(pseudonym, wallet, bio) {
     var name = String(pseudonym || "").trim();
     if (name.length < 1 || name.length > 60)
@@ -52,7 +73,8 @@
     TIER_LABELS: TIER_LABELS, isWallet: isWallet, shortWallet: shortWallet,
     tierLabel: tierLabel, reputationPoints: reputationPoints,
     acceptedRatio: acceptedRatio, formatRatio: formatRatio,
-    disputeEligible: disputeEligible, validateProfile: validateProfile
+    disputeEligible: disputeEligible, validateProfile: validateProfile,
+    parseSkills: parseSkills
   };
   global.SealedScopeProfile = api;
   if (typeof module !== "undefined" && module.exports) module.exports = api;

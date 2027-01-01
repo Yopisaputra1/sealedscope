@@ -138,4 +138,198 @@ describe("SealedScopeVault", function () {
     assert.equal(r.researcher, hre.ethers.ZeroAddress);
     assert.equal(Number(r.status), 0);
   });
+
+  // ------------------------------------------------------------ pause/refund
+  // Local Hardhat has no FHE coprocessor, so submit/approve/claim success
+  // paths cannot run here (pre-existing limit). Pause/refund gates sit
+  // before any FHE call and refund itself makes no FHE call, so those are
+  // fully exercised against MockConfidentialToken; report state that only
+  // FHE paths can create is crafted in storage (slots verified by reads).
+  async function deployMock() {
+    const [program, triager, researcher, auditor, stranger] = await hre.ethers.getSigners();
+    const M = await hre.ethers.getContractFactory("MockConfidentialToken");
+    const mock = await M.deploy(); await mock.waitForDeployment();
+    const V = await hre.ethers.getContractFactory("SealedScopeVault");
+    const vault = await V.deploy(await mock.getAddress(), program.address, triager.address, auditor.address, CAPS);
+    await vault.waitForDeployment();
+    return { vault, mock, program, triager, researcher, auditor, stranger };
+  }
+  async function expectError(promise, name) {
+    try { await promise; } catch (e) {
+      const blob = String(e.message || "") + String(e.data || "");
+      assert.ok(blob.includes(name), `expected ${name}, got: ${blob.slice(0, 300)}`);
+      return;
+    }
+    assert.fail(`expected revert ${name}`);
+  }
+  // Succeeds past the named gates, then reverts later (FHE coprocessor
+  // absent locally) — proves the gate did not block the call.
+  async function expectPastGate(promise, names) {
+    try { await promise; } catch (e) {
+      const blob = String(e.message || "") + String(e.data || "");
+      for (const n of names) assert.ok(!blob.includes(n), `blocked by ${n}: ${blob.slice(0, 300)}`);
+      return;
+    }
+    assert.fail("expected later FHE revert on local Hardhat");
+  }
+  const setSlot = (addr, slot, val) => hre.network.provider.send("hardhat_setStorageAt",
+    [addr, hre.ethers.toBeHex(slot, 32), hre.ethers.toBeHex(val, 32)]);
+  // New state layout: slot5 paused|refunded|latestReportDeadline|
+  // pauseStartedAt|accumulatedPausedDuration, slot6 approvedUnclaimedCount,
+  // slot7 pendingReportCount. _reports stays slot3 (struct +7 pausedAtSubmit).
+  async function craftCounts(vault, { latest = 0, approved = 0, pending = 0 }) {
+    const addr = await vault.getAddress();
+    await setSlot(addr, 5, BigInt(latest) << 16n);
+    await setSlot(addr, 6, BigInt(approved));
+    await setSlot(addr, 7, BigInt(pending));
+    assert.equal(await vault.latestReportDeadline(), BigInt(latest));
+    assert.equal(await vault.approvedUnclaimedCount(), BigInt(approved));
+    assert.equal(await vault.pendingReportCount(), BigInt(pending));
+  }
+  async function craftReport(vault, id, researcher, status, deadline, pausedAtSubmit = 0) {
+    const addr = await vault.getAddress();
+    const base = BigInt(hre.ethers.keccak256(hre.ethers.AbiCoder.defaultAbiCoder()
+      .encode(["uint256", "uint256"], [id, 3])));
+    await setSlot(addr, base, BigInt(researcher));
+    await setSlot(addr, base + 6n, BigInt(deadline) | (BigInt(status) << 64n));
+    await setSlot(addr, base + 7n, BigInt(pausedAtSubmit));
+  }
+  async function increaseTime(sec) {
+    await hre.network.provider.send("evm_increaseTime", [sec]);
+    await hre.network.provider.send("evm_mine", []);
+  }
+  const nowTs = async () => (await hre.ethers.provider.getBlock("latest")).timestamp;
+  function eventNames(vault, receipt) {
+    return receipt.logs.map(l => { try { return vault.interface.parseLog(l)?.name; } catch { return null; } });
+  }
+
+  it("pause/unpause: program only, events, no double pause", async function () {
+    const { vault, program, stranger } = await deployMock();
+    assert.equal(await vault.paused(), false);
+    assert.equal(await vault.CLAIM_WINDOW(), 30n * 86400n);
+    await expectError(vault.connect(stranger).pause(), "NotProgram");
+    await expectError(vault.connect(program).unpause(), "NotPaused");
+    const rc = await (await vault.connect(program).pause()).wait();
+    assert.ok(eventNames(vault, rc).includes("VaultPaused"));
+    assert.equal(await vault.paused(), true);
+    assert.ok((await vault.pauseStartedAt()) > 0n);
+    await expectError(vault.connect(program).pause(), "AlreadyPaused");
+    const rc2 = await (await vault.connect(program).unpause()).wait();
+    assert.ok(eventNames(vault, rc2).includes("VaultUnpaused"));
+    assert.equal(await vault.paused(), false);
+    assert.equal(await vault.pauseStartedAt(), 0n);
+  });
+
+  it("paused blocks submit+approve, never claim/reject", async function () {
+    const { vault, program, triager, researcher } = await deployMock();
+    const now = await nowTs();
+    await craftReport(vault, 0, researcher.address, 1, now + 86400); // Submitted
+    await craftCounts(vault, { latest: now + 86400, pending: 1 });
+    await vault.connect(program).pause();
+    const hash = hre.ethers.keccak256(hre.ethers.toUtf8Bytes("paused-submit"));
+    await expectError(vault.connect(researcher).submitReport(
+      hash, hre.ethers.ZeroHash, "0x", hre.ethers.ZeroHash, "0x", now + 86400), "VaultIsPaused");
+    await expectError(vault.connect(triager).approve(0, hre.ethers.ZeroHash, "0x"), "VaultIsPaused");
+    // Reject still works while paused and releases the pending slot.
+    await vault.connect(triager).reject(0);
+    assert.equal(await vault.pendingReportCount(), 0n);
+    // Claim is never pause-blocked: approved report proceeds past the
+    // pause/expiry gates to the (locally absent) FHE coprocessor.
+    await craftReport(vault, 1, researcher.address, 2, now + 86400); // Approved
+    await expectPastGate(vault.connect(researcher).claim(1), ["VaultIsPaused", "Expired", "BadStatus"]);
+  });
+
+  it("pause extends report deadline (pause cannot expire a hunter)", async function () {
+    const { vault, program, triager, researcher } = await deployMock();
+    const now = await nowTs();
+    const deadline = now + 100;
+    await craftReport(vault, 0, researcher.address, 1, deadline);
+    await craftCounts(vault, { latest: deadline, pending: 1 });
+    await vault.connect(program).pause();
+    await increaseTime(1000); // raw deadline long past while paused
+    assert.ok((await vault.effectiveReportDeadline(0)) > BigInt(await nowTs()));
+    await vault.connect(program).unpause();
+    assert.ok((await vault.accumulatedPausedDuration()) >= 1000n);
+    // Approve after the raw deadline is not Expired thanks to the extension.
+    await expectPastGate(vault.connect(triager).approve(0, hre.ethers.ZeroHash, "0x"),
+      ["Expired", "VaultIsPaused", "BadStatus"]);
+    // Refund unlock also carries the pause extension.
+    assert.ok((await vault.refundUnlockAt()) >= BigInt(deadline) + 1000n);
+  });
+
+  it("refund with no live reports drains remainder, then vault is terminal", async function () {
+    const { vault, mock, program, researcher, stranger } = await deployMock();
+    const vaddr = await vault.getAddress();
+    await mock.setBalance(vaddr, 500n);
+    assert.equal(await vault.refundUnlockAt(), 0n);
+    assert.equal(await vault.canRefund(), true);
+    await expectError(vault.connect(stranger).refund(), "NotProgram");
+    const rc = await (await vault.connect(program).refund()).wait();
+    assert.ok(eventNames(vault, rc).includes("VaultRefunded"));
+    assert.equal(await mock.balances(vaddr), 0n);
+    assert.equal(await mock.balances(program.address), 500n);
+    assert.equal(await vault.refundReceipt(), hre.ethers.toBeHex(500, 32));
+    assert.equal(await vault.refunded(), true);
+    assert.equal(await vault.canRefund(), false);
+    await expectError(vault.connect(program).refund(), "AlreadyRefunded");
+    await expectError(vault.connect(program).pause(), "AlreadyRefunded");
+    await expectError(vault.connect(program).fund(hre.ethers.ZeroHash, "0x"), "AlreadyRefunded");
+    const now = await nowTs();
+    const hash = hre.ethers.keccak256(hre.ethers.toUtf8Bytes("after-refund"));
+    await expectError(vault.connect(researcher).submitReport(
+      hash, hre.ethers.ZeroHash, "0x", hre.ethers.ZeroHash, "0x", now + 86400), "AlreadyRefunded");
+  });
+
+  it("refund locked while a submitted report is live, opens after its deadline", async function () {
+    const { vault, mock, program, researcher } = await deployMock();
+    const vaddr = await vault.getAddress();
+    await mock.setBalance(vaddr, 700n);
+    const now = await nowTs();
+    const deadline = now + 86400;
+    await craftReport(vault, 0, researcher.address, 1, deadline); // Submitted
+    await craftCounts(vault, { latest: deadline, pending: 1, approved: 0 });
+    assert.equal(await vault.refundUnlockAt(), BigInt(deadline)); // no claim window: none approved
+    assert.equal(await vault.canRefund(), false);
+    await expectError(vault.connect(program).refund(), "RefundLocked");
+    await increaseTime(86401);
+    assert.equal(await vault.canRefund(), true);
+    await vault.connect(program).refund();
+    assert.equal(await mock.balances(program.address), 700n);
+    assert.equal(await mock.balances(vaddr), 0n);
+  });
+
+  it("approved-unclaimed locks refund through claim window; claim outlives deadline", async function () {
+    const { vault, mock, program, researcher } = await deployMock();
+    const vaddr = await vault.getAddress();
+    await mock.setBalance(vaddr, 900n);
+    const now = await nowTs();
+    const deadline = now + 100;
+    await craftReport(vault, 0, researcher.address, 2, deadline); // Approved
+    await craftCounts(vault, { latest: deadline, pending: 1, approved: 1 });
+    const unlock = BigInt(deadline) + 30n * 86400n;
+    assert.equal(await vault.refundUnlockAt(), unlock);
+    await increaseTime(86400); // past deadline, inside claim window
+    // Hunter can still claim (past expiry gate; FHE absent locally).
+    await expectPastGate(vault.connect(researcher).claim(0), ["Expired", "BadStatus"]);
+    // Program still cannot refund the reserved remainder.
+    assert.equal(await vault.canRefund(), false);
+    await expectError(vault.connect(program).refund(), "RefundLocked");
+    await increaseTime(30 * 86400); // past claim window
+    assert.equal(await vault.canRefund(), true);
+    await vault.connect(program).refund();
+    assert.equal(await mock.balances(program.address), 900n);
+    // Entitlement is expired now; claim cannot resurrect it after refund.
+    await expectError(vault.connect(researcher).claim(0), "Expired");
+  });
+
+  it("refund while paused reverts; unpause first", async function () {
+    const { vault, mock, program } = await deployMock();
+    await mock.setBalance(await vault.getAddress(), 100n);
+    await vault.connect(program).pause();
+    assert.equal(await vault.canRefund(), false);
+    await expectError(vault.connect(program).refund(), "VaultIsPaused");
+    await vault.connect(program).unpause();
+    await vault.connect(program).refund();
+    assert.equal(await mock.balances(program.address), 100n);
+  });
 });

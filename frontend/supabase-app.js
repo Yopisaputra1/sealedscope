@@ -31,6 +31,8 @@
     if (proj) proj.textContent = "Project directory unavailable in demo fallback.";
     const lb = $("sbLeaderboard");
     if (lb) lb.textContent = "Leaderboard unavailable in demo fallback.";
+    const hall = $("sbHallOfFame");
+    if (hall) hall.textContent = "Hall of fame unavailable in demo fallback.";
     return;
   }
 
@@ -66,6 +68,15 @@
   let bulkSelected = new Set();
   let bulkReasons = new Map();
   let assignableTriagers = [];
+  let assignableForProject = [];
+  // Watchlist sync state: "server" = project_watchlist ids (signed
+  // in), "local" = anonymous device-local slugs, "fallback" = signed
+  // in but the server table is unreachable (migration not live yet),
+  // so the device-local list is used and labelled as such.
+  let watchMode = "local";
+  let serverWatchIds = new Set();
+  let watchNoteText = "";
+  let pendingMfaFactorId = null;
   let visibleReportIds = [];
   const DRAFT_KEY = "sealedscope-submit-draft-v1";
   const RETURN_KEY = "sealedscope-return-to-v1";
@@ -75,6 +86,12 @@
 
   const say = t => { statusEl.textContent = t; };
   const esc = t => String(t ?? "");
+  // Pending-request RPCs return email = null on purpose (no email
+  // enumeration). Never render "null"/empty: pseudonym, else email
+  // when present, else a plain role label.
+  const personLabel = (r, fallback) =>
+    (r && String(r.display_name || "").trim()) ||
+    (r && String(r.email || "").trim()) || fallback;
   // No loading state may hang forever: every list load times out into a
   // clear message with a Retry button.
   const withTimeout = (p, ms = 8000) => Promise.race([p,
@@ -248,9 +265,21 @@
       const prev = $("sbSubmitPreview"); if (prev) prev.textContent = "";
       try { window.localStorage.removeItem(DRAFT_KEY); } catch (e) { /* storage off */ }
       ["sbPassword", "sbUpPassword"].forEach(id => { const el = $(id); if (el) el.value = ""; });
-      ["sbPseudonym", "sbProfileWallet", "sbBio"].forEach(id => {
+      ["sbPseudonym", "sbProfileWallet", "sbBio", "sbSkills",
+       "sbMfaSecret", "sbMfaCode", "sbApiKeyPlain", "sbWebhookSecret",
+       "sbInviteHunterName"].forEach(id => {
         const el = $(id); if (el) el.value = "";
       });
+      ["sbMfaSetup", "sbApiKeyOnce", "sbWebhookOnce"].forEach(id => {
+        const el = $(id); if (el) el.hidden = true;
+      });
+      const pubT = $("sbPublicProfile"); if (pubT) pubT.checked = false;
+      const qr = $("sbMfaQr"); if (qr) qr.removeAttribute("src");
+      ["sbMfaList", "sbApiKeyList", "sbWebhookList"].forEach(id => {
+        const el = $(id); if (el) el.textContent = "";
+      });
+      pendingMfaFactorId = null;
+      watchMode = "local"; serverWatchIds = new Set(); watchNoteText = "";
       myProjects = []; adminsList = []; editingProject = null;
       bulkSelected = new Set(); bulkReasons = new Map();
       assignableTriagers = []; visibleReportIds = [];
@@ -310,6 +339,7 @@
     notifSeq++;
     me = null; reports = []; activeReport = null;
     renderAuth();
+    renderProjects(); // watch stars fall back to the device list
     if (message) say(message);
   }
 
@@ -347,6 +377,7 @@
     // on the live DB yet (role-profiles, then role-request).
     let data = null;
     for (const cols of [
+      "id,email,role,requested_role,role_status,display_name,wallet_address,bio,email_chat_notifications,skills,public_profile",
       "id,email,role,requested_role,role_status,display_name,wallet_address,bio,email_chat_notifications",
       "id,email,role,requested_role,role_status,display_name,wallet_address,bio",
       "id,email,role,requested_role,role_status",
@@ -377,7 +408,9 @@
         if (location.hash !== back) location.hash = back;
       }
     } catch (e) { /* storage off */ }
+    await loadServerWatchlist();
     await loadProjects();
+    await migrateLocalWatchlist();
     await loadReports();
     await loadNotifications();
     subscribeNotifications();
@@ -388,6 +421,9 @@
     if (me.role === "admin" && me.role_status === "approved")
       await loadAssignableTriagers();
     await loadMyProfile();
+    await loadMfaFactors();
+    await loadApiKeys();
+    await loadWebhooks();
   }
 
   // ---- Role profiles -------------------------------------------------
@@ -424,6 +460,11 @@
       $("sbBio").value = me.bio || "";
     const emailPref = $("sbEmailChatNotifications");
     if (emailPref) emailPref.checked = me.email_chat_notifications !== false;
+    const skillsEl = $("sbSkills");
+    if (skillsEl && document.activeElement !== skillsEl)
+      skillsEl.value = Array.isArray(me.skills) ? me.skills.join(", ") : "";
+    const pubEl = $("sbPublicProfile");
+    if (pubEl) pubEl.checked = me.public_profile === true;
     const stats = $("sbProfileStats"), detail = $("sbProfileDetail");
     stats.textContent = ""; detail.textContent = "";
     const { data, error } = await sb.rpc("my_profile");
@@ -465,7 +506,7 @@
           [`\nFund: ${p.fund_events || 0} fund event(s)` +
             (p.last_fund_tx ? `, last tx ${p.last_fund_tx}` : "") +
             " (amount encrypted on-chain)\nAdmins: " +
-            ((p.admins || []).map(a => a.display_name || a.email).join(", ") || "none assigned") +
+            ((p.admins || []).map(a => personLabel(a, "Triager")).join(", ") || "none assigned") +
             "\nDisclosure: auditor ", false],
           [p.auditor_disclosed
             ? p.auditor_address + " (receipt-only, permanent ACL, disclosed pre-submit)"
@@ -538,25 +579,58 @@
     const bio = $("sbBio").value.trim();
     const err = P() ? P().validateProfile(pseudonym, wallet, bio) : null;
     if (err) { profSay(err); return; }
+    const parsed = P() && P().parseSkills
+      ? P().parseSkills($("sbSkills")?.value || "")
+      : { skills: [], error: null };
+    if (parsed.error) { profSay(parsed.error); return; }
+    const publicProfile = $("sbPublicProfile")?.checked === true;
     const emailChat = $("sbEmailChatNotifications")?.checked !== false;
     let { error } = await sb.from("profiles")
-      .update({ display_name: pseudonym, wallet_address: wallet || null, bio: bio || null,
+      .update({ display_name: pseudonym, wallet_address: wallet || null,
                 email_chat_notifications: emailChat })
       .eq("id", me.id);
     if (error && /email_chat_notifications/.test(error.message || "")) {
       ({ error } = await sb.from("profiles")
-        .update({ display_name: pseudonym, wallet_address: wallet || null, bio: bio || null })
+        .update({ display_name: pseudonym, wallet_address: wallet || null })
         .eq("id", me.id));
-      if (!error) profSay("Profile saved. Email notification preference needs migration-project-chat-email.sql.");
     }
     if (error) {
       profSay("Save failed: " + error.message +
-        " (run supabase/migration-role-profiles.sql if the wallet/bio columns are missing)");
+        " (run supabase/migration-role-profiles.sql if the wallet column is missing)");
       return;
     }
-    me = { ...me, display_name: pseudonym, wallet_address: wallet || null, bio: bio || null, email_chat_notifications: emailChat };
+    // Bio/skills/public opt-in go through the validated RPC; the
+    // server sanitizes and rejects over-limit values. All display of
+    // these fields elsewhere is textContent, never innerHTML.
+    const pub = await sb.rpc("update_my_public_profile", {
+      p_bio: bio || null, p_skills: parsed.skills,
+      p_public_profile: publicProfile,
+    });
+    if (pub.error) {
+      // Pre-migration fallback: bio alone still saves directly, but
+      // skills/public toggle honestly do not.
+      const bioSave = await sb.from("profiles")
+        .update({ bio: bio || null }).eq("id", me.id);
+      me = { ...me, display_name: pseudonym, wallet_address: wallet || null,
+             email_chat_notifications: emailChat,
+             bio: bioSave.error ? me.bio : (bio || null) };
+      paintProfileMenu();
+      profSay("Profile saved" + (bioSave.error ? " (bio not saved: " + bioSave.error.message + ")" : "") +
+        ". Skills and the public-profile toggle were NOT saved — they need " +
+        "supabase/migration-platform-completion.sql live (" + pub.error.message + ").");
+      await loadMyProfile();
+      return;
+    }
+    const row = Array.isArray(pub.data) ? pub.data[0] : pub.data;
+    me = { ...me, display_name: pseudonym, wallet_address: wallet || null,
+           email_chat_notifications: emailChat,
+           bio: row ? row.bio : (bio || null),
+           skills: row ? row.skills : parsed.skills,
+           public_profile: row ? row.public_profile : publicProfile };
     paintProfileMenu();
-    profSay("Profile saved.");
+    profSay("Profile saved." + (publicProfile
+      ? " Your bio and skills are now visible in the hall of fame."
+      : " Your public profile is off — bio and skills stay private."));
     await loadMyProfile();
   };
 
@@ -609,6 +683,315 @@
     } catch (e) {
       profSay("Disconnect wallet failed: " + (e.message || e));
     } finally { profileDisconnectBtn.disabled = false; }
+  };
+
+  // ---- 2FA (TOTP) via Supabase Auth MFA ------------------------------
+  // enroll -> QR/secret shown once -> challenge + verify(code).
+  // listFactors/unenroll manage existing factors. This demo does NOT
+  // gate sessions on aal2 (that would lock out every existing
+  // session); the copy in the profile says so plainly.
+  function mfaSay(t) { const el = $("sbMfaStatus"); if (el) el.textContent = t; }
+  async function copyText(text, doneMsg, sayFn) {
+    try {
+      await navigator.clipboard.writeText(text);
+      sayFn(doneMsg);
+    } catch (e) {
+      sayFn("Copy failed — select the text and copy it manually.");
+    }
+  }
+  function clearMfaSetup() {
+    pendingMfaFactorId = null;
+    const setup = $("sbMfaSetup"); if (setup) setup.hidden = true;
+    const secret = $("sbMfaSecret"); if (secret) secret.value = "";
+    const code = $("sbMfaCode"); if (code) code.value = "";
+    const qr = $("sbMfaQr"); if (qr) qr.removeAttribute("src");
+  }
+  async function loadMfaFactors() {
+    const list = $("sbMfaList");
+    if (!list || !me) return;
+    if (!sb.auth.mfa) {
+      list.textContent = "Two-factor setup is unavailable in this browser build.";
+      return;
+    }
+    const { data, error } = await sb.auth.mfa.listFactors();
+    if (error) {
+      list.textContent = "Could not load authenticator factors: " + error.message;
+      return;
+    }
+    const factors = (data && data.totp) || [];
+    list.textContent = "";
+    if (!factors.length) {
+      list.appendChild(el("p", "hint small",
+        "No authenticator app enrolled yet."));
+      return;
+    }
+    factors.forEach(f => {
+      const row = el("div", "sb-admin-row");
+      row.appendChild(el("span", null,
+        "Authenticator app · " + (f.friendly_name || "TOTP") + " · " +
+        (f.status === "verified" ? "verified" : "not verified yet")));
+      const acts = el("span", "acts");
+      const rm = el("button", null, "Remove"); rm.type = "button";
+      rm.onclick = async () => {
+        if (!window.confirm(
+          "Remove this authenticator factor? You will need to enroll " +
+          "again to use two-factor authentication.")) return;
+        rm.disabled = true;
+        const { error: unErr } = await sb.auth.mfa.unenroll({ factorId: f.id });
+        if (unErr) { mfaSay("Remove failed: " + unErr.message); rm.disabled = false; return; }
+        if (pendingMfaFactorId === f.id) clearMfaSetup();
+        mfaSay("Authenticator factor removed.");
+        await loadMfaFactors();
+      };
+      acts.appendChild(rm);
+      row.appendChild(acts);
+      list.appendChild(row);
+    });
+  }
+  const mfaEnrollBtn = $("sbMfaEnroll");
+  if (mfaEnrollBtn) mfaEnrollBtn.onclick = async () => {
+    if (!me) return;
+    if (!sb.auth.mfa) { mfaSay("Two-factor setup is unavailable in this browser build."); return; }
+    mfaEnrollBtn.disabled = true;
+    mfaSay("Creating authenticator enrollment…");
+    const { data, error } = await sb.auth.mfa.enroll({
+      factorType: "totp", friendlyName: "SealedScope authenticator",
+    });
+    mfaEnrollBtn.disabled = false;
+    if (error) {
+      mfaSay("Enrollment failed: " + error.message +
+        " (MFA must be enabled in Supabase Dashboard → Authentication → MFA).");
+      return;
+    }
+    pendingMfaFactorId = data.id;
+    const qr = $("sbMfaQr");
+    const qrCode = data.totp && data.totp.qr_code;
+    if (qr && typeof qrCode === "string" &&
+        qrCode.startsWith("data:image/svg+xml")) qr.src = qrCode;
+    else if (qr) qr.removeAttribute("src");
+    const secret = $("sbMfaSecret");
+    if (secret) secret.value = (data.totp && data.totp.secret) || "";
+    const setup = $("sbMfaSetup"); if (setup) setup.hidden = false;
+    mfaSay("Scan the QR code (or enter the secret), then type the 6-digit code to verify. The secret is shown only now.");
+    await loadMfaFactors();
+  };
+  const mfaCopyBtn = $("sbMfaCopySecret");
+  if (mfaCopyBtn) mfaCopyBtn.onclick = () =>
+    copyText($("sbMfaSecret")?.value || "", "TOTP secret copied.", mfaSay);
+  const mfaVerifyBtn = $("sbMfaVerify");
+  if (mfaVerifyBtn) mfaVerifyBtn.onclick = async () => {
+    if (!pendingMfaFactorId) {
+      mfaSay("Start setup first — there is no pending enrollment to verify.");
+      return;
+    }
+    const code = ($("sbMfaCode")?.value || "").trim();
+    if (!/^\d{6}$/.test(code)) {
+      mfaSay("Enter the 6-digit code from your authenticator app.");
+      return;
+    }
+    mfaVerifyBtn.disabled = true;
+    const challenge = await sb.auth.mfa.challenge(
+      { factorId: pendingMfaFactorId });
+    if (challenge.error) {
+      mfaVerifyBtn.disabled = false;
+      mfaSay("Verification failed: " + challenge.error.message);
+      return;
+    }
+    const { error } = await sb.auth.mfa.verify({
+      factorId: pendingMfaFactorId,
+      challengeId: challenge.data.id, code,
+    });
+    mfaVerifyBtn.disabled = false;
+    if (error) {
+      mfaSay("Code not accepted: " + error.message +
+        " — check the authenticator clock and try the next code.");
+      return;
+    }
+    clearMfaSetup();
+    mfaSay("Authenticator verified and enabled for this account. " +
+      "Note: this demo does not require the second factor at sign-in yet.");
+    await loadMfaFactors();
+  };
+  const mfaCancelBtn = $("sbMfaCancel");
+  if (mfaCancelBtn) mfaCancelBtn.onclick = async () => {
+    const factorId = pendingMfaFactorId;
+    clearMfaSetup();
+    if (factorId && sb.auth.mfa) {
+      const { error } = await sb.auth.mfa.unenroll({ factorId });
+      mfaSay(error
+        ? "Setup cancelled here, but removing the unverified factor failed: " +
+          error.message + " — remove it from the list above."
+        : "Setup cancelled — the unverified factor was removed.");
+    } else mfaSay("Setup cancelled.");
+    await loadMfaFactors();
+  };
+
+  // ---- API keys + webhooks -------------------------------------------
+  // Plaintext key / webhook secret exist only in the create RPC
+  // response: shown once in a readonly field, cleared on dismiss or
+  // logout, never stored in localStorage.
+  function apiSay(t) { const el = $("sbApiKeyStatus"); if (el) el.textContent = t; }
+  function webhookSay(t) { const el = $("sbWebhookStatus"); if (el) el.textContent = t; }
+  const migrationHint = e =>
+    /function|schema cache|404/i.test((e && e.message) || "")
+      ? " — run supabase/migration-platform-completion.sql once in the Supabase SQL Editor."
+      : "";
+  async function loadApiKeys() {
+    const list = $("sbApiKeyList");
+    if (!list || !me) return;
+    const { data, error } = await sb.rpc("list_my_api_keys");
+    if (error) {
+      list.textContent = "API keys unavailable: " + error.message + migrationHint(error);
+      return;
+    }
+    list.textContent = "";
+    if (!data || !data.length) {
+      list.appendChild(el("p", "hint small", "No API keys yet."));
+      return;
+    }
+    data.forEach(k => {
+      const row = el("div", "sb-admin-row");
+      const dead = k.revoked_at || (k.expires_at && new Date(k.expires_at) < new Date());
+      row.appendChild(el("span", null,
+        k.name + " · " + k.key_prefix + "… · " +
+        (Array.isArray(k.scopes) ? k.scopes.join(", ") : "") +
+        " · expires " + (k.expires_at ? new Date(k.expires_at).toLocaleDateString() : "—") +
+        (k.revoked_at ? " · revoked" : dead ? " · expired" : " · active") +
+        (k.last_used_at ? " · last used " + new Date(k.last_used_at).toLocaleDateString() : " · never used")));
+      if (!k.revoked_at) {
+        const acts = el("span", "acts");
+        const rv = el("button", null, "Revoke"); rv.type = "button";
+        rv.onclick = async () => {
+          if (!window.confirm("Revoke API key \"" + k.name + "\"? Anything using it stops working immediately.")) return;
+          rv.disabled = true;
+          const { error: rvErr } = await sb.rpc("revoke_api_key", { p_id: k.id });
+          if (rvErr) { apiSay("Revoke failed: " + rvErr.message); rv.disabled = false; return; }
+          apiSay("API key revoked.");
+          await loadApiKeys();
+        };
+        acts.appendChild(rv);
+        row.appendChild(acts);
+      }
+      list.appendChild(row);
+    });
+  }
+  const apiCreateBtn = $("sbApiKeyCreate");
+  if (apiCreateBtn) apiCreateBtn.onclick = async () => {
+    if (!me) return;
+    const name = ($("sbApiKeyName")?.value || "").trim();
+    if (!name) { apiSay("Give the key a name first."); return; }
+    const scopes = [
+      ["sbApiScopeProjects", "projects:read"],
+      ["sbApiScopeLeaderboard", "leaderboard:read"],
+      ["sbApiScopeReports", "reports:read"],
+    ].filter(([id]) => $(id)?.checked).map(([, scope]) => scope);
+    if (!scopes.length) { apiSay("Pick at least one read scope."); return; }
+    const days = Number($("sbApiKeyDays")?.value) || 90;
+    if (!Number.isInteger(days) || days < 1 || days > 365) {
+      apiSay("Expiry must be 1–365 days."); return;
+    }
+    apiCreateBtn.disabled = true;
+    const { data, error } = await sb.rpc("create_api_key",
+      { p_name: name, p_scopes: scopes, p_expires_days: days });
+    apiCreateBtn.disabled = false;
+    if (error) { apiSay("Create failed: " + error.message + migrationHint(error)); return; }
+    const row = Array.isArray(data) ? data[0] : data;
+    const plain = $("sbApiKeyPlain"), once = $("sbApiKeyOnce");
+    if (plain) plain.value = (row && row.api_key) || "";
+    if (once) once.hidden = false;
+    apiSay("API key created — copy it now. Only its hash is stored, so it cannot be shown again.");
+    await loadApiKeys();
+  };
+  const apiCopyBtn = $("sbApiKeyCopy");
+  if (apiCopyBtn) apiCopyBtn.onclick = () =>
+    copyText($("sbApiKeyPlain")?.value || "", "API key copied.", apiSay);
+  const apiDismissBtn = $("sbApiKeyDismiss");
+  if (apiDismissBtn) apiDismissBtn.onclick = () => {
+    const plain = $("sbApiKeyPlain"); if (plain) plain.value = "";
+    const once = $("sbApiKeyOnce"); if (once) once.hidden = true;
+    apiSay("Key hidden. If you did not save it, revoke it and create a new one.");
+  };
+  async function loadWebhooks() {
+    const list = $("sbWebhookList");
+    if (!list || !me) return;
+    const { data, error } = await sb.rpc("list_my_webhook_subscriptions");
+    if (error) {
+      list.textContent = "Webhooks unavailable: " + error.message + migrationHint(error);
+      return;
+    }
+    list.textContent = "";
+    if (!data || !data.length) {
+      list.appendChild(el("p", "hint small",
+        me.role === "program"
+          ? "No webhooks yet — pick one of your projects above."
+          : "No webhooks. Webhooks belong to a project, so only Project Owners can create them."));
+      return;
+    }
+    data.forEach(w => {
+      const pr = myProjects.find(p => p.id === w.project_id);
+      const row = el("div", "sb-admin-row");
+      row.appendChild(el("span", null,
+        (pr ? pr.name : "Project") + " · " + w.url + " · " +
+        (Array.isArray(w.events) ? w.events.join(", ") : "") +
+        (w.is_active ? " · active" : " · deleted")));
+      if (w.is_active) {
+        const acts = el("span", "acts");
+        const del = el("button", null, "Delete"); del.type = "button";
+        del.onclick = async () => {
+          if (!window.confirm("Delete this webhook? Deliveries to " + w.url + " stop immediately.")) return;
+          del.disabled = true;
+          const { error: delErr } = await sb.rpc(
+            "delete_webhook_subscription", { p_id: w.id });
+          if (delErr) { webhookSay("Delete failed: " + delErr.message); del.disabled = false; return; }
+          webhookSay("Webhook deleted.");
+          await loadWebhooks();
+        };
+        acts.appendChild(del);
+        row.appendChild(acts);
+      }
+      list.appendChild(row);
+    });
+  }
+  const webhookCreateBtn = $("sbWebhookCreate");
+  if (webhookCreateBtn) webhookCreateBtn.onclick = async () => {
+    if (!me) return;
+    const pid = $("sbWebhookProject")?.value;
+    if (!pid) {
+      webhookSay(me.role === "program"
+        ? "Pick one of your projects first."
+        : "Webhooks belong to a project — only its Project Owner can create them.");
+      return;
+    }
+    const url = ($("sbWebhookUrl")?.value || "").trim();
+    if (!/^https:\/\/\S+$/.test(url)) {
+      webhookSay("Webhook URL must be an https URL."); return;
+    }
+    const events = [
+      ["sbWebhookEvSubmitted", "report_submitted"],
+      ["sbWebhookEvStatus", "report_status_changed"],
+      ["sbWebhookEvMessage", "message"],
+    ].filter(([id]) => $(id)?.checked).map(([, ev]) => ev);
+    if (!events.length) { webhookSay("Pick at least one event."); return; }
+    webhookCreateBtn.disabled = true;
+    const { data, error } = await sb.rpc("create_webhook_subscription",
+      { p_project_id: pid, p_url: url, p_events: events });
+    webhookCreateBtn.disabled = false;
+    if (error) { webhookSay("Create failed: " + error.message + migrationHint(error)); return; }
+    const row = Array.isArray(data) ? data[0] : data;
+    const secret = $("sbWebhookSecret"), once = $("sbWebhookOnce");
+    if (secret) secret.value = (row && row.secret) || "";
+    if (once) once.hidden = false;
+    webhookSay("Webhook created — copy the signing secret now; it is never shown again. Verify deliveries with the x-sealedscope-signature header.");
+    await loadWebhooks();
+  };
+  const webhookCopyBtn = $("sbWebhookCopy");
+  if (webhookCopyBtn) webhookCopyBtn.onclick = () =>
+    copyText($("sbWebhookSecret")?.value || "", "Webhook secret copied.", webhookSay);
+  const webhookDismissBtn = $("sbWebhookDismiss");
+  if (webhookDismissBtn) webhookDismissBtn.onclick = () => {
+    const secret = $("sbWebhookSecret"); if (secret) secret.value = "";
+    const once = $("sbWebhookOnce"); if (once) once.hidden = true;
+    webhookSay("Secret hidden. If you did not save it, delete the webhook and create a new one.");
   };
 
   // Approve/reject/claim web sync goes through the server-side tx
@@ -728,7 +1111,7 @@
       const row = document.createElement("div");
       row.className = "sb-admin-row";
       const label = document.createElement("span");
-      label.textContent = `⏳ ${r.display_name || r.email || "Triager candidate"} · requested ${new Date(r.role_requested_at).toLocaleDateString()}` +
+      label.textContent = `⏳ ${personLabel(r, "Triager candidate")} · requested ${new Date(r.role_requested_at).toLocaleDateString()}` +
         (r.expired ? " · expired — reject and ask them to re-request" : "");
       const acts = document.createElement("span");
       acts.className = "acts";
@@ -749,7 +1132,7 @@
       const row = document.createElement("div");
       row.className = "sb-admin-row";
       const label = document.createElement("span");
-      label.textContent = `${r.display_name || r.email || "Triager"} · Triager`;
+      label.textContent = `${personLabel(r, "Triager")} · Triager`;
       const acts = document.createElement("span");
       acts.className = "acts";
       const rv = document.createElement("button");
@@ -760,16 +1143,13 @@
       curEl.appendChild(row);
     });
     adminsList = cur.data;
-    const sel = $("sbAssignAdmin");
-    if (sel) { sel.textContent = ""; const o=document.createElement("option"); o.value=""; o.textContent="Pick an approved Triager…"; sel.appendChild(o);
-      adminsList.forEach(a=>{ const op=document.createElement("option"); op.value=a.id; op.textContent=a.display_name || a.email || "Triager"; sel.appendChild(op); }); }
     await loadPendingPrograms();
   }
 
   async function decideAdmin(fn, r, doneMsg) {
     const { error } = await sb.rpc(fn, { target: r.id });
     if (error) { say("Triager decision failed: " + error.message); return; }
-    say(doneMsg + (r.display_name || r.email || "Triager") + " (audit-logged).");
+    say(doneMsg + personLabel(r, "Triager") + " (audit-logged).");
     await loadAdmins();
   }
 
@@ -793,7 +1173,7 @@
       const row = document.createElement("div");
       row.className = "sb-admin-row";
       const label = document.createElement("span");
-      label.textContent = `⏳ ${r.display_name || r.email || "Project Owner candidate"} · requested ${new Date(r.role_requested_at).toLocaleDateString()}`;
+      label.textContent = `⏳ ${personLabel(r, "Project Owner candidate")} · requested ${new Date(r.role_requested_at).toLocaleDateString()}`;
       const acts = document.createElement("span");
       acts.className = "acts";
       const ok = document.createElement("button");
@@ -811,7 +1191,7 @@
   async function decideProgram(fn, r, doneMsg) {
     const { error } = await sb.rpc(fn, { target: r.id });
     if (error) { say("Project Owner decision failed: " + error.message); return; }
-    say(doneMsg + (r.display_name || r.email || "Project Owner") + " (audit-logged).");
+    say(doneMsg + personLabel(r, "Project Owner") + " (audit-logged).");
     await loadPendingPrograms();
   }
 
@@ -983,11 +1363,15 @@
         (pr.status==="active"&&!subsOpen(pr)?" · submissions paused":"")));
     head.append(projectAvatar(pr,"large"),titleWrap);
     d.append(back,head);
-    const watchBtn=el("button","chip",watchlist().has(pr.slug||String(pr.id))?"★ Watching — tap to unwatch":"☆ Watch this project");
+    const watchBtn=el("button","chip",isWatching(pr)?"★ Watching — tap to unwatch":"☆ Watch this project");
     watchBtn.type="button";
-    watchBtn.onclick=()=>{const on=toggleWatch(pr);
-      watchBtn.textContent=on?"★ Watching — tap to unwatch":"☆ Watch this project";};
-    d.appendChild(watchBtn);
+    const watchMsg=el("p","hint small",watchNoteText);
+    watchBtn.onclick=async()=>{watchBtn.disabled=true;
+      const on=await toggleWatch(pr);
+      watchBtn.disabled=false;
+      if(on!==null) watchBtn.textContent=on?"★ Watching — tap to unwatch":"☆ Watch this project";
+      watchMsg.textContent=watchNoteText;};
+    d.append(watchBtn,watchMsg);
     // Two columns on desktop (Immunefi/Cantina program page): content
     // left, sticky summary right. Mobile stacks; the sticky CTA bar
     // sits in flow at the end so it never covers the submit form.
@@ -1112,17 +1496,137 @@
   }
   window.addEventListener("hashchange",syncProjectRoute);
   let projectFilter = "all";
-  // Watchlist (Immunefi bookmark pattern), stored on this device
-  // only — no server table, nothing about your interests leaves it.
+  // Watchlist (Immunefi bookmark pattern). Signed in: server-side
+  // project_watchlist (own-row RLS, visible projects only), keyed by
+  // project id. Anonymous: device-local slugs, labelled as such.
+  // Signed in but the table is unreachable (migration-platform-
+  // completion.sql not live yet): device-local fallback, honestly
+  // labelled — never presented as synced.
   const WATCH_KEY = "sealedscope.watchlist";
-  function watchlist() {
-    try { return new Set(JSON.parse(window.localStorage.getItem(WATCH_KEY) || "[]")); }
-    catch (e) { return new Set(); }
+  function localWatchlist() {
+    try {
+      const v = JSON.parse(window.localStorage.getItem(WATCH_KEY) || "[]");
+      return new Set(Array.isArray(v) ? v.map(String) : []);
+    } catch (e) { return new Set(); }
   }
-  function toggleWatch(pr) {
-    const key = pr.slug || String(pr.id), set = watchlist();
+  function saveLocalWatchlist(set) {
+    try { window.localStorage.setItem(WATCH_KEY, JSON.stringify([...set])); }
+    catch (e) { /* storage off */ }
+  }
+  // The set the Watching filter/counts read: server ids when synced,
+  // local slugs otherwise.
+  function watchlist() {
+    return watchMode === "server" ? serverWatchIds : localWatchlist();
+  }
+  function isWatching(pr) {
+    if (!pr) return false;
+    return watchMode === "server"
+      ? serverWatchIds.has(String(pr.id))
+      : localWatchlist().has(pr.slug || String(pr.id));
+  }
+  function paintWatchNote() {
+    const note = $("sbWatchNote");
+    if (note) note.textContent = watchNoteText;
+  }
+  async function loadServerWatchlist() {
+    if (!me) { watchMode = "local"; serverWatchIds = new Set(); return; }
+    const { data, error } = await sb.from("project_watchlist")
+      .select("project_id").eq("user_id", me.id);
+    if (error) {
+      watchMode = "fallback"; serverWatchIds = new Set();
+      watchNoteText = "Watchlist is saved on this device only right now — " +
+        "server sync needs supabase/migration-platform-completion.sql live (" +
+        error.message + ").";
+      paintWatchNote();
+      return;
+    }
+    watchMode = "server";
+    serverWatchIds = new Set((data || []).map(r => String(r.project_id)));
+    watchNoteText = "Watching syncs to your account.";
+    paintWatchNote();
+  }
+  // One-time migration of the anonymous device list into the server
+  // watchlist: slugs resolve against projects visible to this
+  // account; invisible/unknown slugs are skipped (and counted in the
+  // note), never probed. The done-flag is per account and is set
+  // only after every visible insert succeeded, so a failure retries
+  // on the next sign-in instead of losing bookmarks.
+  async function migrateLocalWatchlist() {
+    if (!me || watchMode !== "server") return;
+    const flagKey = WATCH_KEY + ".migrated." + me.id;
+    let done = false;
+    try { done = window.localStorage.getItem(flagKey) === "1"; } catch (e) {}
+    if (done) return;
+    const local = localWatchlist();
+    if (!local.size) {
+      try { window.localStorage.setItem(flagKey, "1"); } catch (e) {}
+      return;
+    }
+    const bySlug = new Map(projects.map(pr => [pr.slug, pr]));
+    const byId = new Map(projects.map(pr => [String(pr.id), pr]));
+    let moved = 0, skipped = 0, failed = 0;
+    const remaining = new Set(local);
+    for (const key of local) {
+      const pr = bySlug.get(key) || byId.get(key);
+      if (!pr) { skipped++; continue; }
+      if (serverWatchIds.has(String(pr.id))) { remaining.delete(key); continue; }
+      const { error } = await sb.from("project_watchlist")
+        .insert({ user_id: me.id, project_id: pr.id });
+      if (error && error.code !== "23505") { failed++; continue; }
+      serverWatchIds.add(String(pr.id));
+      remaining.delete(key);
+      moved++;
+    }
+    saveLocalWatchlist(remaining);
+    if (failed) {
+      watchNoteText = "Watchlist sync: " + moved + " moved to your account, " +
+        failed + " failed and will retry next sign-in" +
+        (skipped ? ", " + skipped + " not visible to this account and skipped" : "") + ".";
+    } else {
+      try { window.localStorage.setItem(flagKey, "1"); } catch (e) {}
+      watchNoteText = "Watching syncs to your account." +
+        (moved ? " " + moved + " device bookmark(s) moved to your account." : "") +
+        (skipped ? " " + skipped + " device bookmark(s) were not visible to this account and stayed on this device." : "");
+    }
+    paintWatchNote();
+    renderProjects();
+  }
+  // Returns the new watching state, or null when the server refused
+  // (state unchanged, reason in watchNoteText).
+  async function toggleWatch(pr) {
+    if (watchMode === "server" && me) {
+      const id = String(pr.id);
+      if (serverWatchIds.has(id)) {
+        const { error } = await sb.from("project_watchlist").delete()
+          .eq("user_id", me.id).eq("project_id", pr.id);
+        if (error) {
+          watchNoteText = "Unwatch failed: " + error.message;
+          paintWatchNote(); return null;
+        }
+        serverWatchIds.delete(id);
+      } else {
+        const { error } = await sb.from("project_watchlist")
+          .insert({ user_id: me.id, project_id: pr.id });
+        if (error && error.code !== "23505") {
+          watchNoteText = "Watch failed: " + error.message +
+            " (only projects you can see can be watched; limit 200).";
+          paintWatchNote(); return null;
+        }
+        serverWatchIds.add(id);
+      }
+      watchNoteText = "Watching syncs to your account.";
+      paintWatchNote();
+      renderProjects();
+      return serverWatchIds.has(id);
+    }
+    const key = pr.slug || String(pr.id), set = localWatchlist();
     if (set.has(key)) set.delete(key); else set.add(key);
-    try { window.localStorage.setItem(WATCH_KEY, JSON.stringify([...set])); } catch (e) {}
+    saveLocalWatchlist(set);
+    watchNoteText = me
+      ? "Watchlist is saved on this device only right now — server sync is not live yet."
+      : "Watching is saved on this device only — sign in to sync it to your account.";
+    paintWatchNote();
+    renderProjects();
     return set.has(key);
   }
   function renderProjectStats() {
@@ -1153,7 +1657,7 @@
     const shown=projects.filter(pr=>
       (projectFilter==="all" || (projectFilter==="active" && subsOpen(pr)) ||
        (projectFilter==="vault" && pr.vault_address) ||
-       (projectFilter==="watching" && watchlist().has(pr.slug || String(pr.id)))) &&
+       (projectFilter==="watching" && isWatching(pr))) &&
       (!q||(pr.name+" "+(pr.scope||"")+" "+(pr.description||"")).toLowerCase().includes(q)));
     const sort=$("sbProjectSort")?.value||"cap";
     shown.sort((a,b)=>sort==="name" ? String(a.name).localeCompare(String(b.name))
@@ -1193,7 +1697,7 @@
       });
       if(tiers.childNodes.length) card.appendChild(tiers);
       const foot=el("span","project-card-foot");
-      foot.append(el("span",null,(watchlist().has(pr.slug||String(pr.id))?"★ ":"")+"Up to "+maxCap(pr)+" cUSDCMock"),el("span","project-open","View project →"));
+      foot.append(el("span",null,(isWatching(pr)?"★ ":"")+"Up to "+maxCap(pr)+" cUSDCMock"),el("span","project-open","View project →"));
       card.appendChild(foot);
       card.onclick=()=>openProject(pr);
       list.appendChild(card);
@@ -1235,12 +1739,64 @@
     renderLeaderboard();
   }
   let leaderboardRows = [];
-  // Public Hunter profile from leaderboard aggregates ONLY: pseudonym,
-  // rank, points, valid count, accepted ratio, metric badges. The RPC
-  // returns nothing else — no email, wallet, report titles, amounts,
-  // tier or timing can leak here. Skills/bio are not in the public
-  // RPC, so they are not shown (no fake self-reported fields).
-  function showHunterProfile(r, rank) {
+  let hallRows = [];
+  // Hall of fame: hall_of_fame() is the chain-verified leaderboard
+  // with a wider cap (pseudonym + aggregates only). Before
+  // migration-platform-completion.sql is live the RPC is missing —
+  // say so honestly instead of faking a board.
+  async function loadHallOfFame() {
+    const list = $("sbHallOfFame"); if (!list) return;
+    let data, error;
+    try {
+      ({ data, error } = await withTimeout(sb.rpc("hall_of_fame", { p_limit: 50 })));
+    } catch (e) { error = e; }
+    if (error) {
+      const msg = String(error.message || error);
+      const missing = error.status === 404 || error.code === "PGRST202" ||
+        /hall_of_fame|Could not find the function/i.test(msg);
+      list.textContent = "";
+      if (missing) {
+        list.appendChild(el("p", "hint small",
+          "Hall of fame is built but not live yet — it opens once " +
+          "supabase/migration-platform-completion.sql runs. The leaderboard above is the live board meanwhile."));
+      } else {
+        listError(list, "Hall of fame could not load.", loadHallOfFame);
+      }
+      return;
+    }
+    hallRows = Array.isArray(data) ? data : [];
+    list.textContent = "";
+    if (!hallRows.length) {
+      list.appendChild(el("p", "hint small",
+        "No Hunters in the hall of fame yet — the first chain-verified valid report takes the top spot. Points only; amounts stay sealed."));
+      return;
+    }
+    hallRows.forEach((r, i) => {
+      const name = String(r.pseudonym || "").trim() || "Anonymous Hunter";
+      const ratio = r.accepted_ratio == null ? "—"
+        : Math.round(Number(r.accepted_ratio) * 100) + "% accepted";
+      const row = el("button", "sb-admin-row rank-row" + (i < 3 ? " rank-top" : ""));
+      row.type = "button";
+      row.setAttribute("aria-label", "View public profile of " + name);
+      const who = el("span", "rank-who");
+      const av = el("span", "hunter-avatar", initials(name));
+      av.setAttribute("aria-hidden", "true");
+      who.append(el("span", "rank-badge", String(i + 1)), av, el("b", null, name));
+      row.append(who,
+        el("b", "rank-num", Number(r.reputation_points || 0) + " pts"),
+        el("span", "rank-num", Number(r.reports_valid || 0) + " valid"),
+        el("span", "rank-num", ratio));
+      row.onclick = () => showHunterProfile(r, i + 1);
+      list.appendChild(row);
+    });
+  }
+  // Public Hunter profile: leaderboard aggregates immediately, then
+  // bio/skills from hunter_public_profile(pseudonym) — which returns
+  // rows ONLY for Hunters who opted in (public_profile on). No row =
+  // not public, and bio/skills are simply not shown. Everything is
+  // rendered with textContent (el()), so profile text cannot inject
+  // markup even before the server sanitizer.
+  async function showHunterProfile(r, rank) {
     const box = $("sbHunterProfile"); if (!box) return;
     const D = window.SealedScopeDashboard;
     const name = String(r.pseudonym || "").trim() || "Anonymous Hunter";
@@ -1268,10 +1824,35 @@
       badges.forEach(b => row.appendChild(el("span", "badge", b)));
       card.appendChild(row);
     }
+    const publicSlot = el("div", "hunter-public-slot");
+    publicSlot.appendChild(el("p", "hint small", "Checking public profile…"));
+    card.appendChild(publicSlot);
     card.appendChild(el("p", "hint small",
-      "Public profile shows reputation metrics only. Report titles, wallet, email, ask, tier and payout amounts are never public."));
+      "Report titles, wallet, email, ask, tier and payout amounts are never public."));
     box.appendChild(card);
     box.scrollIntoView({ block: "nearest" });
+    const { data, error } = await sb.rpc("hunter_public_profile",
+      { p_pseudonym: name });
+    if (!box.contains(card)) return; // a newer profile replaced this one
+    publicSlot.textContent = "";
+    const rows = !error && Array.isArray(data) ? data : [];
+    if (!rows.length) {
+      publicSlot.appendChild(el("p", "hint small",
+        "This Hunter has not opted in to a public profile, so no bio or skills are shown — reputation metrics only."));
+      return;
+    }
+    rows.forEach(pub => {
+      if (pub.bio) publicSlot.appendChild(el("p", "hunter-bio", String(pub.bio)));
+      const skills = Array.isArray(pub.skills) ? pub.skills : [];
+      if (skills.length) {
+        const row = el("div", "badge-row");
+        skills.forEach(sk => row.appendChild(el("span", "badge", String(sk))));
+        publicSlot.appendChild(row);
+      }
+      if (!pub.bio && !skills.length)
+        publicSlot.appendChild(el("p", "hint small",
+          "Public profile is on, but this Hunter has not added a bio or skills yet."));
+    });
   }
   function renderLeaderboard() {
     const list = $("sbLeaderboard"); if (!list) return;
@@ -1334,7 +1915,11 @@
       listError(list, "Projects could not load (" + error.message + ").", loadProjects);
       return;
     }
-    projects = data; renderProjects(); syncProjectRoute();
+    projects = data;
+    if (!me && !watchNoteText)
+      watchNoteText = "Watching is saved on this device only — sign in to sync it to your account.";
+    paintWatchNote();
+    renderProjects(); syncProjectRoute();
   }
   const clearEl = $("sbProjectClear");
   if (clearEl) clearEl.onclick = () => {
@@ -1448,6 +2033,20 @@
         if ($("sbProjVisibility")) $("sbProjVisibility").value = pr.visibility || "public";
         $("sbSaveProject").textContent = "Save project"; };
       acts.appendChild(e); row.append(label, acts); list.appendChild(row);
+      if (pr.vault_address) {
+        const panel = document.createElement("div");
+        panel.className = "vault-controls";
+        const toggle = document.createElement("button"); toggle.type = "button";
+        toggle.textContent = "Vault pause / refund…";
+        const body = document.createElement("div");
+        body.hidden = true;
+        toggle.onclick = async () => {
+          body.hidden = !body.hidden;
+          if (!body.hidden) await renderVaultControls(pr, body);
+        };
+        panel.append(toggle, body);
+        list.appendChild(panel);
+      }
     });
     const sel = $("sbAssignProject");
     if (sel) { sel.textContent = ""; const o=document.createElement("option"); o.value=""; o.textContent="Pick your project…"; sel.appendChild(o);
@@ -1456,9 +2055,69 @@
     if (invSel) { invSel.textContent = ""; const o=document.createElement("option"); o.value=""; o.textContent="Pick your project…"; invSel.appendChild(o);
       myProjects.forEach(pr=>{ const op=document.createElement("option"); op.value=pr.id;
         op.textContent=pr.name + (isPriv(pr) ? " (private)" : " (public)"); invSel.appendChild(op); }); }
+    const whSel = $("sbWebhookProject");
+    if (whSel) { const cur = whSel.value; whSel.textContent = "";
+      const o=document.createElement("option"); o.value=""; o.textContent="Pick your project…"; whSel.appendChild(o);
+      myProjects.forEach(pr=>{ const op=document.createElement("option"); op.value=pr.id;
+        op.textContent=pr.name; whSel.appendChild(op); });
+      whSel.value = cur; }
+    await loadAssignableForProject(sel ? sel.value : "");
     await loadProjectAdmins();
     await loadProjectHunters();
   }
+  // Assign picker for ONE owned project:
+  // list_assignable_triagers_for_project returns id + pseudonym +
+  // assigned flag (no emails). Pre-migration fallback: Triagers
+  // already assigned to my projects (list_admins), labelled honestly.
+  async function loadAssignableForProject(pid) {
+    const sel = $("sbAssignAdmin"), note = $("sbAssignNote");
+    if (!sel) return;
+    sel.textContent = "";
+    const first = document.createElement("option");
+    first.value = "";
+    if (!pid) {
+      first.textContent = "Pick a project first…";
+      sel.appendChild(first);
+      assignableForProject = [];
+      if (note) note.textContent = "";
+      return;
+    }
+    const { data, error } = await sb.rpc(
+      "list_assignable_triagers_for_project", { p_project_id: pid });
+    if (error) {
+      assignableForProject = adminsList.map(a =>
+        ({ id: a.id, display_name: a.display_name, assigned: false }));
+      first.textContent = assignableForProject.length
+        ? "Pick a Triager…" : "No Triagers available yet";
+      sel.appendChild(first);
+      assignableForProject.forEach(a => {
+        const op = document.createElement("option");
+        op.value = a.id; op.textContent = personLabel(a, "Triager");
+        sel.appendChild(op);
+      });
+      if (note) note.textContent =
+        "Showing only Triagers already connected to your projects — the full " +
+        "assignable picker needs supabase/migration-platform-completion.sql live (" +
+        error.message + ").";
+      return;
+    }
+    assignableForProject = data || [];
+    first.textContent = assignableForProject.length
+      ? "Pick an approved Triager…" : "No approved Triagers yet";
+    sel.appendChild(first);
+    assignableForProject.forEach(a => {
+      const op = document.createElement("option");
+      op.value = a.id;
+      op.textContent = personLabel(a, "Triager") +
+        (a.assigned ? " (already assigned)" : "");
+      op.disabled = !!a.assigned;
+      sel.appendChild(op);
+    });
+    if (note) note.textContent = "";
+  }
+  const assignProjectSel = $("sbAssignProject");
+  if (assignProjectSel) assignProjectSel.addEventListener("change",
+    () => loadAssignableForProject(assignProjectSel.value));
   async function loadProjectAdmins() {
     const el = $("sbProjectAdmins"); if (!el || !myProjects.length) return;
     const { data, error } = await sb.from("project_admins")
@@ -1467,20 +2126,102 @@
     el.textContent = data.length ? "" : "No Triagers assigned yet.";
     data.forEach(r => {
       const pr = myProjects.find(p=>p.id===r.project_id);
-      const ad = adminsList.find(a=>a.id===r.admin_id);
+      const ad = adminsList.find(a=>a.id===r.admin_id) ||
+        assignableForProject.find(a=>a.id===r.admin_id);
       const row = document.createElement("div"); row.className = "sb-admin-row";
       const label = document.createElement("span");
-      label.textContent = `${ad ? ad.email : r.admin_id} → ${pr ? pr.name : r.project_id}`;
+      label.textContent = `${personLabel(ad, "Triager")} → ${pr ? pr.name : "project"}`;
       const acts = document.createElement("span"); acts.className = "acts";
       const rm = document.createElement("button"); rm.type="button"; rm.textContent="Remove";
       rm.onclick = async () => {
         const { error } = await sb.from("project_admins").delete()
           .eq("project_id", r.project_id).eq("admin_id", r.admin_id);
         if (error) { say("Remove failed: " + error.message); return; }
-        say("Triager removed from project."); await loadProjectAdmins();
+        say("Triager removed from project.");
+        await loadAssignableForProject($("sbAssignProject")?.value || "");
+        await loadProjectAdmins();
       };
       acts.appendChild(rm); row.append(label, acts); el.appendChild(row);
     });
+  }
+  // Vault pause/unpause/refund (Project Owner wallet only, enforced
+  // on-chain by programVault()). Controls render ONLY when readVault
+  // returns the new-template fields non-null; a legacy vault (paused
+  // === null) gets an honest locked note and no buttons. Every action
+  // asks for confirmation first and the wallet still confirms the tx.
+  async function renderVaultControls(pr, body) {
+    body.textContent = "Reading vault state from BSC testnet…";
+    if (!V()) { body.textContent = "Vault module failed to load — reload the page."; return; }
+    let v;
+    try { v = await V().readVault(pr.vault_address); }
+    catch (e) {
+      body.textContent = "Could not read this vault: " + V().friendlyError(e);
+      return;
+    }
+    body.textContent = "";
+    if (v.paused === null || v.refunded === null || !v.refundState) {
+      body.appendChild(el("p", "hint small",
+        "Legacy vault: it was deployed from the old template and has no " +
+        "pause/refund. Funds in it can only leave as Hunter claims — " +
+        "deploy a new vault for a new program round to get pause/refund."));
+      return;
+    }
+    const state = el("p", "hint small",
+      "Vault state: " + (v.refunded ? "refunded and closed"
+        : v.paused ? "paused (submit + approve on hold, claims still work, deadlines extend)"
+        : "active") +
+      " · live reports " + (v.pendingReportCount ?? "—") +
+      " · approved unclaimed " + (v.approvedUnclaimedCount ?? "—") +
+      (v.refundUnlockAt ? " · refund unlocks after " +
+        new Date(v.refundUnlockAt * 1000).toLocaleString() : "") +
+      ". " + v.refundState.reason);
+    body.appendChild(state);
+    if (v.refunded) return;
+    const acts = el("span", "acts");
+    const run = async (label, confirmText, fn, auditAction) => {
+      if (!window.confirm(confirmText)) return;
+      acts.querySelectorAll("button").forEach(b => { b.disabled = true; });
+      try {
+        const r = await fn(pr.vault_address, m => say(pr.name + " — " + m));
+        if (r.tx) await audit(pr.id, auditAction, r.tx, pr.program_wallet);
+        say(label + " done for " + pr.name +
+          (r.tx ? " (tx " + r.tx.slice(0, 10) + "…)." : " — already in that state, no tx sent."));
+      } catch (e) {
+        say(label + " failed: " + V().friendlyError(e));
+      }
+      await renderVaultControls(pr, body);
+    };
+    if (!v.paused) {
+      const b = el("button", null, "Pause vault"); b.type = "button";
+      b.onclick = () => run("Pause vault",
+        "Pause the vault for " + pr.name + "? New submissions and blind " +
+        "approvals go on hold; approved Hunters can still claim and report " +
+        "deadlines extend by the paused time. Your Project Owner wallet " +
+        "confirms the transaction.",
+        V().pauseVault, "pause");
+      acts.appendChild(b);
+    } else {
+      const b = el("button", null, "Unpause vault"); b.type = "button";
+      b.onclick = () => run("Unpause vault",
+        "Unpause the vault for " + pr.name + "? Submissions and blind " +
+        "approvals resume. Your Project Owner wallet confirms the transaction.",
+        V().unpauseVault, "unpause");
+      acts.appendChild(b);
+    }
+    const refundBtn = el("button", null, "Refund remaining balance"); refundBtn.type = "button";
+    refundBtn.disabled = !v.refundState.canRefund;
+    refundBtn.title = v.refundState.reason;
+    refundBtn.onclick = () => run("Refund vault",
+      "Refund the ENTIRE remaining balance of " + pr.name + "'s vault to " +
+      "your Project Owner wallet and close the vault permanently? This " +
+      "cannot be undone and no further claims can be paid from it. " +
+      v.refundState.reason,
+      V().refundVault, "refund");
+    acts.appendChild(refundBtn);
+    body.appendChild(acts);
+    if (!v.refundState.canRefund)
+      body.appendChild(el("p", "hint small",
+        "Refund is locked: " + v.refundState.reason));
   }
   async function deployProjectVault(pr, btn) {
     if (!V()) { say("Vault module failed to load — reload the page."); return; }
@@ -1556,8 +2297,11 @@
     $("sbProjCaps").value = "0,100,500,2000,10000"; $("sbProjStatus").value = "draft";
     if ($("sbProjVisibility")) $("sbProjVisibility").value = "public";
     if (saveBtn) saveBtn.textContent = "Create project"; };
-  // Invited Hunters for private programs. RLS: only the project
-  // owner can invite/remove; list_hunters() is owner-gated server-side.
+  // Invited Hunters for private programs. Invite resolves an exact
+  // pseudonym server-side (invite_hunter_to_project) — Hunter emails
+  // are never enumerated. list_hunters() now returns only Hunters
+  // already connected to my projects, used as datalist suggestions
+  // and for invite-row labels.
   let huntersList = [];
   async function loadProjectHunters() {
     const el = $("sbProjectHunters"); if (!el || !myProjects.length) return;
@@ -1567,10 +2311,14 @@
       return;
     }
     huntersList = list.data || [];
-    const sel = $("sbInviteHunter");
-    if (sel) { sel.textContent = ""; const o=document.createElement("option"); o.value=""; o.textContent="Pick a Hunter…"; sel.appendChild(o);
-      huntersList.forEach(h=>{ const op=document.createElement("option"); op.value=h.id;
-        op.textContent=h.display_name || h.email || "Hunter"; sel.appendChild(op); }); }
+    const dl = $("sbInviteHunterList");
+    if (dl) { dl.textContent = "";
+      huntersList.forEach(h => {
+        const name = String(h.display_name || "").trim();
+        if (!name) return;
+        const op = document.createElement("option"); op.value = name;
+        dl.appendChild(op);
+      }); }
     const { data, error } = await sb.from("project_hunters")
       .select("project_id,hunter_id").in("project_id", myProjects.map(p=>p.id));
     if (error) { el.textContent = ""; return; }
@@ -1580,7 +2328,7 @@
       const hu = huntersList.find(h=>h.id===r.hunter_id);
       const row = document.createElement("div"); row.className = "sb-admin-row";
       const label = document.createElement("span");
-      label.textContent = `${hu ? (hu.display_name || hu.email) : r.hunter_id} → ${pr ? pr.name : r.project_id}` +
+      label.textContent = `${personLabel(hu, "Invited Hunter")} → ${pr ? pr.name : "project"}` +
         (pr && !isPriv(pr) ? " (project is public — invite takes effect if made private)" : "");
       const acts = document.createElement("span"); acts.className = "acts";
       const rm = document.createElement("button"); rm.type="button"; rm.textContent="Remove invite";
@@ -1596,12 +2344,25 @@
   }
   const inviteBtn = $("sbInviteBtn");
   if (inviteBtn) inviteBtn.onclick = async () => {
-    const pid = $("sbInviteProject")?.value, hid = $("sbInviteHunter")?.value;
-    if (!pid || !hid) { say("Pick a project and a Hunter first."); return; }
-    const { error } = await sb.from("project_hunters")
-      .insert({ project_id: pid, hunter_id: hid, invited_by: me.id });
-    if (error) { say("Invite failed: " + error.message); return; }
+    const pid = $("sbInviteProject")?.value;
+    const pseudonym = ($("sbInviteHunterName")?.value || "").trim();
+    if (!pid || !pseudonym) {
+      say("Pick a project and enter the Hunter's exact pseudonym first.");
+      return;
+    }
+    inviteBtn.disabled = true;
+    const { error } = await sb.rpc("invite_hunter_to_project",
+      { p_project_id: pid, p_pseudonym: pseudonym });
+    inviteBtn.disabled = false;
+    if (error) {
+      say("Invite failed: " + error.message +
+        (/function|schema cache|404/i.test(error.message || "")
+          ? " — run supabase/migration-platform-completion.sql once in the Supabase SQL Editor."
+          : ""));
+      return;
+    }
     say("Hunter invited — they can now see this program and submit while it is private.");
+    const nameEl = $("sbInviteHunterName"); if (nameEl) nameEl.value = "";
     await loadProjectHunters();
   };
 
@@ -1612,7 +2373,9 @@
     const { error } = await sb.from("project_admins")
       .insert({ project_id: pid, admin_id: aid, assigned_by: me.id });
     if (error) { say("Assign failed: " + error.message); return; }
-    say("Triager assigned to project."); await loadProjectAdmins();
+    say("Triager assigned to project.");
+    await loadAssignableForProject(pid);
+    await loadProjectAdmins();
   };
 
   // A revoked/demoted role must hit already-open sessions too: RLS stops
@@ -1759,7 +2522,7 @@
       assignableTriagers.filter(t => t.id !== me.id).forEach(t => {
         const op = document.createElement("option");
         op.value = t.id;
-        op.textContent = t.display_name || t.email || "Triager";
+        op.textContent = personLabel(t, "Triager");
         sel.appendChild(op);
       });
       if (keep) sel.value = keep;
@@ -3605,6 +4368,7 @@
   syncPickerFromHash();
   loadProjects();
   loadLeaderboard();
+  loadHallOfFame();
   let sessionSettled = false;
   setTimeout(() => { if (!sessionSettled && !me)
     say("Connection is slow — you can still try signing in, or reload."); }, 8000);

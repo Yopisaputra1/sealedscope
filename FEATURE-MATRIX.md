@@ -14,11 +14,11 @@ counts ✅ when the workflow behind it actually runs.
 | Platform stats strip | ✅ paid totals | ✅ honest facts only (open projects, vaults live, highest cap, testnet proof); 🚫 no payout totals/top earner — amounts sealed |
 | Card badges (live, safe harbor, PoC) | ✅ | ✅ Live/Paused, Sealed payout, Safe harbor only when published, PoC required; started/updated dates when present |
 | Program page two-column + sticky summary | ✅ | ✅ content left, sticky caps/vault/SLA/checklist/CTA right; mobile in-flow sticky CTA (never covers form) |
-| Watchlist / bookmarks | ✅ server-side | 🟡 device-local only, no sync |
+| Watchlist / bookmarks | ✅ server-side | 🟡 built, not live: signed-in sync to `project_watchlist` (own-row RLS, visible projects only), one-time device-list migration (visible slugs only), Watching filter/counts read the server set; anonymous stays device-local and labelled, pre-migration fallback labelled not-synced — needs `migration-platform-completion.sql` live before shipping this frontend |
 | Tier caps on card + detail | ✅ | ✅ Low–Critical caps, vault status |
 | Scope / out of scope / safe harbor / disclosure / SLA | ✅ | ✅ all on project page, locked after first report |
 | Leaderboard | ✅ | ✅ points-only table: search, score bars, points/valid/accepted columns; no period tabs (RPC has no date dimension — not faked); live board empty until first valid report |
-| Hall of fame / public Hunter profiles | ✅ | 🟡 public profile from leaderboard aggregates (initials, pseudonym, rank/points/valid/ratio, metric badges); no email/wallet/report titles; skills/bio not in public RPC so not shown; no hall-of-fame page yet |
+| Hall of fame / public Hunter profiles | ✅ | 🟡 built, not live: hall-of-fame section from `hall_of_fame()`, tap-through public profile with bio/skills only from opt-in `hunter_public_profile(pseudonym)` (rendered as text, never markup), edit-profile skills (max 10 × 32) + public toggle via `update_my_public_profile` — needs `migration-platform-completion.sql` live; until then the section honestly says built-not-live |
 | Public disclosed reports | ✅ | 🚫 reports stay private; disclosure policy text only |
 | Stats (paid out, reports resolved) | ✅ | 🟡 Opportunities stats strip + proof caps/tx on Home; no paid-out totals or report counts (amounts sealed, directory must not leak activity) |
 
@@ -30,13 +30,13 @@ counts ✅ when the workflow behind it actually runs.
 | Structured fields (asset, category, CWE, root cause, impact, steps) | ✅ | ✅ + quality checklist, leakage warning, draft autosave (ask/severity never drafted) |
 | Severity self-rating | ✅ public | ✅ sealed on-chain, Triager never sees it |
 | Ask / payout negotiation in thread | ✅ | 🚫 sealed ask, blind tier, `min(ask, cap)` — the product |
-| Attachments | ✅ | ✅ 10 files / 10 MB, allowlist, SHA-256, signed URLs |
+| Attachments | ✅ | ✅ 10 files / 10 MB, allowlist, SHA-256, signed URLs; 🟡 server quotas (50 MB/report, 500 MB/project, 250 MB/uploader, real object size wins) built, not live — needs `migration-platform-completion.sql` |
 | Duplicate warning before submit | 🟡 | ✅ own-similar warning + server fingerprint |
 | Submission history + status pills | ✅ | ✅ dashboard, deadline per report |
 | Status filter chips with counts | ✅ | ✅ |
 | Report chat thread | ✅ | ✅ realtime, rate-limited, email alert without content |
 | Needs-info round trip | ✅ | ✅ SLA clock pauses, reply resumes |
-| Dispute / appeal | 🟡 | ✅ once, second reviewer, overturn re-decides |
+| Dispute / appeal | 🟡 | ✅ once, second reviewer, overturn re-decides; local mock E2E `scripts/dispute-e2e.js` covers file → freeze → second-reviewer overturn/uphold → re-decide (no live data; on-chain claim freeze is web-state only, see script header) |
 | Payout / claim history | ✅ amounts shown | ✅ ready vs collected; 🚫 amounts sealed, receipt decrypt only |
 | Reputation points / accepted ratio | ✅ | ✅ flat points only for chain-verified approve/claim, duplicate cap 3/original; web-only status earns 0 — needs tx-verification migration + Edge Function live |
 | KYC / tax forms | ✅ | ❌ testnet trial; needed before mainnet money |
@@ -63,15 +63,15 @@ counts ✅ when the workflow behind it actually runs.
 | Feature | Immunefi/Cantina | SealedScope |
 |---|---|---|
 | Create project, scope, caps, SLA | ✅ | ✅ caps locked at deploy, scope locked after first report |
-| Fund escrow/vault | ✅ | ✅ FHE vault BSC testnet, mock token; ❌ no refund/pause yet |
-| Invite/approve/revoke Triagers | ✅ | ✅ per-project, role approval gate |
+| Fund escrow/vault | ✅ | 🟡 FHE vault BSC testnet, mock token; pause/unpause/refund built, not live: Owner UI renders controls only for new-template vaults (`readVault` legacy fields non-null), confirm dialog + `refundState` gate (deadlines + 30-day claim window), legacy vaults honestly locked; verifier knows the new template (8666 bytes) — needs vault redeploy per project + `verify-vault-transition` redeploy |
+| Invite/approve/revoke Triagers | ✅ | 🟡 per-project + role approval gate live; built-not-live tightening: invite by exact pseudonym (`invite_hunter_to_project`, no email enumeration), per-project assign picker (`list_assignable_triagers_for_project`, pseudonyms + assigned flag), pending lists render pseudonym with email null — needs `migration-platform-completion.sql` live |
 | Approve new Project Owners | ✅ | 🟡 built, not live: approved Owner approves/rejects pending Owner requests in UI (never own), guard trigger re-validates transition, role_audit logged — needs `migration-triage-tools.sql` live; first Owner still bootstrapped in SQL |
 | Incoming reports + deadlines | ✅ | ✅ |
 | Pause program / close submissions | ✅ | ✅ one-click Pause/Resume submissions; project stays visible, server (RLS + trigger) rejects new reports, existing reports keep triaging — needs `migration-pause-private.sql` live |
 | Private/invite-only program | ✅ | ✅ visibility flag + account-bound Hunter invites (`project_hunters`); private absent from directory, project/chat/submit owner+Triager+invited only, auditor profile never names private — needs `migration-pause-private.sql` live |
 | Analytics funnel | ✅ | 🟡 lifecycle/SLA/workload; no funnel/conversion |
 | CSV export | ✅ | ✅ metadata only, no amounts, formula-injection safe |
-| Webhooks / API keys | ✅ | ❌ |
+| Webhooks / API keys | ✅ | 🟡 built, not live: profile UI for read-only API keys (create/list/revoke, plaintext once with copy, scopes/expiry) + own-project webhooks (owner project picker, create/list/delete, secret once) over hash-only keys / server-only secrets + `platform-api` delivery — needs `migration-platform-completion.sql` live + `platform-api` deploy before shipping this frontend; webhook DNS-rebinding residual documented in the function |
 | Team seats / multiple owners | ✅ | ❌ single owner |
 
 ## Auditor
@@ -86,7 +86,7 @@ counts ✅ when the workflow behind it actually runs.
 | Feature | Immunefi/Cantina | SealedScope |
 |---|---|---|
 | Email + Google + wallet login | ✅ | ✅ confirm-email enforced, Web3 provider on |
-| 2FA / TOTP | ✅ | ❌ |
+| 2FA / TOTP | ✅ | 🟡 built, not live: profile TOTP enroll (QR/secret once) → challenge/verify, factor list/unenroll via Supabase Auth MFA; deliberately NO aal2 session gate yet (would lock out existing sessions) — needs MFA enabled in Supabase Dashboard before shipping |
 | Role pages only after login, clean nav | ✅ | ✅ |
 | Notifications page | ✅ | ✅ |
 | Profile page | ✅ | ✅ |
@@ -103,5 +103,5 @@ counts ✅ when the workflow behind it actually runs.
 2. Deploy `verify-vault-transition`, run `supabase/migration-tx-verification.sql` live, then ship matching frontend (order matters: frontend has no client-trusted fallback).
 3. Run `supabase/migration-pause-private.sql` live (pause switch + private/invite-only built, not yet live).
 4. Run `supabase/migration-triage-tools.sql` live (internal notes RLS, assignable-Triager picker, Owner approval RPCs), then ship matching frontend; bulk/saved views degrade honestly before that (picker falls back to self-assign, notes panel explains the migration).
-5. 2FA, API keys/webhooks, server-side watchlist.
-6. Mainnet path: real token, refund/pause vault, KYC/tax, audit.
+5. Run `supabase/migration-platform-completion.sql` live, deploy `platform-api`, redeploy `verify-vault-transition` (new pause/refund template), enable Supabase Auth MFA — then ship this frontend (server watchlist, hall of fame/public profiles, invite/assign pickers, vault pause/refund UI, 2FA, API keys/webhooks are all built and degrade honestly until then).
+6. Mainnet path: real token, per-project vault redeploy for pause/refund, aal2 gate after 2FA enrollment, KYC/tax, audit.

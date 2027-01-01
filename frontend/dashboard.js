@@ -312,12 +312,16 @@
   }
   function projectFilterCounts(projects, watchSet) {
     var rows = projects || [], watch = watchSet || new Set();
-    var key = function (pr) { return pr.slug || String(pr.id); };
+    // Server watchlist keys are project ids; the anonymous device-local
+    // fallback keys are slugs. Either key counts as watching.
+    var watching = function (pr) {
+      return watch.has(String(pr.id)) || (!!pr.slug && watch.has(pr.slug));
+    };
     return {
       all: rows.length,
       active: rows.filter(submissionsOpen).length,
       vault: rows.filter(function (pr) { return !!pr.vault_address; }).length,
-      watching: rows.filter(function (pr) { return watch.has(key(pr)); }).length
+      watching: rows.filter(watching).length
     };
   }
   // Card badges, each backed by a real field or platform rule:

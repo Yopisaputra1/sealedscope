@@ -586,3 +586,12 @@ body[data-page="researcher"] .card{padding:20px}
 .internal-note .note-meta{color:var(--faint);font-size:12.5px}
 .internal-note .acts{display:flex;gap:8px;flex-wrap:wrap}
 .internal-note .acts button{padding:6px 12px;font-size:13px}
+.vault-controls{border:1px solid var(--line);border-radius:12px;
+  padding:10px 12px;margin:6px 0 10px;display:grid;gap:8px}
+.vault-controls .acts{display:flex;gap:8px;flex-wrap:wrap}
+.vault-controls .acts button{padding:8px 14px;font-size:13.5px}
+.vault-controls button:disabled{opacity:.45;cursor:not-allowed}
+.hunter-bio{white-space:pre-wrap;overflow-wrap:anywhere}
+#sbMfaQr{background:#fff;border-radius:12px;padding:8px}
+#sbMfaBlock,#sbApiBlock,#sbWebhookBlock{border-top:1px solid var(--line);
+  margin-top:18px;padding-top:6px}

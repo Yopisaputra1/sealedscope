@@ -44,9 +44,20 @@ const SELECTORS = {
   getReport: "0x4e7f9b19",
 };
 // Masked runtime-bytecode SHA-256 of known locked templates.
-// Current template first; the pre-audit-fix template second (its vaults
-// stay usable, but role separation/self-triage are re-checked here).
+// Current template first (pause/refund vault); older templates after
+// it (their vaults stay usable, but role separation/self-triage are
+// re-checked here).
 const TEMPLATES = [
+  {
+    length: 8666,
+    sha256:
+      "405305267e08b20f487708c400a0af4694f7eb992dc4576817888dd3fb1b88aa",
+    immutableStarts: [
+      606, 827, 1112, 1170, 2209, 2294, 2444, 2495, 2605, 2882, 3104,
+      3232, 3282, 3406, 3556, 4017, 4168, 4336, 4511, 4571, 4624, 4744,
+      5037, 5265, 5663, 5714,
+    ],
+  },
   {
     length: 6175,
     sha256:

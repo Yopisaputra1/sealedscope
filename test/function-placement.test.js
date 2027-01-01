@@ -216,8 +216,9 @@ ok(html.includes("Only reports in projects assigned to them") &&
 ok(html.includes("reputation is points-only") &&
    html.includes("never ask or claim amounts"),
    "matrix reputation points-only");
-ok(html.includes("Before you fund:</b> the vault has no withdraw/refund"),
-   "Owner warned testnet funds cannot be withdrawn before funding");
+ok(html.includes("Before you fund:</b> new vaults can be paused") &&
+   html.includes("Legacy vaults have no pause/refund"),
+   "Owner warned about pause/refund windows + legacy lock before funding");
 // Owner page must look different: tools panel first, unfolded Triagers.
 ok(P.SUB_PAGES.sbOwnerTools.join() === "program", "owner tools panel is Project-Owner-only");
 ok(P.ORDER.program.sbOwnerTools === 0 && P.ORDER.program.sbDashboard > P.ORDER.program.sbProgramProjects,
