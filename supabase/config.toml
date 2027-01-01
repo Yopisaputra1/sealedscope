@@ -5,3 +5,8 @@
 # itself fail-closes: wrong/missing secret = 401, unconfigured = 503.
 [functions.chat-email-notifications]
 verify_jwt = false
+
+# verify-vault-transition is called by signed-in users; gateway JWT
+# verification stays ON and the function re-checks auth + authorization.
+[functions.verify-vault-transition]
+verify_jwt = true
