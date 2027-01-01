@@ -50,6 +50,10 @@ for (const needle of [
   "only the approved Project Owner of this project can pause",
   "create or replace function public.list_hunters()",
   "and pr.visibility = 'public'",
+  // Anon directory reads call is_invited_hunter via the projects policy;
+  // without this grant they fail permission-denied (function is false
+  // when auth.uid() is null, so the grant leaks nothing).
+  "grant execute on function public.is_invited_hunter(uuid) to anon;",
 ]) {
   ok(mig.includes(needle), "migration has: " + needle.slice(0, 60));
   ok(schema.includes(needle), "schema aligned: " + needle.slice(0, 60));

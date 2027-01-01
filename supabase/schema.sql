@@ -3267,6 +3267,11 @@ returns boolean language sql stable security definer set search_path = public as
 $$;
 revoke all on function public.is_invited_hunter(uuid) from public, anon;
 grant execute on function public.is_invited_hunter(uuid) to authenticated;
+-- Anon needs execute too: the public projects SELECT policy calls this
+-- function, and without the grant anon directory reads fail with
+-- "permission denied for function is_invited_hunter". Safe: the function
+-- returns false when auth.uid() is null.
+grant execute on function public.is_invited_hunter(uuid) to anon;
 
 create or replace function public.is_researcher_id(uid uuid)
 returns boolean language sql stable security definer set search_path = public as $$
