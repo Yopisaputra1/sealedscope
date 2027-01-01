@@ -202,6 +202,11 @@ document.documentElement.dataset.route=(!h||h==="#"||h==="#/")?"home":(m&&ok[m[1
     </div>
     <p class="hint small" id="sbWatchNote" role="status"></p>
     <p class="hint small" id="sbProjectResultCount" aria-live="polite"></p>
+    <div class="box public-seed" id="sbPublicSeed">
+      <h4>New here? Start with the example program</h4>
+      <p class="hint small">SealedScope is a BSC testnet trial with a mock token — the example program is live so you can read real scope, caps and rules before signing up. Programs are added by approved Project Owners; no fake listings, no seeded payouts.</p>
+      <div class="btn-row"><a class="dash-cta empty-cta" href="#/projects/sealedscope-example">Open the example program</a><a class="dash-cta empty-cta" href="#/signup">Create account — Hunter, Triager or Project Owner</a></div>
+    </div>
     <div id="sbProjects" class="project-feed"><div class="skeleton" aria-label="Loading projects"></div><div class="skeleton" aria-hidden="true"></div></div>
   </div>
   <div id="sbProjectDetail" class="project-detail" hidden></div>
@@ -213,6 +218,7 @@ document.documentElement.dataset.route=(!h||h==="#"||h==="#/")?"home":(m&&ok[m[1
       <h4 class="form-step">1 · The bug</h4>
       <label for="sbTitle">New report title</label>
       <input id="sbTitle" type="text" maxlength="200" placeholder="Short title (no amounts)">
+      <p class="hint small rf-warn" id="sbDuplicateWarning" role="status" hidden></p>
       <label for="sbAsset">Affected asset (contract / URL / function)</label>
       <input id="sbAsset" type="text" maxlength="500" placeholder="e.g. Vault.withdraw() or https://app.example.com/login">
       <label for="sbCategory">Category</label>
@@ -315,6 +321,11 @@ document.documentElement.dataset.route=(!h||h==="#"||h==="#/")?"home":(m&&ok[m[1
     <section id="sbOwnerTools" class="dashboard" aria-label="Project Owner tools" hidden>
       <h3>Project Owner tools</h3>
       <p class="hint small" id="sbOwnerToolsStatus">Create a project, deploy and fund its vault, approve Triagers, then assign them per project. You never approve reports or see asks — that separation is the product.</p>
+      <div id="sbCommandCenter" hidden>
+        <h4>Command center</h4>
+        <div id="sbCommandTiles" class="rf-tiles"></div>
+        <p class="hint small" id="sbCommandNext" role="status"></p>
+      </div>
       <div class="btn-row">
         <button type="button" class="next" id="sbOwnerGoCreate">1 · Create project</button>
         <button type="button" id="sbOwnerGoVault">2 · Deploy &amp; fund vault</button>
@@ -326,6 +337,17 @@ document.documentElement.dataset.route=(!h||h==="#"||h==="#/")?"home":(m&&ok[m[1
       <h3 id="sbDashTitle">My dashboard</h3>
       <p class="hint small" id="sbDashHint">Your projects and triage deadlines (submitted date + project SLA). Amounts stay sealed — never shown here.</p>
       <div id="sbDashStats" class="profile-stats"></div>
+      <section id="sbTriageInbox" hidden aria-label="Triage inbox">
+        <h4>Triage inbox — SLA clock</h4>
+        <p class="hint small">Open reports in your assigned projects, soonest deadline first. You approve blind — asks never show here.</p>
+        <div id="sbTriageInboxRows"></div>
+      </section>
+      <section id="sbHunterTools" hidden aria-label="Hunter tools">
+        <h4>Reputation passport</h4>
+        <label class="check-row" for="sbPassportOptIn"><input id="sbPassportOptIn" type="checkbox"> Show my points-only passport card (opt-in, this device)</label>
+        <div id="sbPassportCard" class="box"></div>
+        <p class="hint small">Duplicate early-warning runs on the submit form against your own report history — a flag, never an auto-reject.</p>
+      </section>
       <h4 id="sbDashHistoryTitle">Reports</h4>
       <div id="sbDashHistory" class="sb-reports"><p class="hint small">Loading…</p></div>
       <div id="sbClaimHistoryBlock" hidden>
@@ -645,6 +667,14 @@ document.documentElement.dataset.route=(!h||h==="#"||h==="#/")?"home":(m&&ok[m[1
   <button type="button" class="btn-block btn-secondary" id="audDecrypt">Decrypt receipt (auditor wallet)</button>
   <p class="hint small">Decrypting asks the auditor wallet set at deploy to sign a permit — no transaction, no gas. Only entitlement/receipt open; severity, ask and tier stay sealed.</p>
   <p class="hint small" id="audStatus" role="status"></p>
+  <h3>Receipt binding verifier</h3>
+  <p class="hint small">Check the public binding before trusting a receipt: locked caps, three separate wallets, disclosed auditor, sealed receipt handle. No amount is opened.</p>
+  <label for="audExpectedAuditor">Expected auditor wallet (optional)</label>
+  <input id="audExpectedAuditor" type="text" placeholder="0x…">
+  <label for="audClaimTx">Claim tx hash (optional)</label>
+  <input id="audClaimTx" type="text" placeholder="0x… (64 hex)">
+  <button type="button" class="btn-block btn-secondary" id="audVerifyBinding">Verify receipt binding</button>
+  <div id="audBindingResult" aria-live="polite"></div>
   <details class="fold"><summary>Auditor profile — grant &amp; consent</summary>
   <p class="hint">Look up which active projects disclosed this wallet as auditor. Grant scope is <b>receipt-only</b>: entitlement/receipt decrypt, never severity, ask or tier. FHE ACL grants are <b>permanent</b> and cannot be revoked, so the auditor is disclosed on the project before anyone submits — submitting is consent to that receipt-only decrypt. This lookup shows public disclosure data only, no reports and no amounts.</p>
   <label for="audProfileWallet">Auditor wallet</label>
@@ -868,6 +898,7 @@ document.documentElement.dataset.route=(!h||h==="#"||h==="#/")?"home":(m&&ok[m[1
 <script src="auth-providers.js?v=20270101-emailverify" defer></script>
 <script src="dashboard.js?v=20270101-signinfix" defer></script>
 <script src="triage-intel.js?v=20270101-hardening" defer></script>
+<script src="role-features.js?v=20270101-rolefeatures" defer></script>
 <script src="supabase-app.js?v=20270101-hardening" defer></script>
 <script src="wallet.js?v=20270101-signinfix" defer></script>
 </body>

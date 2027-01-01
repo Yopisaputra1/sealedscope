@@ -830,3 +830,18 @@ html[data-route]:not([data-route="notfound"]) #notfound-page{display:none!import
   background:var(--bg-2);padding:18px;margin:12px 0;display:grid;gap:6px}
 .signin-panel h3{margin:0;font-size:16px}
 .signin-panel .empty-cta{justify-self:start;margin-top:8px}
+
+/* Role features: command center, triage inbox, passport, verifier */
+.rf-tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;margin:8px 0}
+.rf-tile{border:1px solid var(--border,#2a3444);border-radius:10px;padding:10px;display:flex;flex-direction:column;gap:2px}
+.rf-tile b{font-size:1.25rem;font-variant-numeric:tabular-nums}
+.rf-tile span{font-size:.8rem;opacity:.75}
+.rf-row{display:flex;gap:10px;align-items:center;width:100%;text-align:left;padding:8px 10px;margin:4px 0;border:1px solid var(--border,#2a3444);border-radius:10px;background:transparent;color:inherit;cursor:pointer}
+.rf-row-title{flex:1;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rf-row-meta{font-size:.8rem;opacity:.75;white-space:nowrap}
+.rf-clock{font-variant-numeric:tabular-nums;font-weight:700;white-space:nowrap}
+.rf-good{color:#2fbf71}.rf-bad{color:#e5484d}.rf-working{color:#f5a524}.rf-waiting{opacity:.7}
+.rf-warn{border:1px solid #f5a524;border-radius:10px;padding:8px 10px}
+.rf-check{margin:4px 0;font-weight:600}
+.public-seed{margin:10px 0}
+@media(max-width:640px){.rf-row{flex-wrap:wrap}.rf-row-title{flex-basis:100%}}

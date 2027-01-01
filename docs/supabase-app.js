@@ -3372,6 +3372,8 @@
       projEl.appendChild(row);
     });
     renderOwnerDashboard(D, fmt);
+    if (window.SealedScopeRoleFeatures)
+      window.SealedScopeRoleFeatures.render(me, reports, myProjects, openReport);
   }
 
   // Project Owner dashboard: lifecycle/SLA health per own project +

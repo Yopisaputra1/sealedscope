@@ -144,3 +144,11 @@ Keyboard shortcuts and saved-search alerts only after live E2E.
 - ✅ Triage & disclosure process timeline in Rules: submit sealed → triaging/SLA → blind decision → claim once → dispute mediation (second reviewer) → disclosure policy. Duplicate first-valid, PoC required, safe harbor.
 - ✅ Leaderboard search + sort points/valid/accepted (rank preserved), score bars; all-time only — period boards need dated reputation data, not faked.
 - 🚫 Rejected openness, covered by negative tests (`test/immunefi-patterns.test.js`): ask negotiation, public amount/tier/claim, earned/payout totals, disclosed reports, sensitive titles/identity in profiles, free public chat, plaintext severity/ask. Process copied, openness not.
+
+## Visible per-role features (2027-01-01, trio — built + pushed)
+- ✅ Project Owner command center (one screen in Owner tools): programs live/total, vaults deployed, open reports, SLA overdue, waiting-on-Hunter, paused/private, nearest deadline + next-action line. Aggregates only.
+- ✅ Triager dense inbox + SLA clock: open assigned reports soonest-deadline first, age, status, live "Xd Yh left / Overdue / paused" clock, click opens report. Blind — no asks.
+- ✅ Hunter duplicate early-warning on submit form vs own report history (flag only, never auto-reject) + reputation passport opt-in device-local card (points only, no amounts/titles/wallet).
+- ✅ Auditor receipt-binding verifier: locked caps, three separate wallets, disclosed-auditor match, sealed receipt handle, claim-tx format + BscScan link — public reads, amount never opened.
+- ✅ Public seed/empty CTA: example-program strip on Opportunities (honest testnet/mock, no fake listings or seeded payouts) + existing leaderboard/hall empty CTAs.
+- 🟡 Still parked honestly: passport publishing/sync (device toggle only), duplicate warning vs other Hunters' reports (server fingerprint exists staff-side; Hunter-facing cross-check would leak), auto-escalation, four-eyes, wallet-asli E2E.
