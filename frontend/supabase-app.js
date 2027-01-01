@@ -65,6 +65,51 @@
   let activeReportRow = null; const V = () => window.SealedScopeVault;
   const TI = () => window.SealedScopeTriageIntel;
   let reportsShown = 20;
+  // List pagination state. The page cursor lives only in memory and
+  // is bound to user + filter signature + sort with a 10-minute
+  // expiry; it is never sent to the server and never authorizes
+  // anything — every fetch re-applies RLS scope. On expiry mid-scroll
+  // the list refreshes from the first page, dedupes by id, keeps the
+  // scroll anchor, and says so with a light toast instead of jumping.
+  const PAGE_TTL_MS = 10 * 60 * 1000;
+  const PROJECT_PAGE = 24;
+  let projectsShown = PROJECT_PAGE;
+  let projectPageSig = null, projectPageIssuedAt = 0;
+  let reportPageSig = null, reportPageIssuedAt = 0;
+  function dedupeById(rows) {
+    const seen = new Set(), out = [];
+    (rows || []).forEach(r => {
+      const id = r && r.id != null ? String(r.id) : null;
+      if (id) { if (seen.has(id)) return; seen.add(id); }
+      out.push(r);
+    });
+    return out;
+  }
+  function captureAnchor(selector, attr) {
+    const els = document.querySelectorAll(selector);
+    for (const e of els) {
+      const r = e.getBoundingClientRect();
+      if (r.bottom > 0) return { id: e.getAttribute(attr), top: r.top,
+        scrollY: window.scrollY };
+    }
+    return { id: null, top: 0, scrollY: window.scrollY };
+  }
+  function restoreAnchor(selector, attr, anchor) {
+    if (!anchor) return;
+    if (anchor.id) {
+      const e = document.querySelector(
+        selector + "[" + attr + '="' + anchor.id + '"]');
+      if (e) {
+        window.scrollTo(0, window.scrollY +
+          e.getBoundingClientRect().top - anchor.top);
+        return;
+      }
+    }
+    window.scrollTo(0, anchor.scrollY);
+  }
+  function pageToast(text) {
+    if (window.SealedToast) window.SealedToast(text);
+  }
   // Bulk triage selection (Triager only): ids + per-report reason
   // drafts survive list reloads so a partial failure can retry the
   // failed items without retyping. Cleared on logout.
@@ -2070,8 +2115,12 @@
       minCap:$("sbFilterMinCap")?.value||"",
       maxSla:$("sbFilterMaxSla")?.value||"",
       minHealth:$("sbFilterMinHealth")?.value||""};
-    const shown=D&&D.filterProjects ? D.filterProjects(projects,facets,watchlist())
+    const filtered=D&&D.filterProjects ? D.filterProjects(projects,facets,watchlist())
       : projects.slice();
+    const pageSig=JSON.stringify([me?me.id:"anon",facets]);
+    if(pageSig!==projectPageSig){projectPageSig=pageSig;
+      projectsShown=PROJECT_PAGE;projectPageIssuedAt=Date.now();}
+    const shown=filtered.slice(0,projectsShown);
     const ctl=$("sbProjectControls"); if(ctl)ctl.hidden=!vis.controls;
     const facetRow=$("sbProjectFacets");
     const filtersBtn=$("sbProjectFiltersBtn");
@@ -2081,7 +2130,7 @@
     const statsEl=$("sbProjectStats"); if(statsEl) statsEl.hidden=projects.length<4;
     const rc=$("sbProjectResultCount");
     if(rc) rc.textContent=projects.length
-      ? "Showing "+shown.length+" of "+projects.length+" project"+(projects.length===1?"":"s")
+      ? "Showing "+shown.length+" of "+filtered.length+" project"+(filtered.length===1?"":"s")
       : "";
     const clearBtn=$("sbProjectClear");
     const anyFacet=Object.entries(facets).some(([k,v])=>v && k!=="sort" && !(k==="chip"&&v==="all"));
@@ -2090,7 +2139,7 @@
     const filtersShown=projectFiltersOpen||anyFacet;
     if(chipRow)chipRow.hidden=!vis.controls||!filtersShown||(!vis.chips.all&&!anyFacet);
     if(facetRow)facetRow.hidden=!vis.controls||!vis.anyFacet||!filtersShown;
-    if(!shown.length) list.appendChild(el("p","empty-state",projects.length
+    if(!filtered.length) list.appendChild(el("p","empty-state",projects.length
       ? "No projects match these filters. Clear the search or pick another filter."
       : "No active projects yet. A Project Owner can list the first project after login."));
     if(projectView==="table" && shown.length){
@@ -2101,6 +2150,7 @@
       tbl.appendChild(head);
       shown.forEach(pr=>{
         const row=el("button","project-row"); row.type="button";
+        row.setAttribute("data-project-id",String(pr.id));
         row.setAttribute("aria-label","Open project "+pr.name);
         const health=D&&D.projectHealth?D.projectHealth(pr):null;
         const who=el("span","project-row-who");
@@ -2135,6 +2185,7 @@
       list.appendChild(tbl);
     } else shown.forEach(pr=>{
       const card=el("article","project-card");
+      card.setAttribute("data-project-id",String(pr.id));
       const main=el("button","project-card-main"); main.type="button";
       main.setAttribute("aria-label","Open project "+pr.name);
       main.onclick=()=>openProject(pr);
@@ -2183,6 +2234,23 @@
       card.append(main,foot);
       list.appendChild(card);
     });
+    if(filtered.length>shown.length){
+      const more=el("button","retry project-more",
+        "Load more projects ("+shown.length+"/"+filtered.length+")");
+      more.type="button"; more.id="sbProjectsMore";
+      more.onclick=async()=>{
+        if(Date.now()-projectPageIssuedAt>PAGE_TTL_MS){
+          const anchor=captureAnchor("[data-project-id]","data-project-id");
+          await loadProjects();
+          projectPageIssuedAt=Date.now();
+          restoreAnchor("[data-project-id]","data-project-id",anchor);
+          pageToast("List refreshed — your place is kept.");
+          return;
+        }
+        projectsShown+=PROJECT_PAGE; renderProjects();
+      };
+      list.appendChild(more);
+    }
     const sel=$("sbReportProject");
     if(sel){const cur=sel.value;sel.textContent="";
       const o=document.createElement("option");o.value="";o.textContent="Pick a project…";sel.appendChild(o);
@@ -2375,7 +2443,7 @@
       listError(list, "Projects could not load (" + error.message + ").", loadProjects);
       return;
     }
-    projects = data;
+    projects = dedupeById(data);
     if (!me && !watchNoteText)
       watchNoteText = "Watching is saved on this device only — sign in to sync it to your account.";
     paintWatchNote();
@@ -3707,7 +3775,7 @@
       listError(listEl, "Reports could not load (" + error.message + ").", loadReports);
       return;
     }
-    reports = data;
+    reports = dedupeById(data);
     // Mediation map for My Submissions filters/rows: RLS scopes
     // disputes to participants; failure = honest "none known".
     disputesByReport = {};
@@ -3773,6 +3841,14 @@
       disputesByReport, Date.now());
     if (reports.length && !shown.length)
       list.textContent = "No submissions match these filters — clear status, severity, mediation, payout or managed lane to see more.";
+    const repSig = JSON.stringify([me ? me.id : "anon", q, f, qf, pf, sort,
+      $("sbSeverityFilter")?.value || "", $("sbMediationFilter")?.value || "",
+      $("sbPayoutFilter")?.value || "", $("sbManagedLane")?.value || "",
+      $("sbManagedCategory")?.value || ""]);
+    if (repSig !== reportPageSig) {
+      reportPageSig = repSig; reportsShown = 20;
+      reportPageIssuedAt = Date.now();
+    }
     const totalShown = shown.length;
     shown = shown.slice(0, reportsShown);
     const moreBtn = $("sbReportsMore");
@@ -3784,6 +3860,7 @@
       const b = document.createElement("button");
       b.type = "button";
       b.className = "sb-report" + (activeReport === r.id ? " on" : "");
+      b.setAttribute("data-report-id", String(r.id));
       // Approved tier is never shown: it stays sealed (see AUDIT.md).
       const ageD = D ? D.ageDays(r) : Math.max(0, Math.floor((Date.now() - new Date(r.created_at)) / 864e5));
       const sla = D && D.isOpen(r.status) ? " · SLA " + D.deadlineLabel(r) : "";
@@ -5081,7 +5158,17 @@
     populateScopeTargets(projects.find(pr => pr.id === reportProjectSel.value) || null);
   });
   const reportsMoreBtn = $("sbReportsMore");
-  if (reportsMoreBtn) reportsMoreBtn.onclick = () => { reportsShown += 20; loadReports(); };
+  if (reportsMoreBtn) reportsMoreBtn.onclick = async () => {
+    if (Date.now() - reportPageIssuedAt > PAGE_TTL_MS) {
+      const anchor = captureAnchor("[data-report-id]", "data-report-id");
+      await loadReports();
+      reportPageIssuedAt = Date.now();
+      restoreAnchor("[data-report-id]", "data-report-id", anchor);
+      pageToast("Inbox refreshed — your place is kept.");
+      return;
+    }
+    reportsShown += 20; loadReports();
+  };
   ["sbReportSearch","sbQueueFilter","sbReportProjectFilter","sbReportSort"].forEach(id => {
     const el = $(id);
     if (el) el.addEventListener("input", () => { reportsShown = 20; });

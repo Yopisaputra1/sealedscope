@@ -175,6 +175,7 @@ button.next{background:var(--accent);border-color:var(--accent);color:var(--acce
 button.done{background:var(--accent-soft);border-color:rgba(46,230,168,.5);color:var(--accent)}
 .btn-block:hover:not(:disabled){filter:brightness(1.08)}
 .retry{display:inline-block;padding:7px 14px;font-size:13px;border-radius:999px}
+.project-more{display:block;margin:14px auto}
 .reset{width:100%;margin-top:14px;padding:12px;font-size:14px;color:var(--muted)}
 .dash-cta{display:block;text-align:center;text-decoration:none;padding:13px 18px;border-radius:var(--r-s);font-weight:700}
 #project-directory,#simulator{max-width:none}

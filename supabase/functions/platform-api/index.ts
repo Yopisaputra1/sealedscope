@@ -17,6 +17,13 @@
 //    and records sent/failed via the service-role RPCs (capped
 //    exponential backoff + dead-letter in the database).
 //
+// Pagination: /projects and /reports are keyset-paginated
+// (created_at desc, id desc). next_cursor is HMAC-signed and bound
+// to the key owner, endpoint scope, filter hash, sort and a
+// 10-minute expiry; tampered, swapped, filter-changed or expired
+// cursors get 400 cursor_invalid / cursor_expired. The cursor is
+// never a capability — owner scope is re-applied on every request.
+//
 // Auth: API routes take "Authorization: Bearer ss_live_..." or
 // "x-api-key: ss_live_...". verify_jwt=false in config.toml because
 // API keys are not Supabase JWTs; this function authenticates every
@@ -32,6 +39,10 @@
 // payload itself.
 
 import { createClient } from "jsr:@supabase/supabase-js@2";
+import {
+  CURSOR_SORT, CURSOR_TTL_SECONDS, CursorError, filterHash,
+  signCursor, verifyCursor,
+} from "./cursor.mjs";
 
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), {
@@ -128,6 +139,55 @@ async function deliverWebhooks(sb: any): Promise<Response> {
   return json({ claimed: (rows || []).length, sent, failed });
 }
 
+
+// deno-lint-ignore no-explicit-any
+async function pageParams(req: Request, secret: string, sub: string,
+    scope: string, filters: unknown): Promise<any> {
+  const url = new URL(req.url);
+  const rawLimit = Number(url.searchParams.get("limit") || "100");
+  const limit = Number.isFinite(rawLimit)
+    ? Math.min(100, Math.max(1, Math.floor(rawLimit))) : 100;
+  const fh = await filterHash(filters);
+  const token = url.searchParams.get("cursor");
+  let pos = null;
+  if (token) {
+    const payload = await verifyCursor(secret, token, {
+      sub, scope, fh, sort: CURSOR_SORT,
+      now: Math.floor(Date.now() / 1000),
+    });
+    if (!/^[0-9a-f-]{36}$/i.test(payload.pos.id) ||
+        !Number.isFinite(Date.parse(payload.pos.created_at))) {
+      throw new CursorError("cursor_invalid");
+    }
+    pos = payload.pos;
+  }
+  return { limit, fh, pos };
+}
+// deno-lint-ignore no-explicit-any
+function keyset(query: any, pos: any, limit: number): any {
+  let q = query.order("created_at", { ascending: false })
+    .order("id", { ascending: false }).limit(limit + 1);
+  if (pos) {
+    q = q.or(`created_at.lt."${pos.created_at}",` +
+      `and(created_at.eq."${pos.created_at}",id.lt.${pos.id})`);
+  }
+  return q;
+}
+// deno-lint-ignore no-explicit-any
+async function pageResult(secret: string, sub: string, scope: string,
+    fh: string, rows: any[], limit: number): Promise<any> {
+  const page = rows.slice(0, limit);
+  const last = page[page.length - 1];
+  const next = rows.length > limit && last
+    ? await signCursor(secret, {
+        v: 1, sub, scope, fh, sort: CURSOR_SORT,
+        pos: { created_at: last.created_at, id: last.id },
+        exp: Math.floor(Date.now() / 1000) + CURSOR_TTL_SECONDS,
+      })
+    : null;
+  return { page, next_cursor: next, limit };
+}
+
 Deno.serve(async (req) => {
   const supabaseUrl = Deno.env.get("SUPABASE_URL") || "";
   const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || "";
@@ -168,18 +228,25 @@ Deno.serve(async (req) => {
   const scopes: string[] = key.scopes || [];
   const need = (scope: string) => scopes.includes(scope);
 
+  const cursorSecret = "sealedscope-cursor-v1:" + serviceKey;
+  try {
   if (path.endsWith("/projects")) {
     if (!need("projects:read")) {
       return json({ error: "missing scope projects:read" }, 403);
     }
-    const { data, error } = await sb.from("projects")
-      .select("slug,name,description,scope,out_of_scope,safe_harbor," +
+    const filters = { status: "active", visibility: "public" };
+    const { limit, fh, pos } = await pageParams(
+      req, cursorSecret, key.owner_id, "projects", filters);
+    const { data, error } = await keyset(sb.from("projects")
+      .select("id,slug,name,description,scope,out_of_scope,safe_harbor," +
         "disclosure_policy,sla_days,tier_caps,status,visibility," +
         "submissions_open,created_at,updated_at")
-      .eq("status", "active").eq("visibility", "public")
-      .order("created_at", { ascending: false }).limit(100);
+      .eq("status", "active").eq("visibility", "public"), pos, limit);
     if (error) return json({ error: error.message }, 500);
-    return json({ projects: data || [] });
+    const r = await pageResult(
+      cursorSecret, key.owner_id, "projects", fh, data || [], limit);
+    return json({ projects: r.page, next_cursor: r.next_cursor,
+      limit: r.limit });
   }
 
   if (path.endsWith("/leaderboard")) {
@@ -198,28 +265,32 @@ Deno.serve(async (req) => {
     // Metadata only, and only rows the key owner could already see:
     // their own submissions + reports on projects they own.
     const cols = "id,project_id,status,created_at,updated_at";
-    const mine = await sb.from("reports").select(cols)
-      .eq("researcher_id", key.owner_id)
-      .order("created_at", { ascending: false }).limit(100);
-    if (mine.error) return json({ error: mine.error.message }, 500);
     const owned = await sb.from("projects").select("id")
       .eq("owner_id", key.owner_id);
     if (owned.error) return json({ error: owned.error.message }, 500);
-    const ownedIds = (owned.data || []).map((p: { id: string }) => p.id);
-    let incoming: unknown[] = [];
-    if (ownedIds.length) {
-      const res = await sb.from("reports").select(cols)
-        .in("project_id", ownedIds)
-        .order("created_at", { ascending: false }).limit(100);
-      if (res.error) return json({ error: res.error.message }, 500);
-      incoming = res.data || [];
-    }
-    const byId = new Map<string, unknown>();
-    for (const r of [...(mine.data || []), ...incoming]) {
-      byId.set((r as { id: string }).id, r);
-    }
-    return json({ reports: [...byId.values()] });
+    const ownedIds = (owned.data || []).map((p: { id: string }) => p.id)
+      .filter((id: string) => /^[0-9a-f-]{36}$/i.test(id));
+    const filters = { owner: key.owner_id, kind: "mine+owned" };
+    const { limit, fh, pos } = await pageParams(
+      req, cursorSecret, key.owner_id, "reports", filters);
+    // One scoped query (own + owned-project reports), deduped by the
+    // row itself; scope is rebuilt from the key owner every request,
+    // never taken from the cursor.
+    const scopeOr = ownedIds.length
+      ? `researcher_id.eq.${key.owner_id},project_id.in.(${ownedIds.join(",")})`
+      : `researcher_id.eq.${key.owner_id}`;
+    const { data, error } = await keyset(
+      sb.from("reports").select(cols).or(scopeOr), pos, limit);
+    if (error) return json({ error: error.message }, 500);
+    const r = await pageResult(
+      cursorSecret, key.owner_id, "reports", fh, data || [], limit);
+    return json({ reports: r.page, next_cursor: r.next_cursor,
+      limit: r.limit });
   }
 
   return json({ error: "not found: /projects /leaderboard /reports" }, 404);
+  } catch (e) {
+    if (e instanceof CursorError) return json({ error: e.code }, 400);
+    throw e;
+  }
 });
