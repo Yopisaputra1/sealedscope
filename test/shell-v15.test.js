@@ -11,7 +11,7 @@ for (const dir of ["frontend", "docs"]) {
   const css = read("styles.css"), html = read("index.html"),
         privacy = read("privacy.html"), shell = read("shell.js");
   const i15 = css.indexOf("SHELL v15"), i14 = css.indexOf("SHELL SYSTEM v14");
-  ok(i15 > i14 && i15 > css.length - 9000, dir + ": v15 is the final layer");
+  ok(i15 > i14 && css.indexOf("SHELL v16") > i15, dir + ": v15 layer, v16 after it");
   const v = css.slice(i15);
   ok(v.includes("--shell-max:1360px") && v.includes("--container:1360px"),
      dir + ": shell 1360 data pages");
@@ -46,8 +46,8 @@ for (const dir of ["frontend", "docs"]) {
      privacy.includes('class="page-nav"') &&
      privacy.includes('class="mode-bar"'),
      dir + ": privacy header identical shell (brand/nav/Sign in/banner)");
-  ok(html.includes("styles.css?v=20270102-shellv15") &&
-     privacy.includes("styles.css?v=20270102-shellv15"),
+  ok(html.includes("styles.css?v=20270102-shellv16") &&
+     privacy.includes("styles.css?v=20270102-shellv16"),
      dir + ": cache-bust shellv15");
   ok(v.includes("padding-bottom:calc(var(--bottomnav-h)") &&
      v.includes("padding-bottom:calc(104px"),

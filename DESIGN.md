@@ -304,3 +304,21 @@ short public pages, leaderboard points explainer cards, receipt
 one-tap real example proof, auth aside explicit grid placement
 stretched full height with proof links. Screenshot QA desktop+mobile
 still required before any clean/perfect claim.
+
+## Shell v16 (2027-01-02) — table/privacy/void fix, forward, no revert
+QA v15 root causes: `.project-table` was a grid item inside the
+auto-fill `.project-feed`, shrinking to one ~400px track with
+truncated badges; Privacy kept a narrower column and its own
+header/footer; formula/simulator/leaderboard/verify panels
+stretched tall with content stranded mid-panel. v16 final layer:
+table `display:block` full shell width with explicit columns
+(48px avatar / 1fr program / cap / updated / chevron) and no
+truncation, grid cards `auto-fit` filling the shell (lone card
+full width), header brand|nav|actions identical on app + Privacy
+with solid-mint Sign in, Privacy cards full 1360 shell (text
+82ch), bottom-nav on Privacy mobile, payout formula card filled
+with tier caps + worked examples, simulator locked role grid,
+leaderboard board full width, Verify full shell with stacked
+label/input fields + checks chips, structured footer (logo +
+Product/Proof/Legal columns) on both pages. Screenshot QA
+desktop+mobile still required before any clean/perfect claim.

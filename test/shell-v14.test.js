@@ -61,8 +61,8 @@ for (const dir of ["frontend", "docs"]) {
   ok(shell.includes("wirePreflight") && shell.includes("wireScopeChecker") &&
      shell.includes("decisionStrip") && shell.includes("wireKeys"),
      dir + ": four real ideas wired");
-  ok(html.includes("shell.js?v=20270102-shellv15") &&
-     html.includes("styles.css?v=20270102-shellv15"), dir + ": cache-bust shellv15");
+  ok(html.includes("shell.js?v=20270102-shellv16") &&
+     html.includes("styles.css?v=20270102-shellv16"), dir + ": cache-bust shellv15");
 }
 console.log(`shell-v14: ${pass} PASS, ${fail} FAIL`);
 process.exit(fail ? 1 : 0);

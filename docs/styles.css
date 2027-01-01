@@ -2743,3 +2743,166 @@ body[data-page="privacy"] .hero{max-width:980px}
   html body[data-detail="1"] .wrap{
     padding-bottom:calc(104px + env(safe-area-inset-bottom))!important}
 }
+
+/* ===== SHELL v16 (2027-01-02) — table/privacy/void fix, forward =====
+   QA v15 root causes: (1) .project-table was a grid item inside the
+   auto-fill .project-feed, so the table shrank to one ~400px track
+   and badges truncated; (2) Privacy kept a narrower readable column
+   and its own header/footer, so it read as a different site;
+   (3) formula/simulator/leaderboard/verify panels stretched tall
+   with the useful content stranded in the middle. Final layer,
+   shell geometry !important so it provably wins. No revert. */
+/* Opportunities table: full shell width, no truncation. */
+html body #sbProjects{width:100%!important;max-width:none!important}
+html body #sbProjects.project-table-wrap{display:block!important}
+html body .project-table{width:100%!important;max-width:none!important;
+  display:flex!important;flex-direction:column!important;
+  border:1px solid var(--line);border-radius:var(--radius);
+  background:var(--card);overflow:hidden}
+html body .project-row{display:grid!important;width:100%!important;
+  grid-template-columns:48px minmax(0,1fr) minmax(150px,auto) minmax(130px,auto) 24px!important;
+  gap:16px;align-items:center;padding:14px 18px;min-height:76px;
+  border:0;border-bottom:1px solid var(--line);background:transparent;
+  text-align:left}
+html body .project-row:last-child{border-bottom:0}
+html body .project-row-head{min-height:44px;padding-block:10px;
+  background:var(--card-2);cursor:default}
+html body .project-row-head>span:first-child{grid-column:1/3}
+html body .project-row>*{min-width:0;overflow:visible!important;
+  text-overflow:clip!important;white-space:normal!important}
+html body .project-row-name{flex-wrap:wrap}
+html body .project-row-name b{white-space:normal!important;
+  overflow:visible!important;text-overflow:clip!important;
+  overflow-wrap:break-word;line-height:1.3}
+html body .project-row-chips{flex-wrap:wrap}
+html body .project-row-chips .badge,html body .project-row-status{
+  white-space:normal!important;text-align:center;line-height:1.35}
+html body .project-row-cap{align-items:flex-end;text-align:right}
+html body .project-row-updated{white-space:nowrap!important;text-align:right}
+/* Opportunities grid: cards fill the shell (one card = full width). */
+html body .project-feed{display:grid!important;width:100%!important;
+  gap:14px;grid-template-columns:repeat(auto-fit,minmax(min(420px,100%),1fr))!important}
+html body .project-feed:has(>.project-card:only-child){
+  grid-template-columns:minmax(0,1fr)!important}
+html body .project-card{width:100%!important;max-width:none!important;height:100%}
+html body .project-card-main{width:100%;text-align:left}
+html body .project-card-desc,html body .project-card-scope{max-width:95ch}
+/* Header identical everywhere incl. Privacy: brand | nav | actions. */
+@media(min-width:900px){
+  html body .topbar{display:flex!important;align-items:center;gap:24px}
+  html body .topbar-row{display:contents!important}
+  html body .brand{order:1;flex:0 0 auto}
+  html body .page-nav{order:2;flex:1 1 auto;justify-content:center;
+    margin:0!important;padding-block:6px}
+  html body .topbar-actions{order:3;flex:0 0 auto;margin-left:auto}
+  html body .nav-toggle{display:none!important}
+}
+html body .header-signin{background:var(--accent)!important;
+  color:var(--accent-ink)!important;border-color:var(--accent)!important}
+/* Privacy on the same 1360 shell: cards full width, text readable. */
+html body[data-page="privacy"] .hero,
+html body[data-page="privacy"] .card,
+html body[data-page="privacy"] .privacy-toc{
+  max-width:none!important;width:100%!important}
+html body[data-page="privacy"] .card{padding:22px 26px;margin-block:14px}
+html body[data-page="privacy"] .card p,
+html body[data-page="privacy"] .card li{max-width:82ch}
+html body[data-page="privacy"] .mode-bar{border-bottom:1px solid rgba(99,184,166,.4)}
+@media(max-width:899px){
+  html body[data-page="privacy"] .page-nav{display:none!important}
+  html body[data-page="privacy"] .gh-link{display:none!important}
+  html body[data-page="privacy"] .wrap{
+    padding-bottom:calc(var(--bottomnav-h) + env(safe-area-inset-bottom) + 20px)!important}
+}
+/* Payout formula card: filled, not a tall empty box. */
+html body .hero .formula{display:flex!important;flex-direction:column;
+  gap:10px;align-items:stretch!important;justify-content:center;
+  text-align:left!important;min-height:0!important;padding:18px 20px!important;
+  font-family:inherit}
+.formula-main{font-family:var(--mono);font-size:21px;text-align:center}
+.formula-caps{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.formula-caps span{border:1px solid var(--line);border-radius:10px;
+  padding:8px 6px;text-align:center;font-size:12.5px;color:var(--muted);
+  display:flex;flex-direction:column;gap:2px}
+.formula-caps b{color:var(--accent);font-size:16px}
+.formula-ex{display:grid;grid-template-columns:1fr 1fr;gap:8px;
+  font-size:13.5px;color:var(--muted);text-align:center}
+.formula-ex b{color:var(--ink)}
+.formula-note{font-size:13px;color:var(--faint);text-align:center}
+@media(max-width:520px){.formula-caps{grid-template-columns:1fr 1fr}
+  .formula-ex{grid-template-columns:1fr}}
+/* Simulator: compact, role grid fills the locked panel. */
+html body #simulator-locked,html body #simulator{width:100%!important;
+  max-width:none!important;padding:20px 22px}
+.sim-roles{display:grid;gap:12px;margin-top:14px}
+@media(min-width:760px){.sim-roles{grid-template-columns:repeat(4,1fr)}}
+@media(min-width:520px) and (max-width:759px){.sim-roles{grid-template-columns:1fr 1fr}}
+.sim-roles>div{border:1px solid var(--line);border-radius:12px;
+  background:var(--card-2);padding:14px;display:flex;
+  flex-direction:column;gap:5px}
+.sim-roles span{color:var(--muted);font-size:14px;line-height:1.55}
+html body #simulator .steps{display:grid;gap:10px}
+@media(min-width:760px){html body #simulator .steps{grid-template-columns:repeat(4,1fr)}}
+html body #simulator .result{display:grid;gap:0}
+@media(min-width:760px){
+  html body #simulator .result{grid-template-columns:1fr 1fr;column-gap:28px}
+  html body #simulator .result .timeline,
+  html body #simulator .result #payoutBox{grid-column:1/-1}}
+/* Leaderboard: board fills shell, no cavern under one row. */
+html body #leaderboard-page,html body #leaderboard-page>.box{
+  width:100%!important;max-width:none!important}
+html body #leaderboard-page>.box{padding:20px 22px}
+html body .lb-how{margin:12px 0}
+html body .lb-how>div{padding:14px 16px}
+html body .rank-head,html body .rank-row{width:100%;
+  grid-template-columns:minmax(0,1fr) minmax(160px,auto) 90px 100px!important}
+html body #sbLeaderboard{min-height:0!important}
+/* Verify: full shell, label stacked on input, checks as chips. */
+html body #receipt-page{width:100%!important;max-width:none!important;
+  padding:20px 22px;display:grid!important;gap:14px 20px;
+  grid-template-columns:1fr}
+@media(min-width:760px){
+  html body #receipt-page{grid-template-columns:1fr 1fr}
+  html body #receipt-page>.hint,html body #receipt-page>.btn-row,
+  html body #receipt-page>#rcStatus,html body #receipt-page>#rcResult,
+  html body #receipt-page>.rc-example,html body #receipt-page>.rc-checks{
+    grid-column:1/-1}}
+html body #receipt-page .field{display:flex;flex-direction:column;gap:6px;min-width:0}
+html body #receipt-page .field label{margin:0!important}
+html body #receipt-page .field input{width:100%;margin:0}
+html body #receipt-page .rc-example{margin-top:0}
+.rc-checks{display:flex;flex-wrap:wrap;gap:8px;align-items:center;
+  border:1px solid var(--line);border-radius:12px;padding:12px 16px;
+  background:var(--card-2);font-size:13.5px;color:var(--muted)}
+.rc-checks b{color:var(--ink);margin-right:4px}
+.rc-checks span{border:1px solid var(--line-2);border-radius:999px;
+  padding:3px 10px;white-space:nowrap}
+/* Footer: logo + light columns, same on app and Privacy. */
+html body .wrap>footer.site-footer{display:grid!important;width:100%;
+  grid-template-columns:minmax(0,1.6fr) repeat(3,minmax(0,1fr));
+  gap:18px 28px;align-items:start;border-top:1px solid var(--line);
+  padding:24px 0 8px;margin-top:auto!important}
+.footer-brand{display:flex;flex-direction:column;gap:8px;min-width:0}
+.footer-brand .brand{display:inline-flex;align-items:center;gap:10px;
+  text-decoration:none}
+.footer-brand>span{color:var(--muted);font-size:14px;line-height:1.55;max-width:42ch}
+.footer-mark{width:32px!important;height:32px!important}
+.footer-col{display:flex;flex-direction:column;gap:7px;min-width:0}
+.footer-col b{font-size:13px;letter-spacing:.06em;text-transform:uppercase;
+  color:var(--faint)}
+.footer-col a{color:var(--muted);text-decoration:none;font-size:14.5px}
+.footer-col a:hover{color:var(--accent)}
+@media(max-width:760px){
+  html body .wrap>footer.site-footer{grid-template-columns:1fr 1fr}
+  .footer-brand{grid-column:1/-1}}
+/* Mobile table cards stay full width (areas from earlier layer). */
+@media(max-width:640px){
+  html body .project-row{grid-template-columns:40px minmax(0,1fr) 20px!important;
+    grid-template-areas:"avatar who chevron" "avatar cap chevron" "avatar updated chevron";
+    align-items:start;gap:4px 12px;padding:14px;border:1px solid var(--line);
+    border-radius:12px;background:var(--card)}
+  html body .project-table{gap:10px;border:0;background:transparent;overflow:visible}
+  html body .project-row-head{display:none!important}
+  html body .project-row-cap{align-items:flex-start;text-align:left}
+  html body .project-row-updated{text-align:left}
+}
