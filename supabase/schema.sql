@@ -3194,3 +3194,20 @@ revoke update on public.profiles from authenticated;
 grant update (display_name, wallet_address, bio,
               email_chat_notifications, requested_role)
   on public.profiles to authenticated;
+
+-- 8) Reports SELECT grant repair. The 2026-12-31 block at the top of
+-- this file revokes table SELECT and re-grants only the 9 columns that
+-- existed then; re-running this file after the platform-gaps,
+-- triage-lifecycle and duplicate-intel migrations therefore strips
+-- their column grants (asset/category/impact/steps, lifecycle and
+-- root-cause columns) and the API returns 403 for them. Re-grant the
+-- full union here so a whole-file re-run ends in the correct state.
+-- approved_tier deliberately stays ungranted (sealed).
+grant select (id, researcher_id, title, summary, sealed_ask_ref, status,
+              created_at, updated_at, project_id,
+              asset, category, impact, steps,
+              duplicate_of, assigned_to, decision_category, status_reason,
+              fix_note, retest_count, first_triaged_at, decided_at,
+              retest_requested_at, resolved_at, status_changed_at,
+              root_cause, cwe_id, normalized_asset, report_fingerprint)
+  on public.reports to authenticated;
