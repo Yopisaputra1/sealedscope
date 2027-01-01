@@ -570,208 +570,6 @@
   }
 
 
-  // ---- DOM: privacy X-ray slider (Hunter <-> Triager) ----
-  function renderXray(mount) {
-    if (!mount) return;
-    var pct = 0;
-    function draw() {
-      var x = privacyXray(pct);
-      mount.textContent = "";
-      mount.appendChild(el("h3", null, "Privacy X-ray — slide Hunter ↔ Triager"));
-      var lab = el("label", "xray-lab", "Hunter view");
-      var input = el("input"); input.type = "range";
-      input.min = "0"; input.max = "100"; input.value = String(pct);
-      input.setAttribute("aria-label", "Privacy X-ray: slide between Hunter and Triager view");
-      input.oninput = function () { pct = +input.value; draw(); };
-      lab.append(input, el("span", null, "Triager view"));
-      mount.appendChild(lab);
-      var grid = el("div", "xray-grid");
-      [["Ask", x.ask], ["Tier", x.tier], ["Payout", x.payout],
-       ["Report", x.report]].forEach(function (r) {
-        var c = el("div", "xray-cell " +
-          (String(r[1]).indexOf("sealed") !== -1 ? "xray-sealed" : "xray-open"));
-        c.append(el("span", null, r[0]), el("b", null, r[1]));
-        grid.appendChild(c);
-      });
-      mount.append(grid, el("p", "hint small",
-        "Mid-slider seals both numbers — ask and tier are never open together. Demo values only."));
-    }
-    draw();
-  }
-
-  // ---- DOM: trust timeline visual ----
-  function renderTrustVisual(mount, project) {
-    if (!mount) return;
-    var t = trustVisual(project, Date.now());
-    mount.textContent = "";
-    mount.appendChild(el("h3", null, "Trust timeline — public facts only"));
-    var track = el("div", "ti-trust-track");
-    t.nodes.forEach(function (node, i) {
-      var n = el("div", "ti-trust-node ti-trust-" + node.state);
-      n.append(el("span", "ti-trust-dot", node.state === "done" ? "✓" : "○"),
-        el("b", null, node.label), el("span", "hint small", node.detail));
-      track.appendChild(n);
-      if (i < t.nodes.length - 1)
-        track.appendChild(el("span", "ti-journey-arrow", "→"));
-    });
-    mount.append(track, el("p", "hint small",
-      "Bounty health " + t.health + ". No report counts, no amounts."));
-  }
-
-  // ---- DOM: role lens + privacy meter ----
-  function renderLens(mount) {
-    if (!mount) return;
-    var role = "researcher";
-    function draw() {
-      var lens = roleLens(role);
-      mount.textContent = "";
-      mount.appendChild(el("h3", null, "Role lens — preview who sees what"));
-      mount.appendChild(el("p", "hint small",
-        "Preview only: switching the lens does not switch your account role."));
-      var row = el("div", "login-roles");
-      row.setAttribute("role", "group");
-      row.setAttribute("aria-label", "Preview role lens");
-      Object.keys(LENS).forEach(function (k) {
-        var b = el("button", "login-role" + (k === role ? " on" : ""), LENS[k].label);
-        b.type = "button";
-        b.setAttribute("aria-pressed", k === role ? "true" : "false");
-        b.onclick = function () { role = k; draw(); };
-        row.appendChild(b);
-      });
-      mount.appendChild(row);
-      var meter = el("div", "ti-meter");
-      meter.append(el("b", null, "Privacy meter — " + lens.label + ": " +
-        lens.privacy.sealed + "/" + lens.privacy.total + " fields sealed (" +
-        lens.privacy.pct + "%)"), bar(lens.privacy.pct));
-      mount.appendChild(meter);
-      var ul = el("ul", "ti-fields");
-      lens.fields.forEach(function (f) {
-        var li = el("li", "ti-field ti-vis-" + f.visibility);
-        li.append(el("span", null, f.name),
-          el("b", null, f.visibility === "sealed" ? "sealed" : f.visibility));
-        ul.appendChild(li);
-      });
-      mount.append(ul, el("p", "hint small", lens.never));
-    }
-    draw();
-  }
-
-  // ---- DOM: proof strip ----
-  function renderProofStrip(mount) {
-    if (!mount) return;
-    mount.textContent = "";
-    mount.appendChild(el("span", "proof-bar-label", "Proof, not promises:"));
-    PROOF.forEach(function (p) {
-      var a = el("a", null, p.label);
-      a.href = p.href; a.target = "_blank"; a.rel = "noopener";
-      mount.appendChild(a);
-    });
-  }
-
-  // ---- DOM: payout simulator (sealed lens demo) ----
-  function renderSimulator(mount) {
-    if (!mount) return;
-    var role = "researcher", ask = 400;
-    function draw() {
-      var sim = payoutSimulator(role, ask);
-      mount.textContent = "";
-      mount.appendChild(el("h3", null, "Sealed payout simulator"));
-      var row = el("div", "login-roles");
-      [["researcher", "Hunter"], ["admin", "Triager"],
-       ["program", "Owner"], ["public", "Public"]].forEach(function (pair) {
-        var b = el("button", "login-role" + (pair[0] === role ? " on" : ""), pair[1]);
-        b.type = "button";
-        b.onclick = function () { role = pair[0]; draw(); };
-        row.appendChild(b);
-      });
-      mount.appendChild(row);
-      if (!sim.sealed) {
-        var lab = el("label", null, "Your ask (only this lens sees it)");
-        var input = el("input");
-        input.type = "range"; input.min = "1"; input.max = "10000";
-        input.value = String(ask);
-        input.setAttribute("aria-label", "Simulated ask amount");
-        var out = el("b", null, fmtNum(ask) + " mock cUSDT");
-        input.oninput = function () { ask = +input.value; draw(); };
-        lab.append(input, out);
-        mount.appendChild(lab);
-      } else {
-        mount.appendChild(el("p", "hint small",
-          "Ask sealed in this lens — bars are public caps only, nothing is sized by the ask."));
-      }
-      sim.rows.forEach(function (r) {
-        var line = el("div", "ti-sim-row");
-        line.appendChild(el("span", "ti-sim-tier", r.tier + " ≤ " + fmtNum(r.cap)));
-        var track = el("span", "ti-sim-track");
-        var capFill = el("span", "ti-sim-cap");
-        capFill.style.width = Math.max(r.capPct, 2) + "%";
-        track.appendChild(capFill);
-        if (!sim.sealed) {
-          var pay = el("span", "ti-sim-pay");
-          pay.style.width = Math.max(r.payoutPct, 1) + "%";
-          track.appendChild(pay);
-        }
-        line.append(track, el("b", null,
-          sim.sealed ? "sealed" : "pays " + fmtNum(r.payout)));
-        mount.appendChild(line);
-      });
-      mount.appendChild(el("p", "hint small",
-        "Payout = min(ask, cap), claimed once. Simulator only — no wallet, no transaction."));
-    }
-    draw();
-  }
-
-  // ---- DOM: health / scope map / gauge / freshness (project) ----
-  function renderProjectBits(mount, pr) {
-    if (!mount) return;
-    mount.textContent = "";
-    var h = bountyHealth(pr, Date.now());
-    var head = el("div", "ti-health-head");
-    head.append(el("h3", null, "Bounty health — " + h.band + " (" + h.done + "/" + h.total + ")"),
-      el("span", "badge ti-fresh-" + h.freshness.state, "● " + h.freshness.label),
-      el("span", "badge" + (h.safe.safeHarbor ? " ti-safe" : ""), h.safe.label));
-    mount.append(head, bar(h.pct));
-    var ul = el("ul", "health-list");
-    h.checks.forEach(function (c) {
-      ul.appendChild(el("li", c.ok ? "ok" : "miss", (c.ok ? "✓ " : "— ") + c.label));
-    });
-    mount.append(ul, el("p", "hint small",
-      "Public facts only — no report counts, no amounts, no activity leak."));
-    var map = scopeMap(pr);
-    if (map.inScope.length || map.outScope.length) {
-      mount.appendChild(el("h3", null, "Scope map"));
-      var grid = el("div", "ti-scope-map");
-      [["In scope — test here", map.inScope, "in"],
-       ["Out of scope — do not test", map.outScope, "out"]].forEach(function (col) {
-        var box = el("div", "ti-scope-col ti-scope-" + col[2]);
-        box.appendChild(el("h4", null, col[0]));
-        if (!col[1].length) box.appendChild(el("p", "hint small", "Nothing published."));
-        col[1].forEach(function (t) {
-          var node = el("div", "ti-scope-node");
-          node.append(el("span", "ti-scope-type", t.type), el("span", null, t.target));
-          box.appendChild(node);
-        });
-        grid.appendChild(box);
-      });
-      mount.append(grid, el("p", "hint small",
-        "Parsed from the Owner's published text for readability — the text is the rule."));
-    }
-    var g = capFundGauge(pr);
-    mount.appendChild(el("h3", null, "Cap ladder (public ceilings)"));
-    g.rows.forEach(function (r) {
-      var line = el("div", "ti-sim-row");
-      line.append(el("span", "ti-sim-tier", r.tier + " ≤ " + fmtNum(r.cap)),
-        bar(r.pct, "ti-bar-fill ti-gauge-fill"));
-      mount.appendChild(line);
-    });
-    mount.appendChild(el("p", "hint small",
-      (g.vault ? "Vault " + shortAddr(g.vault) + " · BSC testnet. " : "Vault not deployed yet. ") +
-      g.note));
-    var trustMount = el("div", "ti-trust-wrap");
-    mount.appendChild(trustMount);
-    renderTrustVisual(trustMount, pr);
-  }
-
   // ---- DOM: submission coach + duplicate radar + commitment ----
   function draftFromForm() {
     function v(id) { var n = doc.getElementById(id); return n ? n.value : ""; }
@@ -889,8 +687,7 @@
     draw();
   }
 
-  // ---- DOM: dashboard (workspace colour, blind cards, dispute,
-  //      SLA strip, gauge, export pack) ----
+  // ---- DOM: dashboard export pack ----
   function applyWorkspace(role) {
     var theme = ROLE_THEMES[role] || ROLE_THEMES.public;
     doc.body.dataset.workspaceRole = ROLE_THEMES[role] ? role : "public";
@@ -906,68 +703,9 @@
     mount.textContent = "";
     if (!me) { mount.hidden = true; return; }
     mount.hidden = false;
-    var role = me.role;
-    var theme = ROLE_THEMES[role] || ROLE_THEMES.public;
-    mount.appendChild(el("h3", null,
-      theme.label + " workspace — trio tools"));
-    // Envelope journey from the freshest own/assigned report.
-    var journeyMount = el("div", "ti-block");
-    var latest = (reports || [])[0];
-    renderJourney(journeyMount, latest ? latest.status : null);
-    mount.appendChild(journeyMount);
-    // Blind queue cards (Triager) / SLA clock strip (everyone).
-    var cards = blindQueueCards(reports, Date.now());
-    var queue = el("div", "ti-block");
-    queue.appendChild(el("h4", null, role === "admin"
-      ? "Blind queue cards — judge proof, never the ask"
-      : "SLA clock — open reports, soonest deadline first"));
-    if (!cards.length)
-      queue.appendChild(el("p", "hint small", "No open reports right now."));
-    cards.slice(0, 8).forEach(function (c) {
-      var card = el("button", "ti-blind-card");
-      card.type = "button";
-      card.append(el("b", null, c.title),
-        el("span", "hint small", c.project + " · " + c.status.replace("_", " ") +
-          (c.ageDays !== null ? " · " + c.ageDays + "d old" : "") + " · ask sealed"),
-        el("span", "rf-clock rf-" + c.clock.tone, c.clock.text));
-      card.onclick = function () { if (openReportFn) openReportFn(c.id); };
-      queue.appendChild(card);
-    });
-    mount.appendChild(queue);
-    // Dispute timeline when a dispute exists (or Hunter preview).
-    var disputed = (reports || []).filter(function (r) {
-      return r.dispute_status || r.status === "disputed";
-    })[0];
-    if (disputed || role === "researcher") {
-      var dt = disputeTimeline(disputed || {});
-      var block = el("div", "ti-block");
-      block.appendChild(el("h4", null, "Dispute timeline"));
-      var ol = el("ol", "ti-dispute");
-      dt.stages.forEach(function (s) {
-        ol.appendChild(el("li", "ti-" + s.state,
-          (s.state === "done" ? "✓ " : s.state === "current" ? "● " : "○ ") + s.label));
-      });
-      block.append(ol, el("p", "hint small", dt.note));
-      mount.appendChild(block);
-    }
-    // Owner cap/fund gauge per own project (public caps only).
-    if (role === "program" && (projects || []).length) {
-      var gaugeBlock = el("div", "ti-block");
-      gaugeBlock.appendChild(el("h4", null, "Cap ladder — your programs"));
-      (projects || []).slice(0, 4).forEach(function (pr) {
-        var g = capFundGauge(pr);
-        var h = bountyHealth(pr, Date.now());
-        var line = el("div", "ti-gauge-row");
-        line.append(el("b", null, pr.name || pr.slug || "Project"),
-          el("span", "badge ti-fresh-" + h.freshness.state, "● " + h.freshness.label),
-          el("span", "hint small", "top cap " + fmtNum(g.topCap) +
-            " · health " + h.done + "/" + h.total));
-        gaugeBlock.append(line, bar(g.rows.length ? g.rows[g.rows.length - 1].pct : 0,
-          "ti-bar-fill ti-gauge-fill"));
-      });
-      mount.appendChild(gaugeBlock);
-    }
-    // Export audit pack (sanitized JSON download + copy).
+    // One utility only: journey/queue/dispute/cap panels duplicated
+    // the workflow panel, reports list, Dispute Center and Owner
+    // dashboard, so they are gone. Export stays — nothing else does it.
     var exportBlock = el("div", "ti-block");
     exportBlock.append(el("h4", null, "Export audit pack"),
       el("p", "hint small",
@@ -989,19 +727,13 @@
   }
 
   api.renderJourney = renderJourney;
-  api.renderTrustVisual = renderTrustVisual;
-  api.renderLens = renderLens;
-  api.renderXray = renderXray;
-  api.renderProofStrip = renderProofStrip;
-  api.renderSimulator = renderSimulator;
-  api.renderProjectBits = renderProjectBits;
   api.renderDashboard = renderDashboard;
   api.applyWorkspace = applyWorkspace;
 
   function init() {
     renderJourney(doc.getElementById("tiJourney"), null);
-    // Clean cut: X-ray + public simulator mounts removed (duplicates).
-    // How example health/trust panels removed (concept repeated, QA).
+    // Dead renders (X-ray/lens/proof strip/simulator/project bits)
+    // removed — no mounts, duplicates of canonical panels.
     wireSubmitTools();
     wirePassport();
     applyWorkspace(null);

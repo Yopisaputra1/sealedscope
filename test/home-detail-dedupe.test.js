@@ -13,13 +13,13 @@ let n=0;const ok=(c,m)=>{assert.ok(c,m);n++;};
 const count=(h,s)=>h.split(s).length-1;
 const home=html.slice(html.indexOf('id="home-summary"'),html.indexOf('id="leaderboard-page"'));
 // split hero + envelope + xray, no caps/audience/lens duplicates
-ok(home.includes('class="split-hero"')&&home.includes("split-hunter")&&home.includes("split-triager"),"split hero");
+ok(!home.includes("split-hero")&&!home.includes("split-hunter")&&!home.includes("split-triager"),"split duplicate gone, journey only");
 ok(home.includes('id="tiJourney"')&&!home.includes('id="tiXray"'),"envelope only, xray cut");
 ok(!home.includes("caps-strip")&&!home.includes("tiLens")&&!home.includes("box audience"),"home dup gone");
 ok(count(home,'class="cta-primary"')===1&&count(home,'href="#/signup"')===1,"one CTA pair");
 // proof theatre once, home only
-ok(html.includes('class="proof-theatre"')&&count(html,"proof-theatre")===1,"proof theatre once");
-ok(pages.includes('"proof-bar": ["home"]'),"proof home only");
+ok(!html.includes("proof-theatre")&&count(html,'id="proof-section"')===1,"proof detail once in How");
+ok(!pages.includes("proof-bar")&&pages.includes('"proof-section": ["how"]'),"proof How only");
 ok(!pages.includes('"onboarding-section": ["how"'),"onboarding not on how");
 // xray never opens ask+tier together
 for(const p of [0,25,50,75,100]){const x=T.privacyXray(p);
@@ -37,7 +37,7 @@ ok(!html.includes("guide-fold")&&!html.includes("How to read a card"),"guide dup
 // leaderboard satu board
 ok(count(html,'id="sbLeaderboard"')===1&&!html.includes('id="sbHallOfFame"'),"one board");
 // css: split/proof surfaces on the 1360 shell, mode chip
-for(const c of [".split-hero",".proof-theatre",".xray-grid","--shell-max:1360px",
+for(const c of [".ti-journey-track","--shell-max:1360px",
   "html body .wrap{width:min(var(--shell-max),100%)",
   "html body .mode-bar{display:inline-flex;width:fit-content;max-width:100%"])
   ok(css.includes(c),"css "+c);

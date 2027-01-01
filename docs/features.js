@@ -664,7 +664,7 @@
         return;
       }
       var rows = Array.prototype.slice.call(doc.querySelectorAll(
-        "#sbTriageInboxRows .rf-row, #sbReports .sb-report"))
+        "#sbReports .sb-report"))
         .filter(function (n) { return n.offsetParent !== null; });
       if (!rows.length) return;
       e.preventDefault();

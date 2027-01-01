@@ -1,4 +1,4 @@
-// Role features: pure helpers + visible mounts per role.
+// Role features: passport/duplicate/binding only; owner/triager aggregates canonical in dashboard.
 const assert = require("assert");
 const fs = require("fs");
 const R = require("../frontend/role-features.js");
@@ -24,23 +24,6 @@ const p = R.passport([{status:"approved"},{status:"claimed"},{status:"duplicate"
   {status:"duplicate"},{status:"duplicate"},{status:"duplicate"},{status:"rejected"}]);
 ok(p.valid === 2 && p.claimed === 1 && p.points === 26, "passport 20+6 capped");
 
-// Owner tiles aggregates only.
-global.SealedScopeDashboard = require("../frontend/dashboard.js");
-const t = R.ownerTiles(
-  [{status:"submitted",created_at:"2026-12-20T00:00:00Z",projects:{sla_days:7,name:"A"}},
-   {status:"needs_info",created_at:"2026-12-31T00:00:00Z",projects:{sla_days:7,name:"A"}}],
-  [{status:"active",submissions_open:true,visibility:"public",vault_address:"0xabc"},
-   {status:"paused",submissions_open:false,visibility:"private"}], now);
-ok(t.live === 1 && t.paused === 1 && t.privatePrograms === 1 && t.vaults === 1, "owner tiles programs");
-ok(t.open === 2 && t.overdue === 1 && t.needsInfo === 1, "owner tiles reports");
-
-// Triager rows sorted by deadline, decided excluded.
-const rows = R.triageRows([
-  {id:1,title:"later",status:"triaging",created_at:"2026-12-31T00:00:00Z",projects:{sla_days:7,name:"A"}},
-  {id:2,title:"overdue",status:"submitted",created_at:"2026-12-20T00:00:00Z",projects:{sla_days:7,name:"A"}},
-  {id:3,title:"done",status:"approved",created_at:"2026-12-20T00:00:00Z",projects:{sla_days:7,name:"A"}}], now);
-ok(rows.length === 2 && rows[0].id === 2 && rows[0].clock.tone === "bad", "inbox overdue first");
-
 // Auditor binding checks.
 const vault = { caps:[0,100,500,2000,10000], program:"0x1111111111111111111111111111111111111111",
   triager:"0x2222222222222222222222222222222222222222", auditor:"0x3333333333333333333333333333333333333333" };
@@ -52,7 +35,7 @@ ok(bad.some(c => !c.pass), "binding catches same-wallet + wrong auditor + bad tx
 
 // Visible mounts per role + no amount rendering in module.
 const html = fs.readFileSync("frontend/index.html", "utf8");
-["sbCommandCenter","sbTriageInbox","sbHunterTools","sbPassportOptIn",
+["sbHunterTools","sbPassportOptIn",
  "sbDuplicateWarning","audVerifyBinding","sbPublicSeed","role-features.js"]
   .forEach(id => ok(html.includes(id), "mount " + id));
 const src = fs.readFileSync("frontend/role-features.js", "utf8");

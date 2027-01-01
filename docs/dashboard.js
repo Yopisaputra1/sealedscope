@@ -339,12 +339,7 @@
     var watching = function (pr) {
       return watch.has(String(pr.id)) || (!!pr.slug && watch.has(pr.slug));
     };
-    return {
-      all: rows.length,
-      active: rows.filter(submissionsOpen).length,
-      vault: rows.filter(function (pr) { return !!pr.vault_address; }).length,
-      watching: rows.filter(watching).length
-    };
+    return { all: rows.length, watching: rows.filter(watching).length };
   }
   // Card badges, each backed by a real field or platform rule:
   // Open/Paused from status, Sealed payout is the product rule,
@@ -397,8 +392,6 @@
       return watch.has(String(pr.id)) || (!!pr.slug && watch.has(pr.slug));
     };
     var rows = (projects || []).filter(function (pr) {
-      if (f.chip === "active" && !submissionsOpen(pr)) return false;
-      if (f.chip === "vault" && !pr.vault_address) return false;
       if (f.chip === "watching" && !watching(pr)) return false;
       if (f.submissions === "open" && !submissionsOpen(pr)) return false;
       if (f.submissions === "paused" && submissionsOpen(pr)) return false;
@@ -442,7 +435,7 @@
     var none = { controls: false, anyFacet: false,
       facets: { submissions: false, vault: false, safeHarbor: false,
         minCap: false, maxSla: false },
-      chips: { all: false, active: false, vault: false, watching: false } };
+      chips: { all: false, watching: false } };
     if (n <= 1) return none;
     var both = function (fn) {
       var yes = rows.filter(fn).length;
@@ -455,12 +448,8 @@
       });
     };
     var counts = projectFilterCounts(rows, watchSet);
-    var chips = {
-      active: counts.active > 0 && counts.active < n,
-      vault: counts.vault > 0 && counts.vault < n,
-      watching: counts.watching > 0 && counts.watching < n
-    };
-    chips.all = chips.active || chips.vault || chips.watching;
+    var chips = { watching: counts.watching > 0 && counts.watching < n };
+    chips.all = chips.watching;
     var facets = {
       submissions: both(submissionsOpen),
       vault: both(function (pr) { return !!pr.vault_address; }),
@@ -811,33 +800,6 @@
     return String(draft && draft.title || "").trim() || "Untitled draft";
   }
 
-  // Welcome guide: role-specific next steps from real state only.
-  // No credits, no KYC, no fake completion — each step is done only
-  // when the account/product state actually shows it.
-  function welcomeSteps(role, state) {
-    state = state || {};
-    if (role === "program") return [
-      { label: "Create a project", done: !!state.hasProject, hash: "#/program" },
-      { label: "Deploy and fund its vault", done: !!state.hasVault, hash: "#/program" },
-      { label: "Approve and assign a Triager", done: !!state.hasTriager, hash: "#/program" },
-      { label: "Read incoming reports (asks stay sealed)", done: !!state.hasReports, hash: "#/program" }];
-    if (role === "admin") return [
-      { label: "Get assigned to a project", done: !!state.hasProject, hash: "#/admin" },
-      { label: "Work the blind queue by SLA", done: !!state.hasReports, hash: "#/admin" },
-      { label: "Decide with a written reason", done: !!state.hasDecision, hash: "#/admin" },
-      { label: "Resolve mediation as second reviewer", done: !!state.hasMediation, hash: "#/disputes" }];
-    if (role === "auditor") return [
-      { label: "Open the Auditor page (wallet only)", done: true, hash: "#/auditor" },
-      { label: "Verify the receipt binding", done: false, hash: "#/receipt" },
-      { label: "Decrypt receipt only — severity, ask and tier stay sealed", done: false, hash: "#/auditor" }];
-    return [
-      { label: "Save your payout wallet in Settings", done: !!state.hasWallet, hash: "#/settings" },
-      { label: "Pick an in-scope project and target", done: !!state.hasProject, hash: "#/projects" },
-      { label: "Submit a sealed report", done: !!state.hasReports, hash: "#/researcher" },
-      { label: "Claim once when approved", done: !!state.hasClaim, hash: "#/researcher" }];
-  }
-
-
   // ---- Managed triage (Owner/Triager, Auditor read-only) ----
   // Signals are triage aids, never auto-decisions: spam/scope flags
   // come from readable metadata only. Claimed severity stays sealed,
@@ -896,9 +858,10 @@
       escalate: escalateReasons.length > 0, escalateReasons: escalateReasons,
       reopenable: !!report && ["approved", "resolved"].indexOf(report.status) !== -1 };
   }
+  // Lanes unique to managed triage only: overdue/unassigned live in
+  // the queue filter, mediation in the mediation filter.
   var MANAGED_LANES = ["spam", "out_of_scope", "in_scope", "duplicate_risk",
-    "sla_overdue", "sla_due_soon", "escalate", "reopen", "mediation_open",
-    "unassigned"];
+    "sla_due_soon", "escalate", "reopen"];
   function managedFilter(reports, lane, category, disputesByReport, now) {
     return (reports || []).filter(function (r) {
       if (category && String(r.category || "") !== category) return false;
@@ -909,12 +872,9 @@
         r.decision_category === "not_applicable";
       if (lane === "in_scope") return sig.scope === "in";
       if (lane === "duplicate_risk") return sig.duplicateRisk || r.status === "duplicate";
-      if (lane === "sla_overdue") return sig.sla === "overdue";
       if (lane === "sla_due_soon") return sig.sla === "due_soon";
       if (lane === "escalate") return sig.escalate;
       if (lane === "reopen") return sig.reopenable;
-      if (lane === "mediation_open") return sig.mediation === "open";
-      if (lane === "unassigned") return isOpen(r.status) && !r.assigned_to;
       return true;
     });
   }
@@ -1237,7 +1197,7 @@
     submissionCounts: submissionCounts, DRAFT_LIMIT: DRAFT_LIMIT,
     normalizeDraft: normalizeDraft, parseDrafts: parseDrafts,
     upsertDraft: upsertDraft, removeDraft: removeDraft,
-    draftTitle: draftTitle, welcomeSteps: welcomeSteps,
+    draftTitle: draftTitle,
     scopeState: scopeState, triageSignal: triageSignal,
     MANAGED_LANES: MANAGED_LANES, managedFilter: managedFilter,
     managedMetrics: managedMetrics, TRIAGE_TEMPLATES: TRIAGE_TEMPLATES,

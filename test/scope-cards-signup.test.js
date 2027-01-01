@@ -39,7 +39,6 @@ for (const dir of ["frontend", "docs"]) {
   const v = css;
   ok(css.includes("5. Responsive") && !css.includes("SHELL v"), dir + ": consolidated CSS, no version layers");
   ok(v.includes(".scope-group-in{border-left:3px solid var(--accent)}") &&
-     v.includes(".scope-row.scope-head{display:none}") &&
      v.includes(".scope-group-out .scope-row"),
      dir + ": scope In/Out separate cards");
   ok(v.includes("position:sticky;top:calc(var(--header-h) + var(--sp-4));max-height:none;overflow:visible}"),
@@ -53,7 +52,7 @@ for (const dir of ["frontend", "docs"]) {
   ok(v.includes("background:var(--accent)!important;color:var(--accent-ink)!important"),
      dir + ": Sign in solid mint incl. Home");
   ok(v.includes(".proof-step{display:inline-flex;flex-direction:column;gap:3px") &&
-     v.includes(".proof-theatre{gap:16px"),
+     !v.includes(".proof-theatre") && v.includes(".ti-journey-track"),
      dir + ": proof label air");
   ok(v.includes('body[data-page="login"] #sbStatus:empty{display:none}') &&
      v.includes("#sbSignInForm>label:first-child{margin-top:0}"),

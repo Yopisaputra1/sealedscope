@@ -75,7 +75,7 @@ ok(stats.open === 2 && stats.vaultLive === 1 && stats.highestCap === 10000,
 ok(D.projectStats([]).highestCap === 0, "empty stats honest zero");
 const fc = D.projectFilterCounts([PR("a", { vault_address: "0x1" }), PR("b")],
   new Set(["b"]));
-ok(fc.all === 2 && fc.active === 2 && fc.vault === 1 && fc.watching === 1,
+ok(fc.all === 2 && fc.watching === 1 && !("active" in fc) && !("vault" in fc),
    "filter chip counts");
 ok(D.projectBadges(PR("a", { safe_harbor: "yes" })).join() ===
    "Open,Sealed payout,Safe harbor,PoC required", "badges from real fields");

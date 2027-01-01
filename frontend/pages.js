@@ -66,7 +66,6 @@
   // with its own page lives on that page, not duplicated on Home.
   var BLOCK_PAGES = {
     "home-summary": ["home"],
-    "proof-bar": ["home"],
     "notfound-page": ["notfound"],
     "how-page": ["how"],
     "leaderboard-page": ["leaderboard"],

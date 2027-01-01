@@ -39,13 +39,13 @@ ok(signUp.includes("no access and no rights until approved") &&
    "Triager selectable but rightless before approval+assignment");
 
 // Proof bar: vault/tx/docs visible (GitHub once, in header), video/X pending.
-ok(html.includes('id="proof-bar"') &&
-   html.includes("Vault on BscScan") && html.includes("Claim tx") &&
-   html.includes("GitHub ↗") && html.includes("Docs ↗") &&
+ok(!html.includes('id="proof-bar"') && html.includes('id="proof-section"') &&
+   html.includes("Claim 400 tx") && !html.includes('aria-label="Proof"') &&
+   html.includes("GitHub ↗") && !html.includes("Docs ↗") &&
    !html.includes("Code on GitHub") &&
    !html.includes("Demo video — at submission") &&
    !html.includes("X thread — at submission"),
-   "proof bar up front, Demo/X placeholders removed (QA)");
+   "proof detail in How only, footer Proof gone");
 
 // Unknown route = 404 + scroll-top, never silent Home.
 const P = require("../frontend/pages.js");

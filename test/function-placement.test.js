@@ -232,13 +232,12 @@ ok(html.includes("Approve / revoke Triagers") && html.includes("Deploy &amp; fun
 
 // Dashboard copy is role-specific: Submission history is Hunter-only;
 // Owner sees incoming reports, Triager their queue (Yopi 2027-01-01).
-ok(!html.includes("<h4>Submission history</h4>") && html.includes('id="sbDashHistoryTitle"'),
-   "no static Submission history heading for every role");
-ok(sbJs.includes('history: "Submission history"') &&
-   sbJs.includes('history: "Reports to your projects"') &&
+ok(!html.includes('id="sbDashHistory"') && !sbJs.includes("sbDashHistory"),
+   "dashboard history duplicate of reports list removed");
+ok(sbJs.includes('title: "My dashboard"') &&
    sbJs.includes('title: "Incoming reports"') &&
-   sbJs.includes('history: "Reports in your assigned projects"'),
-   "dashboard titles per role: Hunter submissions, Owner incoming, Triager queue");
+   sbJs.includes('title: "Triage queue"'),
+   "dashboard titles per role: Hunter, Owner incoming, Triager queue");
 ok(sbJs.includes("DASH_COPY[me.role]"), "dashboard copy picked by signed-in role");
 ok(html.includes('id="sbQueueFilterLabel" hidden') &&
    sbJs.includes('$("sbQueueFilterLabel")'),
@@ -279,9 +278,10 @@ ok(walletJs.includes("addrEl.hidden = !connected") &&
 // Platform components: status pills, structured inbox rows, feed filters.
 ok(sbJs.includes("function statusPill") && sbJs.includes("pill pill-") &&
    sbJs.includes("function reportRow"), "status pill + structured report rows");
-ok(html.includes('id="sbProjectFilters"') && html.includes('data-project-filter="vault"') &&
-   html.includes('id="sbProjectSort"') && sbJs.includes("projectFilter"),
-   "project feed filter chips + sort");
+ok(html.includes('id="sbProjectFilters"') && html.includes('data-project-filter="watching"') &&
+   !html.includes('data-project-filter="vault"') && !html.includes('data-project-filter="active"') &&
+   html.includes('id="sbFilterVault"') && html.includes('id="sbProjectSort"') && sbJs.includes("projectFilter"),
+   "project feed: watching chip + vault facet once + sort");
 ok(!sbJs.includes("tier-chips") && sbJs.includes("rank-badge") &&
    sbJs.includes("empty-state"), "tier chips, leaderboard ranks, empty states");
 ok(css.includes(".pill-good") && css.includes(".row-main") &&

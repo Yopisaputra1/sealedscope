@@ -46,7 +46,7 @@ ok("program row hairline avatar40 cap updated chevron",
 ok("rows hairline inside one table surface, no card shadow",
   css.includes("html body .project-table{width:100%;max-width:none!important;display:flex!important")&&
   css.includes("border-bottom:1px solid var(--line);background:transparent")&&
-  css.includes(".box,.card,.project-card,.stat,.split-panel,.bento-card{background:var(--color-surface);border:var(--hairline);border-radius:var(--radius-md);box-shadow:none}"));
+  css.includes(".box,.card,.project-card,.stat{background:var(--color-surface);border:var(--hairline);border-radius:var(--radius-md);box-shadow:none}"));
 ok("KPI 4 equal",css.includes(".profile-stats{grid-template-columns:repeat(4,1fr)"));
 ok("submission rows 48px hairline",
   css.includes("--row-h:48px")&&css.includes(".sb-report,.sb-admin-row{min-height:var(--row-h)"));

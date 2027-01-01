@@ -26,10 +26,10 @@ ok("design doc structure + rules", design.includes("One stylesheet, one system")
    design.includes("do not append an override layer"));
 
 // Home proof strip: wrapped steps, 2-col mobile grid, no overflow.
-ok("proof steps wrapped", count(html, 'class="proof-step"') === 4);
-ok("proof mobile 2col", /\.proof-theatre\{grid-column:1\/-1;display:grid;grid-template-columns:1fr 1fr/.test(css));
+ok("proof detail once", count(html, 'id="proof-section"') === 1 && !html.includes("proof-step"));
+ok("proof theatre css gone", !css.includes(".proof-theatre"));
 // GitHub exactly once on the page (header).
-ok("github once", count(html, "github.com/Yopisaputra1/sealedscope") === 2 &&
+ok("github once", count(html, "github.com/Yopisaputra1/sealedscope") === 1 &&
    count(html, ">GitHub") === 1 && !html.includes("Code on GitHub"));
 // header: desktop brand|nav|actions; mobile GitHub/CmdK/wallet
 // hidden so logo + hamburger/Sign in fit one row.
@@ -40,12 +40,12 @@ ok("header mobile github/cmdk hidden",
 ok("banner chip wraps", css.includes("html body .mode-bar{display:inline-flex;width:fit-content;max-width:100%") &&
    css.includes("white-space:normal}"));
 // split cards top-aligned, envelope tabs fixed icon slot.
-ok("split top align", /\.split-panel\{justify-content:flex-start/.test(css));
+ok("split css gone", !css.includes(".split-panel"));
 ok("journey grid+icon slot", css.includes("grid-template-columns:repeat(5,1fr)") &&
    css.includes(".ti-journey-icon{line-height:1.15;height:24px"));
 ok("journey detail no label repeat", !trio.includes('" · " + cur.label'));
-// xray sealed/open cells.
-ok("xray cell states", trio.includes("xray-sealed") && css.includes(".xray-open{"));
+// xray render + CSS dead, pure helper only.
+ok("xray render dead", !trio.includes("xray-sealed") && !css.includes(".xray-open{"));
 // Opportunities dedupe + stats + seed + ellipsis.
 ok("opp intro dedupe", !html.includes("Open a project to read scope"));
 ok("stats compact labels", sb.includes('["Top cap · mock"') &&

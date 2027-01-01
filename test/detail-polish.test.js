@@ -32,7 +32,7 @@ ok(D.fmtDate("2027-01-01")==="1 Jan 2027"&&D.fmtDate("junk")===null,"date format
 ok(D.projectHealth({status:"active",vault_address:"0x1"}).label==="Partially ready","partial label");
 ok(!html.includes("example program is live")&&!ux.includes("See live projects"),"no live/testnet mix");
 // pill wrap
-ok(css.includes(".pill,.badge,.tier-chip,.project-status{white-space:nowrap}"),"pill nowrap");
+ok(css.includes(".pill,.badge,.project-status{white-space:nowrap}"),"pill nowrap");
 // scope prose not shattered by semicolons; target lists still split
 ok(D.scopeTargets("Vault contract; oracle feed must not be manipulated by anyone at all.","").length===1,"scope prose intact");
 ok(D.scopeTargets("https://a.example; https://b.example","").length===2,"scope target list splits");

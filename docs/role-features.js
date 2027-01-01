@@ -1,6 +1,6 @@
-// Visible per-role features (2027-01-01): Owner command center,
-// Triager dense inbox + SLA clock, Hunter duplicate early-warning +
+// Visible per-role features: Hunter duplicate early-warning +
 // reputation passport (opt-in), Auditor receipt-binding verifier.
+// Owner/Triager aggregates live once in the dashboard + reports list.
 // Pure helpers are unit-tested; DOM renderers only show data the
 // signed-in role already loaded through RLS. Amounts/asks/tiers
 // never render here.
@@ -57,46 +57,6 @@
       points: valid * 10 + Math.min(dup, 3) * 2 };
   }
 
-  function ownerTiles(reports, projects, now) {
-    var D = global.SealedScopeDashboard;
-    var open = 0, overdue = 0, needsInfo = 0, nearest = null;
-    (reports || []).forEach(function (r) {
-      if (OPEN.indexOf(r.status) !== -1) open++;
-      if (r.status === "needs_info") needsInfo++;
-      var dl = D && D.deadlineAt ? D.deadlineAt(r) : null;
-      if (dl && dl < (now || Date.now())) overdue++;
-      if (dl && (!nearest || dl < nearest)) nearest = dl;
-    });
-    var live = 0, paused = 0, priv = 0, vaults = 0;
-    (projects || []).forEach(function (p) {
-      if (p.status === "active" && p.submissions_open !== false) live++;
-      if (p.submissions_open === false || p.status === "paused") paused++;
-      if (p.visibility === "private") priv++;
-      if (p.vault_address) vaults++;
-    });
-    return { projects: (projects || []).length, live: live, paused: paused,
-      privatePrograms: priv, vaults: vaults, open: open, overdue: overdue,
-      needsInfo: needsInfo, nearestDeadline: nearest };
-  }
-
-  function triageRows(reports, now) {
-    var D = global.SealedScopeDashboard;
-    return (reports || []).filter(function (r) {
-      return OPEN.indexOf(r.status) !== -1;
-    }).map(function (r) {
-      var dl = D && D.deadlineAt ? D.deadlineAt(r) : null;
-      return { id: r.id, title: r.title, status: r.status,
-        project: r.projects && r.projects.name || "Project",
-        ageDays: r.created_at
-          ? Math.max(0, Math.floor(((now || Date.now()) - Date.parse(r.created_at)) / DAY)) : null,
-        clock: slaClock(dl, now, r.status), deadline: dl };
-    }).sort(function (a, b) {
-      if (a.deadline === null) return 1;
-      if (b.deadline === null) return -1;
-      return a.deadline - b.deadline;
-    });
-  }
-
   // Auditor binding checks over public on-chain reads only.
   function bindingChecks(vault, report, expectedAuditor, txHash) {
     var zero = /^0x0+$/;
@@ -125,8 +85,7 @@
   }
 
   var api = { slaClock: slaClock, duplicateWarning: duplicateWarning,
-    passport: passport, ownerTiles: ownerTiles, triageRows: triageRows,
-    bindingChecks: bindingChecks };
+    passport: passport, bindingChecks: bindingChecks };
   global.SealedScopeRoleFeatures = api;
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   if (typeof document === "undefined") return;
@@ -139,68 +98,11 @@
   }
   var lastReports = [], openReportFn = null;
 
-  function tile(label, value, tone) {
-    var t = el("div", "rf-tile" + (tone ? " rf-" + tone : ""));
-    t.appendChild(el("b", null, String(value)));
-    t.appendChild(el("span", null, label));
-    return t;
-  }
-
   function render(me, reports, projects, openReport) {
     lastReports = reports || []; openReportFn = openReport || null;
-    var role = me && me.role;
-    // Owner command center — one screen, aggregates only.
-    var cc = document.getElementById("sbCommandCenter");
-    if (cc) {
-      var isOwner = role === "program" && me.role_status === "approved";
-      cc.hidden = !isOwner;
-      if (isOwner) {
-        var t = ownerTiles(reports, projects, Date.now());
-        var grid = document.getElementById("sbCommandTiles");
-        grid.textContent = "";
-        grid.append(tile("Programs open (testnet)", t.live + " / " + t.projects),
-          tile("Vaults deployed", t.vaults),
-          tile("Open reports", t.open),
-          tile("SLA overdue", t.overdue, t.overdue ? "bad" : "good"),
-          tile("Waiting on Hunter", t.needsInfo),
-          tile("Paused / private", t.paused + " / " + t.privatePrograms),
-          tile("Nearest deadline", t.nearestDeadline
-            ? slaClock(t.nearestDeadline, Date.now()).text : "—"));
-        document.getElementById("sbCommandNext").textContent =
-          t.overdue ? "Next: chase the overdue queue — assign or escalate a Triager below."
-          : !t.projects ? "Next: create your first project below, then deploy and fund its vault."
-          : !t.vaults ? "Next: deploy and fund a vault so Hunters can submit sealed reports."
-          : "Next: keep Triagers assigned per project; asks and tiers stay sealed from you.";
-      }
-    }
-    // Triager dense inbox + SLA clock.
-    var inbox = document.getElementById("sbTriageInbox");
-    if (inbox) {
-      var isTriager = role === "admin" && me.role_status === "approved";
-      inbox.hidden = !isTriager;
-      if (isTriager) {
-        var list = document.getElementById("sbTriageInboxRows");
-        list.textContent = "";
-        var rows = triageRows(reports, Date.now());
-        if (!rows.length)
-          list.appendChild(el("p", "hint small",
-            "Queue clear — no open reports in your assigned projects."));
-        rows.slice(0, 20).forEach(function (r) {
-          var b = el("button", "rf-row"); b.type = "button";
-          b.appendChild(el("span", "rf-row-title", r.title));
-          b.appendChild(el("span", "rf-row-meta",
-            r.project + " · " + r.status.replace("_", " ") +
-            (r.ageDays !== null ? " · " + r.ageDays + "d old" : "")));
-          b.appendChild(el("span", "rf-clock rf-" + r.clock.tone, r.clock.text));
-          b.onclick = function () { if (openReportFn) openReportFn(r.id); };
-          list.appendChild(b);
-        });
-      }
-    }
-    // Hunter passport (opt-in) + duplicate warning state.
     var ht = document.getElementById("sbHunterTools");
     if (ht) {
-      var isHunter = role === "researcher";
+      var isHunter = !!(me && me.role === "researcher");
       ht.hidden = !isHunter;
       if (isHunter) renderPassport(me, reports);
     }

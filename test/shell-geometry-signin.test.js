@@ -32,12 +32,11 @@ for (const dir of ["frontend", "docs"]) {
   ok(v.includes(".hero:has(.formula)") &&
      v.includes("grid-template-columns:minmax(0,860px)"),
      dir + ": no empty hero right column without formula");
-  ok(v.includes("html body .proof-theatre{display:grid!important;width:100%;grid-template-columns:repeat(4,minmax(0,1fr));") &&
-     v.includes("html body #proof-bar{display:grid!important;grid-template-columns:1fr;gap:10px;width:100%"),
+  ok(!v.includes(".proof-theatre") && !v.includes("#proof-bar") && v.includes(".ti-journey-track"),
      dir + ": proof theatre/bar fill shell width");
-  ok(v.includes(".shell-trust") && html.includes('class="shell-trust"') &&
-     !privacy.includes('class="shell-trust"'),
-     dir + ": trust strip Home/How only, privacy own identity");
+  ok(!v.includes(".shell-trust") && !html.includes('class="shell-trust"') &&
+     !privacy.includes('class="shell-trust"') && !html.includes('id="proof-bar"') && html.includes('id="proof-section"'),
+     dir + ": shell-trust/proof-bar gone, proof-section canonical");
   ok(html.includes("lb-how") && html.includes('id="rcExample"') &&
      shell.includes("wireReceiptExample") &&
      shell.includes("0xe95eb427c9c3106177d86ab22858d791617e2c06"),

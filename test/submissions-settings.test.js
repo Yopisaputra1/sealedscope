@@ -58,16 +58,9 @@ ok(D.parseDrafts("not json").length === 0 && D.parseDrafts('[{"id":"a","title":"
    "draft parse safe + dedupe");
 ok(D.draftTitle({}) === "Untitled draft", "draft title fallback");
 
-// Welcome guide every POV, real-state done flags.
-for (const role of ["researcher", "program", "admin", "auditor"]) {
-  const steps = D.welcomeSteps(role, {});
-  ok(steps.length >= 3 && steps.every(s => s.label && s.hash.startsWith("#/")),
-     "welcome steps " + role);
-}
-ok(D.welcomeSteps("researcher", { hasWallet: true })[0].done === true, "welcome wallet done from state");
-ok(D.welcomeSteps("program", {})[0].done === false, "welcome not fake-done");
-ok(JSON.stringify(D.welcomeSteps("researcher", {})).toLowerCase().indexOf("kyc") === -1,
-   "welcome no KYC");
+// Workflow is the one next-actions panel; welcome duplicate gone.
+ok(!("welcomeSteps" in D) && !html0().includes("sbWelcomeGuide"), "welcome duplicate removed");
+function html0(){return require("fs").readFileSync("frontend/index.html","utf8");}
 
 // Settings route + wizard.
 ok(P.PAGES.settings && P.BLOCK_PAGES["profile-page"].includes("settings"), "settings route on profile page");
@@ -79,8 +72,7 @@ const html = read("frontend/index.html"), app = read("frontend/supabase-app.js")
 const css = read("frontend/styles.css"), modern = read("frontend/modern.js");
 for (const id of ["sbSubmissionTabs", "sbTabSubmitted", "sbTabDrafts", "sbDraftList",
   "sbSeverityFilter", "sbMediationFilter", "sbPayoutFilter", "sbScopeTarget",
-  "sbSaveDraft", "sbWelcomeGuide", "sbSettingsPaymentsBody", "sbProfileMenuSettings",
-  "sbWelcomeReopen"])
+  "sbSaveDraft", "sbWorkflow", "sbSettingsPaymentsBody", "sbProfileMenuSettings"])
   ok(html.includes('id="' + id + '"'), "html mount " + id);
 ok(html.includes("My Submissions") || app.includes('"My Submissions"'), "My Submissions title");
 ok(html.includes("1 · Project &amp; target") && html.includes("4 · Sealed numbers"), "wizard steps labelled");
@@ -96,7 +88,7 @@ ok(html.includes("No paid credits, no KYC form") && html.includes("Payments"),
    "settings payments honest, no credits/KYC");
 ok(!/buy credits|purchase credits|verify your identity|upload.*passport|government id/i.test(html + app),
    "no paid credits / fake KYC anywhere");
-ok(css.includes(".submission-tabs") && css.includes(".welcome-guide") &&
+ok(css.includes(".submission-tabs") && css.includes(".workflow-panel") &&
    css.includes(".settings-nav") && css.includes("@media (max-width:760px)"),
    "css tabs/welcome/settings + mobile stack");
 ok(html.includes("Auditor workflow") && html.includes("receipt only"), "auditor welcome guide");

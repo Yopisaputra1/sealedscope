@@ -121,7 +121,7 @@ const home = html.slice(html.indexOf('id="home-summary"'),
 ok(!home.includes("Who does what") &&
    (home.match(/box feature/g) || []).length <= 10,
    "home feature wall cut");
-ok(home.includes("Hunter sees") && home.includes("Triager sees") && home.includes('id="tiJourney"') &&
+ok(!home.includes("Hunter sees") && !home.includes("Triager sees") && home.includes('id="tiJourney"') &&
    !home.includes('id="tiXray"') && home.includes("Browse opportunities"),
    "home split hero + journey + xray + CTA, no wall");
 

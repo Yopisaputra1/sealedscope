@@ -16,7 +16,7 @@
 <meta name="twitter:description" content="Private bug-bounty payouts on BSC testnet: sealed ask, blind triage, payout = min(ask, cap).">
 <meta name="twitter:image" content="https://yopisaputra1.github.io/sealedscope/logo.svg">
 <link rel="icon" href="logo.svg" type="image/svg+xml">
-<link rel="stylesheet" href="styles.css?v=20270102-clean2">
+<link rel="stylesheet" href="styles.css?v=20270102-clean5">
 <script>/* Stamp the hash route before first paint: page blocks are
    CSS-gated on it, so Sign in never renders inside Projects (or any
    wrong page) while deferred scripts / CDNs are still loading. */
@@ -55,11 +55,6 @@ document.documentElement.dataset.route=(!h||h==="#"||h==="#/")?"home":(m&&ok[m[1
 </div>
 </div>
 
-<section id="proof-bar" style="display:none" aria-label="Public proof">
-  <span class="proof-theatre"><span class="proof-step"><b>500</b><span>funded</span></span><i>→</i><span class="proof-step"><b>400</b><span>sealed ask</span></span><i>→</i><span class="proof-step"><b>blind</b><span>tier 2</span></span><i>→</i><span class="proof-step"><b>400</b><span>claimed once</span></span></span>
-  <span class="proof-links"><a href="https://testnet.bscscan.com/address/0xe95eb427c9c3106177d86ab22858d791617e2c06">Vault on BscScan ↗</a><a href="https://testnet.bscscan.com/tx/0x356a467995726e037b75bb8b21af7f748127a077cbdd066fe99e038d6c6f5985">Claim tx ↗</a><a href="https://github.com/Yopisaputra1/sealedscope#readme">Docs ↗</a></span>
-</section>
-
 <section id="notfound-page" style="display:none" aria-label="Page not found">
   <div class="box">
     <p>No page matches <code id="notfoundPath"></code>. Check the link, or start from a real page:</p>
@@ -77,12 +72,8 @@ document.documentElement.dataset.route=(!h||h==="#"||h==="#/")?"home":(m&&ok[m[1
     <a class="cta-secondary" href="#/signup">Create account — Hunter or Owner</a>
     <span class="hint small">No account needed to look around.</span>
   </div>
-  <div class="split-hero" aria-label="Hunter versus Triager — neither sees the other's number">
-    <div class="split-panel split-hunter"><span class="split-tag">Hunter sees</span><b>Ask 400</b><span>own sealed ask + severity</span><span class="split-mid">Claims once after blind approval. Decrypts own receipt — tier never opens.</span><span class="split-sealed"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10" width="14" height="10" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3" fill="none" stroke="currentColor" stroke-width="2"/></svg> tier sealed</span></div>
-    <div class="box ti-home split-envelope" id="tiJourney" aria-label="Sealed envelope journey — tap each hand-off"></div>
-    <div class="split-panel split-triager"><span class="split-tag">Triager sees</span><b>Blind tier</b><span>impact + proof only</span><span class="split-mid">Written reason, duplicate check, SLA clock. Ask never opens — no shading the tier.</span><span class="split-sealed"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10" width="14" height="10" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3" fill="none" stroke="currentColor" stroke-width="2"/></svg> ask sealed</span></div>
-  </div>
-  <p class="note home-limits"><b>Honest limits:</b> amounts are private, metadata (addresses, timing, status) is public. Report text and chat are access-controlled plaintext, not end-to-end encrypted — never put amounts or secrets there. Before you create an account: decide scope/caps/SLA (teams) or read the project rules first (Hunters).</p>
+  <div class="box ti-home" id="tiJourney" aria-label="Sealed envelope journey — tap each hand-off"></div>
+  <p class="note home-limits"><b>Honest limits:</b> amounts are private, metadata (addresses, timing, status) is public. Before you create an account: decide scope/caps/SLA (teams) or read the project rules first (Hunters).</p>
 </section>
 
 <section id="leaderboard-page" style="display:none" aria-label="Hunter leaderboard">
@@ -140,8 +131,6 @@ document.documentElement.dataset.route=(!h||h==="#"||h==="#/")?"home":(m&&ok[m[1
     </div>
     <div class="filter-chips" id="sbProjectFilters" hidden role="group" aria-label="Filter projects">
       <button type="button" class="chip on" data-project-filter="all" aria-pressed="true">All projects</button>
-      <button type="button" class="chip" data-project-filter="active" aria-pressed="false">Open for reports</button>
-      <button type="button" class="chip" data-project-filter="vault" aria-pressed="false">Vault deployed</button>
       <button type="button" class="chip" data-project-filter="watching" aria-pressed="false">Watching</button>
       <button type="button" class="chip" id="sbProjectClear" hidden>Clear filters</button>
     </div>
@@ -262,10 +251,6 @@ document.documentElement.dataset.route=(!h||h==="#"||h==="#/")?"home":(m&&ok[m[1
         <li><b>Auditor</b> — no account; wallet-only receipt decrypt, disclosed before submit.</li>
       </ul>
       <p>Amounts stay sealed; report text and chat are access-controlled plaintext.</p>
-      <div class="aside-proof"><b>Already proven on testnet</b>
-      <a href="https://testnet.bscscan.com/address/0xe95eb427c9c3106177d86ab22858d791617e2c06">Vault on BscScan ↗</a>
-      <a href="https://testnet.bscscan.com/tx/0x356a467995726e037b75bb8b21af7f748127a077cbdd066fe99e038d6c6f5985">Claim 400 tx ↗</a>
-      <span>Triager decrypt: denied. Auditor: receipt only.</span></div>
     </aside>
     <div id="sbAuthForm">
     <div id="sbSignInForm">
@@ -320,16 +305,10 @@ document.documentElement.dataset.route=(!h||h==="#"||h==="#/")?"home":(m&&ok[m[1
   <div id="sbApp" hidden>
     <p class="hint"><b id="sbWho"></b></p>
     <p class="hint small" id="sbPendingNote" hidden></p>
-    <section id="sbWelcomeGuide" class="welcome-guide" aria-label="Welcome guide" hidden></section>
     <section id="sbWorkflow" class="workflow-panel" aria-label="Workflow and next actions" hidden></section>
     <section id="sbOwnerTools" class="dashboard" aria-label="Project Owner tools" hidden>
       <h3>Project Owner tools</h3>
       <p class="hint small" id="sbOwnerToolsStatus">Create a project, deploy and fund its vault, approve Triagers, then assign them per project. You never approve reports or see asks — that separation is the product.</p>
-      <div id="sbCommandCenter" hidden>
-        <h4>Command center</h4>
-        <div id="sbCommandTiles" class="rf-tiles"></div>
-        <p class="hint small" id="sbCommandNext" role="status"></p>
-      </div>
       <div class="btn-row">
         <button type="button" class="next" id="sbOwnerGoCreate">1 · Create project</button>
         <button type="button" id="sbOwnerGoVault">2 · Deploy &amp; fund vault</button>
@@ -341,21 +320,12 @@ document.documentElement.dataset.route=(!h||h==="#"||h==="#/")?"home":(m&&ok[m[1
       <h3 id="sbDashTitle">My dashboard</h3>
       <p class="hint small" id="sbDashHint">Your projects and triage deadlines (submitted date + project SLA). Amounts stay sealed — never shown here.</p>
       <div id="sbDashStats" class="profile-stats"></div>
-      <section id="sbTriageInbox" hidden aria-label="Triage inbox">
-        <h4>Triage inbox — SLA clock</h4>
-        <p class="hint small">Open reports in your assigned projects, soonest deadline first. You approve blind — asks never show here.</p>
-        <p class="hint small">Keyboard: <b>j</b> next · <b>k</b> previous · <b>o</b>/Enter open · <b>/</b> search · <b>?</b> help. Approve/reject stay deliberate clicks.</p>
-        <p class="hint small" id="sbTriageKeyStatus" role="status" aria-live="polite"></p>
-        <div id="sbTriageInboxRows"></div>
-      </section>
       <section id="sbHunterTools" hidden aria-label="Hunter tools">
         <h4>Reputation passport</h4>
         <label class="check-row" for="sbPassportOptIn"><input id="sbPassportOptIn" type="checkbox"> Show my points-only passport card (opt-in, this device)</label>
         <div id="sbPassportCard" class="box"></div>
         <p class="hint small">Duplicate early-warning runs on the submit form against your own report history — a flag, never an auto-reject.</p>
       </section>
-      <h4 id="sbDashHistoryTitle">Reports</h4>
-      <div id="sbDashHistory" class="sb-reports"><p class="hint small">Loading…</p></div>
       <section id="tiDashboard" hidden aria-label="Trio workspace tools"></section>
       <div id="sbClaimHistoryBlock" hidden>
       <h4>Payout / claim history</h4>
@@ -392,7 +362,7 @@ document.documentElement.dataset.route=(!h||h==="#"||h==="#/")?"home":(m&&ok[m[1
       <div id="sbManagedMetrics" class="profile-stats"></div>
       <div class="submission-filters">
         <span><label for="sbManagedLane">Triage lane</label>
-        <select id="sbManagedLane"><option value="">All lanes</option><option value="spam">Spam / low-signal risk</option><option value="out_of_scope">Out-of-scope signal</option><option value="in_scope">In-scope match</option><option value="duplicate_risk">Duplicate risk</option><option value="sla_overdue">SLA overdue</option><option value="sla_due_soon">SLA due soon</option><option value="escalate">Escalate</option><option value="reopen">Reopen candidates</option><option value="mediation_open">Mediation open</option><option value="unassigned">Unassigned</option></select></span>
+        <select id="sbManagedLane"><option value="">All lanes</option><option value="spam">Spam / low-signal risk</option><option value="out_of_scope">Out-of-scope signal</option><option value="in_scope">In-scope match</option><option value="duplicate_risk">Duplicate risk</option><option value="sla_due_soon">SLA due soon</option><option value="escalate">Escalate</option><option value="reopen">Reopen candidates</option></select></span>
         <span><label for="sbManagedCategory">Category (severity sealed)</label>
         <select id="sbManagedCategory"><option value="">Category: any</option><option>Access control</option><option>Reentrancy</option><option>Price / oracle</option><option>Accounting / rounding</option><option>Authentication</option><option>Injection</option><option>Logic error</option><option>Denial of service</option><option>Other</option></select></span>
       </div>
@@ -410,11 +380,11 @@ document.documentElement.dataset.route=(!h||h==="#"||h==="#/")?"home":(m&&ok[m[1
       </div>
       <p class="hint small" id="sbQuickStatus" role="status"></p>
     </section>
+    <p class="hint small" id="sbTriageKeyHint" hidden>Keyboard: <b>j</b> next · <b>k</b> previous · <b>o</b>/Enter open · <b>/</b> search · <b>?</b> help. Approve/reject stay deliberate clicks.</p>
+    <p class="hint small" id="sbTriageKeyStatus" role="status" aria-live="polite" hidden></p>
     <label for="sbReportSearch">Search reports</label>
     <input id="sbReportSearch" type="text" placeholder="Search title or project…">
     <div class="filter-chips" id="sbStatusChips" role="group" aria-label="Filter reports by status"></div>
-    <label for="sbReportFilter" class="sr-only">Filter by status</label>
-    <select id="sbReportFilter"><option value="">All statuses</option><option value="submitted">Submitted</option><option value="triaging">Triaging</option><option value="needs_info">Needs info</option><option value="approved">Approved</option><option value="duplicate">Duplicate</option><option value="rejected">Rejected</option><option value="retesting">Retesting</option><option value="resolved">Resolved</option><option value="claimed">Claimed</option></select>
     <div class="submission-filters" aria-label="Submission filters">
       <span><label for="sbSeverityFilter">Severity</label>
       <select id="sbSeverityFilter"><option value="">Severity: any</option><option value="1">Low</option><option value="2">Medium</option><option value="3">High</option><option value="4">Critical</option><option value="unlabelled">Unlabelled on this device</option></select></span>
@@ -669,8 +639,7 @@ document.documentElement.dataset.route=(!h||h==="#"||h==="#/")?"home":(m&&ok[m[1
       <p class="hint small">Ask and claim amounts are never shown here or publicly — reputation is flat points from valid reports (10 each, +2 per duplicate), never tier or money.</p>
       <h3 id="sbSettingsPayments">Payments</h3>
       <div id="sbSettingsPaymentsBody" class="box"></div>
-      <p class="hint small">No paid credits, no KYC form, no bank details here. This is a BSC testnet demo with mock cUSDT and no real funds; payout amounts stay sealed and are claimed once from the Hunter wallet when approved.</p>
-      <div class="btn-row"><button type="button" class="retry" id="sbWelcomeReopen">Show welcome guide again</button></div>
+      <p class="hint small">No paid credits, no KYC form, no bank details here. Payout amounts stay sealed and are claimed once from the Hunter wallet when approved.</p>
       <details class="fold" id="sbMfaBlock">
         <summary>Two-factor authentication (TOTP)</summary>
         <p class="hint small">Add an authenticator app as a second factor for this account. Enrolling shows the QR code and secret once — save them in your authenticator, then enter the 6-digit code to verify. Honest limit: this demo does not yet require the second factor at sign-in (no aal2 gate), so it protects the factor setup, not every session — that gate comes before mainnet.</p>
@@ -947,8 +916,6 @@ document.documentElement.dataset.route=(!h||h==="#"||h==="#/")?"home":(m&&ok[m[1
       <li>Claim amounts are never used to rank hunters — they stay private.</li>
     </ul></div>
   </div>
-
-  <p class="note"><b>Honest limits.</b> Amounts are private, metadata is not: wallet addresses, timing, status and report hash are public. Report title/summary and chat in the web app are stored as <b>plaintext</b> in the Supabase database, protected by row-level security — <b>not</b> end-to-end encrypted. Only the on-chain severity/ask/tier/claim handles are FHE-sealed, so never paste an ask amount or secrets into a report or chat. This is a BSC <b>testnet</b> demo with a <b>mock cUSDT</b> (contract cUSDCMock), not audited, no real funds. Auditor FHE ACL grants are permanent and cannot be revoked; the auditor is set by the Project Owner and must be disclosed before submit, so submitting is consent to that auditor decrypting the receipt/entitlement only; changing the auditor later does not revoke grants already given.</p>
 </details>
 
 <details class="fold card-fold" id="proof-section" style="display:none">
@@ -995,46 +962,39 @@ document.documentElement.dataset.route=(!h||h==="#"||h==="#/")?"home":(m&&ok[m[1
   <p class="note"><b>Why FHE?</b> The contract itself must compute min(ask, cap) while both numbers stay sealed — no trusted server, no reveal-then-pay step. A triager who could read the ask first could shade the tier against it; FHE removes that last-mover advantage, and caps committed in the constructor (no setter) stop the Project Owner moving the price after seeing an offer. Without FHE, the fairness property breaks.</p>
 </details>
 
-<section class="shell-trust" aria-label="Public proof">
-  <a href="https://testnet.bscscan.com/address/0xe95eb427c9c3106177d86ab22858d791617e2c06"><b>Vault on BscScan ↗</b><span>Real BSC testnet vault. Caps 0 / 100 / 500 / 2,000 / 10,000 locked at deploy, no setter.</span></a>
-  <a href="https://testnet.bscscan.com/tx/0x356a467995726e037b75bb8b21af7f748127a077cbdd066fe99e038d6c6f5985"><b>Claim tx ↗</b><span>Funded 500 → sealed ask 400 → blind tier 2 (cap 500) → claimed 400 = min(ask, cap).</span></a>
-  <div><b>Who sees what</b><span>Ask, severity, tier and payout stay FHE-sealed. Report text and chat are access-controlled plaintext — never put amounts there.</span></div>
-</section>
 <nav class="bottom-nav" aria-label="Mobile">
   <a href="#/home" data-bottom-page="home">Home</a>
-  <a href="#/projects" data-bottom-page="projects">Programs</a>
-  <a href="#/how" data-bottom-page="how">How</a>
-  <a href="#/leaderboard" data-bottom-page="leaderboard">Board</a>
-  <a href="#/receipt" data-bottom-page="receipt">Verify</a>
+  <a href="#/projects" data-bottom-page="projects" aria-label="Opportunities">Projects</a>
+  <a href="#/how" data-bottom-page="how" aria-label="How it works">How</a>
+  <a href="#/leaderboard" data-bottom-page="leaderboard" aria-label="Leaderboard">Board</a>
+  <a href="#/receipt" data-bottom-page="receipt" aria-label="Verify receipt">Verify</a>
 </nav>
 <footer class="site-footer">
-  <div class="footer-brand"><a class="brand" href="#/home" aria-label="SealedScope home"><svg class="brand-mark footer-mark" viewBox="0 0 48 48" aria-hidden="true"><rect width="48" height="48" rx="11" fill="#26344a"/><path d="M10 16v-3a3 3 0 0 1 3-3h3M32 10h3a3 3 0 0 1 3 3v3M38 32v3a3 3 0 0 1-3 3h-3M16 38h-3a3 3 0 0 1-3-3v-3" fill="none" stroke="#c9d8ea" stroke-width="3" stroke-linecap="round"/><rect x="14" y="17" width="20" height="14" rx="2.5" fill="none" stroke="#ffffff" stroke-width="3"/><path d="M15.5 19.5 24 26l8.5-6.5" fill="none" stroke="#84d8c2" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><circle cx="24" cy="26" r="2.6" fill="#84d8c2"/></svg><span class="logo">Sealed<b>Scope</b></span></a><span>Sealed bug-bounty payouts · BNB Privacy Hackathon, Zama track. Testnet demo, mock cUSDT, no real funds.</span></div>
-  <nav class="footer-col" aria-label="Product"><b>Product</b><a href="#/projects">Opportunities</a><a href="#/how">How it works</a><a href="#/leaderboard">Leaderboard</a><a href="#/receipt">Verify receipt</a></nav>
-  <nav class="footer-col" aria-label="Proof"><b>Proof</b><a href="https://testnet.bscscan.com/address/0xe95eb427c9c3106177d86ab22858d791617e2c06">Vault on BscScan ↗</a><a href="https://testnet.bscscan.com/tx/0x356a467995726e037b75bb8b21af7f748127a077cbdd066fe99e038d6c6f5985">Claim tx ↗</a><a href="#/receipt">Verify a receipt</a></nav>
+  <div class="footer-brand"><a class="brand" href="#/home" aria-label="SealedScope home"><svg class="brand-mark footer-mark" viewBox="0 0 48 48" aria-hidden="true"><rect width="48" height="48" rx="11" fill="#26344a"/><path d="M10 16v-3a3 3 0 0 1 3-3h3M32 10h3a3 3 0 0 1 3 3v3M38 32v3a3 3 0 0 1-3 3h-3M16 38h-3a3 3 0 0 1-3-3v-3" fill="none" stroke="#c9d8ea" stroke-width="3" stroke-linecap="round"/><rect x="14" y="17" width="20" height="14" rx="2.5" fill="none" stroke="#ffffff" stroke-width="3"/><path d="M15.5 19.5 24 26l8.5-6.5" fill="none" stroke="#84d8c2" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><circle cx="24" cy="26" r="2.6" fill="#84d8c2"/></svg><span class="logo">Sealed<b>Scope</b></span></a><span>Sealed bug-bounty payouts · BNB Privacy Hackathon, Zama track.</span></div>
   <nav class="footer-col footer-links" aria-label="Legal"><b>Legal</b><a href="#/auditor">Auditor (wallet only)</a><a href="privacy.html">Privacy</a><a href="privacy.html#terms">Terms</a></nav>
 </footer>
 </main>
 
-<script src="config.js?v=20270102-clean2"></script>
+<script src="config.js?v=20270102-clean5"></script>
 <script src="https://cdn.jsdelivr.net/npm/ethers@6.18.0/dist/ethers.umd.min.js"></script>
-<script src="vault-artifact.js?v=20270102-clean2"></script>
-<script src="vault.js?v=20270102-clean2" defer></script>
-<script src="pages.js?v=20270102-clean2" defer></script>
-<script src="auditor.js?v=20270102-clean2" defer></script>
+<script src="vault-artifact.js?v=20270102-clean5"></script>
+<script src="vault.js?v=20270102-clean5" defer></script>
+<script src="pages.js?v=20270102-clean5" defer></script>
+<script src="auditor.js?v=20270102-clean5" defer></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="ux-batch.js?v=20270102-clean2" defer></script>
-<script src="simulator.js?v=20270102-clean2" defer></script>
-<script src="app.js?v=20270102-clean2" defer></script>
-<script src="profile.js?v=20270102-clean2" defer></script>
-<script src="auth-providers.js?v=20270102-clean2" defer></script>
-<script src="dashboard.js?v=20270102-clean2" defer></script>
-<script src="triage-intel.js?v=20270102-clean2" defer></script>
-<script src="role-features.js?v=20270102-clean2" defer></script>
-<script src="trio-ideas.js?v=20270102-clean2" defer></script>
-<script src="features.js?v=20270102-clean2" defer></script>
-<script src="supabase-app.js?v=20270102-clean2" defer></script>
-<script src="wallet.js?v=20270102-clean2" defer></script>
-<script src="shell.js?v=20270102-clean2" defer></script>
-<script src="modern.js?v=20270102-clean2" defer></script>
+<script src="ux-batch.js?v=20270102-clean5" defer></script>
+<script src="simulator.js?v=20270102-clean5" defer></script>
+<script src="app.js?v=20270102-clean5" defer></script>
+<script src="profile.js?v=20270102-clean5" defer></script>
+<script src="auth-providers.js?v=20270102-clean5" defer></script>
+<script src="dashboard.js?v=20270102-clean5" defer></script>
+<script src="triage-intel.js?v=20270102-clean5" defer></script>
+<script src="role-features.js?v=20270102-clean5" defer></script>
+<script src="trio-ideas.js?v=20270102-clean5" defer></script>
+<script src="features.js?v=20270102-clean5" defer></script>
+<script src="supabase-app.js?v=20270102-clean5" defer></script>
+<script src="wallet.js?v=20270102-clean5" defer></script>
+<script src="shell.js?v=20270102-clean5" defer></script>
+<script src="modern.js?v=20270102-clean5" defer></script>
 </body>
 </html>

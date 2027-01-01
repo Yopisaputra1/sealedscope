@@ -30,7 +30,7 @@ const rows = [
   { slug: "c", status: "active", visibility: "private", tier_caps: [0, 1, 2, 3, 9] },
 ];
 ok(D.projectStats(rows).open === 2, "stats open excludes paused");
-ok(D.projectFilterCounts(rows, new Set()).active === 2, "filter count excludes paused");
+ok(D.filterProjects(rows, { submissions: "open" }, new Set()).length === 2, "submissions facet excludes paused");
 
 // Migration: server-side gates, not UI hiding.
 const mig = read("supabase/migration-pause-private.sql");

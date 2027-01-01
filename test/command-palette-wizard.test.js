@@ -51,7 +51,7 @@ ok(css.includes(".pw-row{align-items:stretch;grid-template-columns:minmax(0,1fr)
 ok(css.includes(".login-roles{display:grid;grid-template-columns:repeat(3,1fr)") &&
    css.includes("html body .login-roles{grid-template-columns:repeat(3,minmax(0,1fr))}"),
    "segmented role picker 3 across, no orphan");
-ok(css.includes(".status-dot") && css.includes(".chip-count") &&
+ok(!css.includes(".status-dot") && css.includes(".chip-count") &&
    css.includes("@keyframes skeleton-slide") &&
    css.includes("position:sticky;top:calc(var(--header-h) + var(--sp-4))"), "dot/count/skeleton/rail");
 

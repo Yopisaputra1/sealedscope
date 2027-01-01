@@ -83,11 +83,11 @@
   let visibleReportIds = [];
   const DRAFT_KEY = "sealedscope-submit-draft-v1";
   // Immunefi logged-in layer state: mediation map (dispute lane),
-  // Submitted/Drafts tab, current device draft, welcome signature.
+  // Submitted/Drafts tab and current device draft.
   let disputesByReport = {};
   let submissionTab = "submitted";
+  let reportStatusFilter = "";
   let currentDraftId = null;
-  let welcomeSig = "";
   const RETURN_KEY = "sealedscope-return-to-v1";
   async function audit(projectId, action, tx, wallet) {
     try { await sb.from('vault_events').insert({ project_id: projectId, actor_id: me.id, action, tx_hash: tx || null, wallet: wallet || null }); } catch (e) { /* audit table may need migration; on-chain tx is the proof */ }
@@ -256,6 +256,8 @@
     paintProfileMenu();
     const qf = $("sbQueueFilter"); if (qf) qf.hidden = !(me && me.role === "admin");
     const qfl = $("sbQueueFilterLabel"); if (qfl) qfl.hidden = !(me && me.role === "admin");
+    const tkh = $("sbTriageKeyHint"); if (tkh) tkh.hidden = !(me && me.role === "admin");
+    const tks = $("sbTriageKeyStatus"); if (tks) tks.hidden = !(me && me.role === "admin");
     const isTriager = !!(me && me.role === "admin" && me.role_status === "approved");
     ["sbReportProjectFilter", "sbReportProjectFilterLabel", "sbReportSort",
      "sbReportSortLabel", "sbSavedViews", "sbBulkBar"].forEach(id => {
@@ -292,7 +294,7 @@
       ["sbTitle","sbSummary","sbAsset","sbImpact","sbSteps","sbRootCause","sbCwe","sbAsk","sbReportFiles","sbSubmitStatus","sbSubmitQuota"].forEach(id => {
         const el = $(id); if (el) { if ("value" in el) el.value = ""; el.textContent = ""; }
       });
-      ["sbDashStats", "sbDashHistory", "sbDashProjects", "sbOwnerStats", "sbOwnerProjects", "sbOwnerWorkload"].forEach(id => {
+      ["sbDashStats", "sbDashProjects", "sbOwnerStats", "sbOwnerProjects", "sbOwnerWorkload"].forEach(id => {
         const el = $(id); if (el) el.textContent = "";
       });
       const pd = $("sbProfileDetail"); if (pd) pd.textContent = "";
@@ -309,7 +311,6 @@
           .forEach(k => window.localStorage.removeItem(k));
       } catch (e) { /* storage off */ }
       disputesByReport = {}; submissionTab = "submitted"; currentDraftId = null;
-      const wg = $("sbWelcomeGuide"); if (wg) { wg.hidden = true; wg.textContent = ""; }
       const wf = $("sbWorkflow"); if (wf) { wf.hidden = true; wf.textContent = ""; }
       const dl = $("sbDraftList"); if (dl) dl.textContent = "";
       ["sbPassword", "sbUpPassword"].forEach(id => { const el = $(id); if (el) el.value = ""; });
@@ -358,7 +359,6 @@
     const sevNote = $("sbSeverityNote"); if (sevNote) sevNote.hidden = !isHunter;
     if (!isHunter) submissionTab = "submitted";
     paintSubmissionTabs();
-    renderWelcomeGuide();
     renderWorkflow();
     renderSettingsPayments();
     // Role features: hunter creates own reports; admin triages
@@ -1739,8 +1739,7 @@
       lab.append(cb,el("span",null,t)); check.appendChild(lab); chkBoxes.push(cb);
     });
     const chkProg=el("p","hint small",""); chkProg.setAttribute("role","status");
-    check.append(chkProg,
-      el("p","hint small","Honest limits: testnet + mock token, not audited, amounts sealed but addresses/timing/status public, report text access-controlled not end-to-end encrypted."));
+    check.append(chkProg);
     aside.appendChild(check);
     const checklistDone=()=>{
       const st=chkBoxes.map(c=>c.checked);
@@ -2019,7 +2018,7 @@
      ["Network","BSC testnet"]]
      .forEach(([k,v])=>{const f=el("div","stat");f.append(el("b",null,v),el("span",null,k));box.appendChild(f);});
     const counts=D?D.projectFilterCounts(projects,watchlist()):{};
-    const labels={all:"All projects",active:"Open for reports",vault:"Vault deployed",watching:"Watching"};
+    const labels={all:"All projects",watching:"Watching"};
     document.querySelectorAll("[data-project-filter]").forEach(chip=>{
       const f=chip.dataset.projectFilter;
       chip.textContent="";
@@ -2054,7 +2053,7 @@
     const vis=D&&D.facetVisibility?D.facetVisibility(projects,watchlist())
       :{controls:projects.length>1,anyFacet:true,
         facets:{submissions:1,vault:1,safeHarbor:1,minCap:1,maxSla:1},
-        chips:{all:1,active:1,vault:1,watching:1}};
+        chips:{all:1,watching:1}};
     [["sbFilterSubmissions","submissions"],["sbFilterVault","vault"],
      ["sbFilterSafeHarbor","safeHarbor"],["sbFilterMinCap","minCap"],
      ["sbFilterMaxSla","maxSla"]].forEach(([id,k])=>{
@@ -2423,7 +2422,7 @@
       renderProjects();
     };
   });
-  ["sbReportSearch", "sbReportFilter", "sbQueueFilter", "sbReportProjectFilter", "sbReportSort"].forEach(id => {
+  ["sbReportSearch", "sbQueueFilter", "sbReportProjectFilter", "sbReportSort"].forEach(id => {
     const el = $(id);
     if (el) el.addEventListener("input", () => loadReports());
     if (el) el.addEventListener("change", () => loadReports());
@@ -2880,13 +2879,13 @@
   }, 30000);
 
 
-  // Status filter chips with live counts (inbox pattern). Chips and
-  // the select stay in sync; the select remains for assistive tech.
+  // Status filter chips with live counts — the one status control
+  // (no duplicate select); aria-pressed carries the state.
   function renderStatusChips() {
     const wrap = $("sbStatusChips"), D = window.SealedScopeDashboard;
     if (!wrap || !D) return;
     const counts = D.statusCounts(reports);
-    const current = $("sbReportFilter")?.value || "";
+    const current = reportStatusFilter;
     wrap.textContent = "";
     [["", "All"]].concat(D.STATUS_ORDER.map(st => [st, D.statusLabel(st)]))
       .forEach(([value, label]) => {
@@ -2900,8 +2899,7 @@
         c.className = "chip-count"; c.textContent = counts[value] ?? 0;
         chip.appendChild(c);
         chip.onclick = () => {
-          const sel = $("sbReportFilter");
-          if (sel) sel.value = value;
+          reportStatusFilter = value;
           reportsShown = 20;
           loadReports();
         };
@@ -2910,10 +2908,9 @@
   }
 
 
-  // ---- Immunefi logged-in layer: drafts, severity labels, welcome ----
+  // ---- Immunefi logged-in layer: drafts, severity labels ----
   const draftsKey = () => "sealedscope-drafts-v2-" + (me ? me.id : "anon");
   const severityKey = () => "sealedscope-severity-labels-v1-" + (me ? me.id : "anon");
-  const welcomeKey = () => "sealedscope-welcome-dismissed-v1-" + (me ? me.id : "anon");
   function readDrafts() {
     const D = window.SealedScopeDashboard;
     if (!me || !D) return [];
@@ -3030,62 +3027,8 @@
     if (manual) say("Draft saved on this device (readable fields only — ask, severity and files are never drafted). Find it under My Submissions → Drafts.");
     return draft;
   }
-  function welcomeState() {
-    const D = window.SealedScopeDashboard;
-    return {
-      hasWallet: !!(me && me.wallet_address),
-      hasProject: me && me.role === "program" ? myProjects.length > 0
-        : me && me.role === "admin" ? myAssignedProjects.size > 0 || reports.length > 0
-        : reports.length > 0 || readDrafts().some(d => d.projectId),
-      hasVault: myProjects.some(pr => !!pr.vault_address),
-      hasTriager: myProjects.some(pr => !!pr.triager_address) || adminsList.length > 0,
-      hasReports: reports.length > 0,
-      hasDecision: reports.some(r => D && D.isDecided(r.status)),
-      hasMediation: Object.keys(disputesByReport).length > 0,
-      hasClaim: reports.some(r => r.status === "claimed")
-    };
-  }
-  function renderWelcomeGuide() {
-    const mount = $("sbWelcomeGuide"), D = window.SealedScopeDashboard;
-    if (!mount || !D || !me) return;
-    let dismissed = false;
-    try { dismissed = window.localStorage.getItem(welcomeKey()) === "1"; } catch (e) {}
-    if (dismissed) { mount.hidden = true; welcomeSig = ""; return; }
-    const steps = D.welcomeSteps(me.role, welcomeState());
-    const sig = me.role + steps.map(x => x.done ? "1" : "0").join("");
-    if (sig === welcomeSig && !mount.hidden) return;
-    welcomeSig = sig;
-    mount.hidden = false; mount.textContent = "";
-    const head = document.createElement("div"); head.className = "welcome-head";
-    const h = document.createElement("h3");
-    h.textContent = "Welcome — " + (roleLabel[me.role] || me.role) + " guide";
-    const done = steps.filter(x => x.done).length;
-    const prog = document.createElement("span"); prog.className = "simtag";
-    prog.textContent = done + "/" + steps.length + " done";
-    const hide = document.createElement("button"); hide.type = "button";
-    hide.className = "chip"; hide.textContent = "Dismiss";
-    hide.onclick = () => {
-      try { window.localStorage.setItem(welcomeKey(), "1"); } catch (e) {}
-      mount.hidden = true; welcomeSig = "";
-      say("Welcome guide dismissed — reopen it any time from Settings.");
-    };
-    head.append(h, prog, hide);
-    const ol = document.createElement("ol"); ol.className = "welcome-steps";
-    steps.forEach(step => {
-      const li = document.createElement("li");
-      li.className = step.done ? "done" : "";
-      const mark = document.createElement("span"); mark.className = "welcome-mark";
-      mark.textContent = step.done ? "✓" : "○";
-      const a = document.createElement("a"); a.href = step.hash;
-      a.textContent = step.label;
-      li.append(mark, a); ol.appendChild(li);
-    });
-    const note = document.createElement("p"); note.className = "hint small";
-    note.textContent = "Real state only — no paid credits, no KYC form. Testnet mock cUSDT; amounts stay sealed.";
-    mount.append(head, ol, note);
-  }
-  // Workflow panel: always visible signed-in (not dismissible like
-  // the welcome guide). End-to-end role steps, then the three
+  // Workflow panel: always visible signed-in, the one next-actions
+  // surface. End-to-end role steps, then the three
   // buckets that matter — your move, waiting on others, done — with
   // the most urgent item and nearest real deadline up front.
   function renderWorkflow() {
@@ -3497,7 +3440,7 @@
   }
   function currentView(name) {
     return { name,
-      status: $("sbReportFilter")?.value || "",
+      status: reportStatusFilter,
       projectId: $("sbReportProjectFilter")?.value || "",
       search: $("sbReportSearch")?.value || "",
       queue: $("sbQueueFilter")?.value || "all",
@@ -3507,7 +3450,7 @@
     const D = window.SealedScopeDashboard;
     const v = D ? D.normalizeView(view) : null;
     if (!v) return;
-    if ($("sbReportFilter")) $("sbReportFilter").value = v.status;
+    reportStatusFilter = v.status;
     if ($("sbReportProjectFilter")) $("sbReportProjectFilter").value = v.projectId;
     if ($("sbReportSearch")) $("sbReportSearch").value = v.search;
     if ($("sbQueueFilter")) $("sbQueueFilter").value = v.queue;
@@ -3808,7 +3751,7 @@
       if (keep && byId.has(keep)) projSel.value = keep;
     }
     const q = ($("sbReportSearch")?.value || "").toLowerCase();
-    const f = $("sbReportFilter")?.value || "";
+    const f = reportStatusFilter;
     const qf = $("sbQueueFilter")?.value || "all";
     const pf = isTriagerNow() ? ($("sbReportProjectFilter")?.value || "") : "";
     const sort = isTriagerNow() ? ($("sbReportSort")?.value || "queue") : "queue";
@@ -3918,17 +3861,17 @@
   // Auditor has no account and never sees this panel. Amounts never
   // render here.
   const DASH_COPY = {
-    researcher: { title: "My dashboard", history: "Submission history",
+    researcher: { title: "My dashboard",
       projects: "Projects", total: "Submissions",
       hint: "Your submission history, projects and triage deadlines (submitted date + project SLA). Amounts stay sealed — never shown here.",
       empty: "No submissions yet — open a project in Opportunities and submit your first sealed report from its page.",
       emptyProjects: "No projects yet." },
-    program: { title: "Incoming reports", history: "Reports to your projects",
+    program: { title: "Incoming reports",
       projects: "Your projects", total: "Incoming reports",
       hint: "Reports Hunters submitted to your projects, with status and triage deadlines (submitted date + project SLA). Asks and tiers stay sealed — never shown here.",
       empty: "No incoming reports yet — Hunters submit from your project page once it is Active with a funded vault.",
       emptyProjects: "No projects yet — create one above." },
-    admin: { title: "Triage queue", history: "Reports in your assigned projects",
+    admin: { title: "Triage queue",
       projects: "Assigned projects", total: "Queue reports",
       hint: "Reports in projects assigned to you, with status and triage deadlines (submitted date + project SLA). Asks stay sealed — you approve blind.",
       empty: "No reports in your assigned projects yet.",
@@ -3936,21 +3879,20 @@
   };
   function renderDashboard() {
     const D = window.SealedScopeDashboard;
-    const statsEl = $("sbDashStats"), histEl = $("sbDashHistory"), projEl = $("sbDashProjects");
-    if (!D || !statsEl || !histEl || !projEl || !me) return;
+    const statsEl = $("sbDashStats"), projEl = $("sbDashProjects");
+    if (!D || !statsEl || !projEl || !me) return;
     const copy = DASH_COPY[me.role] || DASH_COPY.researcher;
     const titleEl = $("sbDashTitle"), hintEl = $("sbDashHint");
-    const histTitleEl = $("sbDashHistoryTitle"), projTitleEl = $("sbDashProjectsTitle");
+    const projTitleEl = $("sbDashProjectsTitle");
     if (titleEl) titleEl.textContent = copy.title;
     if (hintEl) hintEl.textContent = copy.hint;
-    if (histTitleEl) histTitleEl.textContent = copy.history;
     if (projTitleEl) projTitleEl.textContent = copy.projects;
     const sum = D.summarize(reports, myProjects, Date.now());
     const fmt = t => t === null ? "—" : fmtDate(t);
     // Owner: the owner dashboard below + Incoming list are the one
     // surface — generic stats/history/projects here duplicated them.
     const isOwnerDash = me.role === "program";
-    [statsEl, histEl, projEl, histTitleEl, projTitleEl].forEach(n => {
+    [statsEl, projEl, projTitleEl].forEach(n => {
       if (n) n.hidden = isOwnerDash; });
     if (isOwnerDash && titleEl) titleEl.textContent = "Project Owner dashboard";
     statsEl.textContent = "";
@@ -3964,21 +3906,6 @@
       .forEach(([label, v]) => statsEl.appendChild(statBox(label, v)));
     if (sum.nearest) statsEl.appendChild(statBox("Nearest deadline",
       fmt(sum.nearest.deadline) + " (" + sum.nearest.label + ")"));
-    histEl.textContent = "";
-    if (!sum.history.length) histEl.textContent = copy.empty;
-    sum.history.forEach(r => {
-      const b = document.createElement("button");
-      b.type = "button"; b.className = "sb-report";
-      const dl = D.isOpen(r.status)
-        ? " · deadline " + fmt(D.deadlineAt(r)) + " (" + D.deadlineLabel(r) + ")"
-        : "";
-      b.appendChild(reportRow(r.title,
-        `${D.projectName(r)} · ${fmt(D.submittedAt(r))}`, r.status,
-        dl ? dl.replace(/^ · /, "") : "",
-        D.workflowLine ? D.workflowLine(r, me.role, disputesByReport, Date.now(), me.id) : ""));
-      b.onclick = () => openReport(r.id);
-      histEl.appendChild(b);
-    });
     projEl.textContent = "";
     if (!sum.projects.length) projEl.textContent = copy.emptyProjects;
     sum.projects.forEach(pr => {
@@ -4349,13 +4276,6 @@
         t.scrollIntoView({ behavior: "smooth", block: "start" }); }
     });
   });
-  const welcomeReopen = $("sbWelcomeReopen");
-  if (welcomeReopen) welcomeReopen.onclick = () => {
-    try { window.localStorage.removeItem(welcomeKey()); } catch (e) {}
-    welcomeSig = "";
-    if (me) location.hash = "#/" + me.role;
-    renderWelcomeGuide();
-  };
   const notifBellBtn = $("sbNotifBell");
   if (notifBellBtn) notifBellBtn.onclick = () => {
     if (!me) return;
@@ -5162,7 +5082,7 @@
   });
   const reportsMoreBtn = $("sbReportsMore");
   if (reportsMoreBtn) reportsMoreBtn.onclick = () => { reportsShown += 20; loadReports(); };
-  ["sbReportSearch","sbReportFilter","sbQueueFilter","sbReportProjectFilter","sbReportSort"].forEach(id => {
+  ["sbReportSearch","sbQueueFilter","sbReportProjectFilter","sbReportSort"].forEach(id => {
     const el = $(id);
     if (el) el.addEventListener("input", () => { reportsShown = 20; });
     if (el) el.addEventListener("change", () => { reportsShown = 20; });

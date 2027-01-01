@@ -94,7 +94,7 @@ ok(privacy.includes("privacyToc") && privacy.includes("features.js"), "privacy T
 ok(!html.includes("Demo video — at submission") && !html.includes("X thread — at submission"), "no Demo/X placeholders");
 const trio = fs.readFileSync("frontend/trio-ideas.js", "utf8");
 ok(!trio.includes("Demo video — at submission"), "trio no placeholders");
-ok(trio.includes("Cap ladder") && !trio.includes('"Cap / fund gauge"'), "gauge renamed cap ladder");
+ok(!trio.includes("renderProjectBits") && !trio.includes("Cap / fund gauge"), "dead project-bits gauge render removed; caps canonical in detail Rewards");
 ok(html.includes("mock cUSDT") && !html.includes("mock cUSDCMock"), "token label mock cUSDT");
 const app = fs.readFileSync("frontend/supabase-app.js", "utf8");
 ok(!app.includes("renderProjectBits(trioMount"), "detail trio duplicate removed");

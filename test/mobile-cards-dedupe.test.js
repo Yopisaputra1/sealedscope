@@ -14,7 +14,7 @@ ok(css.includes(".chat-thread:empty::after")&&css.includes(".project-tab-panel{p
 ok(css.includes(".scope-target{overflow-wrap:anywhere;word-break:normal"),"scope no broken words");
 ok(sb.includes("smaller of the sealed ask and the tier cap"),"rewards sentence fixed");
 ok(css.includes(".pw-row{align-items:stretch;grid-template-columns:minmax(0,1fr) auto;gap:8px;position:relative;display:block}")&&css.includes(".pw-row button{position:absolute;right:6px;top:50%")&&css.includes(".pw-row input{min-width:0;width:100%;padding-right:72px}"),"login Show inside field");
-ok(trio.includes('["public", "Public"]')&&html.includes("proof-links"),"orphan lens/docs fixed");
+ok(!trio.includes("renderLens")&&!html.includes("proof-links")&&html.split('id="proof-section"').length-1===1,"orphan lens render removed, proof once");
 ok(!html.includes("<b>Pick your role.</b>")&&css.includes('body[data-page="signup"] #sbGateNote'),"signup intro once");
 ok(html.includes("footer-links")&&css.includes("footer{border-top:1px solid var(--line);line-height:1.7;display:flex"),"footer compact");
 ok(css.includes("@media(max-width:640px)")&&css.includes(".chat-form{flex-direction:column}"),"mobile all POV");

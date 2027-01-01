@@ -13,13 +13,12 @@ for (const dir of ["frontend", "docs"]) {
   ok(css.includes("5. Responsive") && !css.includes("SHELL v"),
      dir + ": consolidated CSS, no version layers");
   ok(v.includes('body:not([data-page="home"]):not([data-page="how"]) .hero .formula') &&
-     v.includes('body[data-page="home"] .shell-trust') &&
-     v.includes('body[data-page="how"] .shell-trust') &&
+     !html.includes('class="shell-trust"') && !v.includes(".shell-trust") &&
      !privacy.includes('class="shell-trust"'),
-     dir + ": formula/proof/trust Home+How only");
-  ok((html.match(/Honest limits/g) || []).length === 2 &&
+     dir + ": formula Home+How, shell-trust duplicate gone");
+  ok((html.match(/Honest limits/g) || []).length === 1 &&
      html.includes('class="note home-limits"'),
-     dir + ": honest limits home note + How workflow, no trust duplicate");
+     dir + ": honest limits once on Home");
   ok(shell.includes("bar.hidden = !filters.length") &&
      !shell.includes('count.textContent + " · "') &&
      html.includes('class="opp-meta"') &&
@@ -43,7 +42,7 @@ for (const dir of ["frontend", "docs"]) {
   ok(html.includes("sim-preset") && html.includes("Sign in to try it") &&
      v.includes(".sim-preset{"),
      dir + ": simulator locked filled + CTA");
-  ok(html.includes("split-mid") && v.includes("html body .split-sealed{margin-top:8px}"),
+  ok(!html.includes("split-mid") && html.includes('id="tiJourney"'),
      dir + ": hunter/triager middle filled, no void");
   ok(html.includes("settings:1") &&
      v.includes(':not([data-route="settings"]) #profile-page') &&

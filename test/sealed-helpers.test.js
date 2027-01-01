@@ -154,8 +154,7 @@ const app = fs.readFileSync("frontend/supabase-app.js", "utf8");
 ok(app.includes("SealedScopeTrio.renderDashboard"), "dashboard hook");
 ok(!app.includes("renderProjectBits(trioMount"), "detail duplicate bits removed (QA)");
 const css = fs.readFileSync("frontend/styles.css", "utf8");
-for (const cls of [".ti-journey-track", ".ti-trust-track", ".ti-blind-card",
-                   ".ti-passport-seal", ".ti-scope-map", "data-workspace-role"])
+for (const cls of [".ti-journey-track", ".ti-passport-seal", "data-workspace-role"])
   ok(css.includes(cls), "css " + cls);
 
 (async () => {

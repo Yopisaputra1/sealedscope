@@ -232,7 +232,7 @@ for (const dir of ["frontend", "docs"]) {
   const rule = sel => { const m = new RegExp(sel.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "\\{([^}]*)\\}").exec(css); return m ? m[1] : ""; };
   ok(/grid-template-columns:minmax\(0,1fr\)/.test(rule("#real-app")), "#real-app column minmax(0,1fr)");
   ok(/min-width:0/.test(rule("#sbApp")), "#sbApp min-width:0");
-  ok(/min-width:0/.test(rule(".welcome-guide")) && /max-width:100%/.test(rule(".welcome-guide")), ".welcome-guide shrinks");
+  ok(!css.includes(".welcome-guide"), "welcome panel duplicate gone, workflow canonical");
   ok(/min-width:0/.test(rule(".workflow-panel")) && /max-width:100%/.test(rule(".workflow-panel")), ".workflow-panel shrinks");
   ok(/repeat\(3,minmax\(0,1fr\)\)/.test(rule(".workflow-buckets")), ".workflow-buckets minmax(0,1fr)");
   ok(/max-width:100%/.test(rule(".workflow-steps li")), ".workflow-steps li chip capped");

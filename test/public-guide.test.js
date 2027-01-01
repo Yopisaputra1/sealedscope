@@ -27,22 +27,25 @@ ok("home: one primary CTA", count(home, 'class="cta-primary"') === 1 &&
    home.includes('href="#/projects">Browse opportunities'));
 ok("home: create account CTA once", count(home, 'href="#/signup"') === 1);
 ok("home: no duplicate sign-in CTA", !home.includes('href="#/login"'));
-ok("home: split hero, caps not duplicated", home.includes('class="split-hero"') &&
+ok("home: split duplicate gone, caps not duplicated", !home.includes("split-hero") &&
    !home.includes("caps-strip"));
-ok("home: proof theatre once", count(html, "proof-theatre") === 1);
+ok("home: proof detail once in How", count(html, 'id="proof-section"') === 1 && !html.includes("proof-theatre"));
 ok("home: interactive journey mount", home.includes('id="tiJourney"'));
 ok("home: xray cut (duplicate)", !home.includes('id="tiXray"'));
-ok("home: split panels hunter/triager", home.includes("split-hunter") &&
-   home.includes("split-triager"));
+ok("home: split panels gone", !home.includes("split-hunter") &&
+   !home.includes("split-triager"));
 ok("home: honest limits one note", home.includes("Honest limits") &&
    html.includes("mock cUSDT · no real funds · not audited") &&
-   home.includes("not end-to-end encrypted"));
+   // Plaintext warning lives once, in the hero sub — not repeated in
+   // the honest-limits note below it.
+   count(html, "Report text and chat are access-controlled plaintext") === 1 &&
+   !home.includes("access-controlled plaintext"));
 // Duplicates removed from Home.
 for (const gone of ["What is SealedScope?", "All features", "What stays public?",
                     "What stays private?", "30-second checklist",
                     "tiProofStrip", "<h3>Testnet proof</h3>", "<h3>FAQ</h3>"])
   ok("home duplicate gone: " + gone, !home.includes(gone));
-ok("home: proof links not repeated (proof-bar only)",
+ok("home: proof links not repeated (How only)",
    count(home, "testnet.bscscan.com") === 0);
 ok("home: onboarding wizard not duplicated on Home",
    !pages.includes('"onboarding-section": ["how"'));
@@ -70,8 +73,7 @@ ok("projects: seed strip one CTA", count(projects, "Open the example program") =
 ok("projects: no sign-in control in feed",
    !projects.split('id="sbProjectDetail"')[0].includes('href="#/login"'));
 // Visual system for the new public surface.
-for (const cls of [".home-cta", ".split-hero", ".proof-theatre", ".xray-grid", ".ti-journey-track",
-                   ".ti-trust-track", ".split-hunter", ".split-triager"])
+for (const cls of [".home-cta", ".ti-journey-track"])
   ok("css " + cls, css.includes(cls));
 ok("how: route + block mapping", pages.includes('how:') &&
    pages.includes('"how-page": ["how"]'));

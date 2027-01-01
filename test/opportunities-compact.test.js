@@ -18,11 +18,11 @@ const mix=[mk({id:"1",slug:"a"}),
   mk({id:"2",slug:"b",submissions_open:false,vault_address:null,safe_harbor:"",sla_days:14,tier_caps:[0,10,50,100,500]})];
 const vm=D.facetVisibility(mix,new Set(["a"]));
 ok(vm.anyFacet&&Object.values(vm.facets).every(Boolean),"mixed: facets split");
-ok(vm.chips.all&&vm.chips.active&&vm.chips.vault&&vm.chips.watching,"mixed: chips useful");
+ok(vm.chips.all&&vm.chips.watching&&vm.facets.submissions&&vm.facets.vault,"mixed: watching chip + open/vault facets once");
 // partial variation: only that facet, others stay hidden
 const vp=D.facetVisibility([mk({id:"1"}),mk({id:"2",vault_address:null})],new Set());
 ok(vp.facets.vault&&!vp.facets.submissions&&!vp.facets.safeHarbor&&!vp.facets.minCap&&!vp.facets.maxSla,"partial: only vault facet");
-ok(vp.chips.vault&&!vp.chips.active&&!vp.chips.watching,"partial: only vault chip");
+ok(!vp.chips.all&&!vp.chips.watching,"partial: vault facet only, no duplicate chip");
 // cap facet needs a threshold that separates, not just different caps
 const vc=D.facetVisibility([mk({id:"1",tier_caps:[0,0,0,0,600]}),mk({id:"2",tier_caps:[0,0,0,0,900]})],new Set());
 ok(!vc.facets.minCap,"caps 600 vs 900: no threshold splits, facet hidden");

@@ -40,9 +40,9 @@ for (const dir of ["frontend", "docs"]) {
   ok(v.includes('body[data-page="projects"] footer') &&
      v.includes("padding-bottom:16px"),
      dir + ": Opportunities/footer desktop void gone");
-  ok(v.includes("grid-template-columns:1fr 1.15fr 1fr") &&
-     v.includes("html body .split-sealed{margin-top:8px}"),
-     dir + ": Hunter/Triager centre gap tight");
+  ok(!v.includes("grid-template-columns:1fr 1.15fr 1fr") &&
+     !v.includes(".split-sealed") && html.includes('id="tiJourney"'),
+     dir + ": split centre gone, journey only");
   ok(html.includes("styles.css?v=20270102-clean") &&
      html.includes("dashboard.js?v=20270102-clean") &&
      html.includes("supabase-app.js?v=20270102-clean"),

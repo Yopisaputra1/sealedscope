@@ -50,8 +50,8 @@ ok(css.includes("html body .gh-link,html body .cmdk-trigger,html body .wallet-to
   "signed-in mobile header fits");
 ok(css.includes(".filter-chips .chip,.btn-row>*{min-height:44px}"),
   "44px touch targets disputes/notifications/profile");
-ok(css.includes(".rf-tiles{grid-template-columns:1fr 1fr}"),
-  "owner/triager/hunter tiles 2-col mobile");
+ok(!css.includes(".rf-tiles") && !html.includes("sbCommandCenter"),
+  "command-center tiles duplicate removed");
 ok(css.includes(".ti-passport{flex-direction:column"),
   "auditor passport stacks mobile");
 ok(html.includes('id="notifications-page"') &&

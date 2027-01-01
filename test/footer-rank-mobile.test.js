@@ -16,7 +16,7 @@ for(const dir of["frontend","docs"]){
     v.includes(".project-card-scope")&&v.includes("overflow-wrap:anywhere"),
     dir+": opp grid full + scope wrap");
  ok(v.includes("#home-summary{gap:10px")&&
-    v.includes(".split-panel{min-height:0}"),
+    !v.includes(".split-panel") && v.includes(".ti-journey-track"),
     dir+": home cards compact");
  ok(v.includes("#how-page{margin-top:12px")&&
     v.includes("#how-page details.fold{margin:0")&&
