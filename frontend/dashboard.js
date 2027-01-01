@@ -362,6 +362,105 @@
     return badges;
   }
 
+
+  // ---- Immunefi pattern: rich discovery filters (public fields only) ----
+  // Filters read only what the directory query already returned:
+  // status, pause switch, vault presence, safe-harbor presence,
+  // public caps, SLA. No report counts, no amounts, no activity.
+  function filterProjects(projects, f, watchSet) {
+    f = f || {};
+    var q = String(f.query || "").trim().toLowerCase();
+    var watch = watchSet || new Set();
+    var watching = function (pr) {
+      return watch.has(String(pr.id)) || (!!pr.slug && watch.has(pr.slug));
+    };
+    var rows = (projects || []).filter(function (pr) {
+      if (f.chip === "active" && !submissionsOpen(pr)) return false;
+      if (f.chip === "vault" && !pr.vault_address) return false;
+      if (f.chip === "watching" && !watching(pr)) return false;
+      if (f.submissions === "open" && !submissionsOpen(pr)) return false;
+      if (f.submissions === "paused" && submissionsOpen(pr)) return false;
+      if (f.vault === "live" && !pr.vault_address) return false;
+      if (f.vault === "pending" && pr.vault_address) return false;
+      if (f.safeHarbor === "yes" && !String(pr.safe_harbor || "").trim()) return false;
+      if (f.safeHarbor === "no" && String(pr.safe_harbor || "").trim()) return false;
+      if (f.minCap && projectMaxCap(pr) < Number(f.minCap)) return false;
+      if (f.maxSla && !(Number(pr.sla_days) > 0 && Number(pr.sla_days) <= Number(f.maxSla))) return false;
+      if (q && (String(pr.name || "") + " " + String(pr.scope || "") + " " +
+        String(pr.description || "")).toLowerCase().indexOf(q) === -1) return false;
+      return true;
+    });
+    var sort = f.sort || "cap";
+    rows.sort(function (a, b) {
+      if (sort === "name") return String(a.name).localeCompare(String(b.name));
+      if (sort === "sla") {
+        var sa = Number(a.sla_days) || 9999, sb = Number(b.sla_days) || 9999;
+        return sa - sb || projectMaxCap(b) - projectMaxCap(a);
+      }
+      if (sort === "newest") {
+        return (Date.parse(b.created_at || "") || 0) - (Date.parse(a.created_at || "") || 0);
+      }
+      return projectMaxCap(b) - projectMaxCap(a);
+    });
+    return rows;
+  }
+  // Readiness/health from public facts only (vault, submissions,
+  // safe harbor, auditor, SLA). Never report counts or amounts.
+  function projectHealth(pr) {
+    var checks = [
+      { label: "Submissions open", ok: submissionsOpen(pr) },
+      { label: "Vault live", ok: !!pr.vault_address },
+      { label: "Safe harbor published", ok: !!String(pr.safe_harbor || "").trim() },
+      { label: "Auditor disclosed", ok: !!pr.auditor_address },
+      { label: "SLA published", ok: Number(pr.sla_days) > 0 }
+    ];
+    var done = checks.filter(function (c) { return c.ok; }).length;
+    return { done: done, total: checks.length, checks: checks,
+      label: done >= 4 ? "Ready" : done >= 2 ? "Partial" : "Setup" };
+  }
+  // Scope as a target table (Immunefi pattern): owner scope text is
+  // free-form, so split lines/commas into rows and classify each
+  // target. Presentation only — the published text stays the rule.
+  function scopeTargets(scopeText, outText) {
+    function rows(text, kind) {
+      return String(text || "").split(/[\n;]+/)
+        .map(function (t) { return t.replace(/^[-*•\s]+/, "").trim(); })
+        .filter(Boolean).slice(0, 50).map(function (t) {
+          var type = /^https?:\/\//i.test(t) ? "URL"
+            : /^0x[0-9a-f]{40}$/i.test(t) ? "Contract"
+            : /\(\)/.test(t) ? "Function"
+            : /\.(sol|rs|move|vy)$/i.test(t) ? "File" : "Target";
+          return { target: t.slice(0, 300), type: type, kind: kind };
+        });
+    }
+    return rows(scopeText, "in").concat(rows(outText, "out"));
+  }
+  // Pre-submit checklist (Immunefi pattern): hunter confirms each
+  // requirement; progress gates the sticky CTA, never the server.
+  var SUBMIT_CHECKLIST = [
+    "Target is listed in scope (out of scope = do not test)",
+    "Proof is reproducible with dummy/testnet data only, no secrets",
+    "Ask amount is not written in report text, chat or attachments",
+    "Severity + ask go in the sealed fields only",
+    "Testnet trial, mock token — no real funds expected"
+  ];
+  function checklistProgress(checked) {
+    var n = (checked || []).filter(Boolean).length;
+    return { done: n, total: SUBMIT_CHECKLIST.length,
+      complete: n >= SUBMIT_CHECKLIST.length };
+  }
+  // Leaderboard sort keeps original rank; search already filters.
+  function sortLeaderboard(rows, sort) {
+    var out = (rows || []).map(function (r, i) { return { row: r, rank: i + 1 }; });
+    if (sort === "valid") out.sort(function (a, b) {
+      return (Number(b.row.reports_valid) || 0) - (Number(a.row.reports_valid) || 0) || a.rank - b.rank; });
+    else if (sort === "accepted") out.sort(function (a, b) {
+      var ra = a.row.accepted_ratio == null ? -1 : Number(a.row.accepted_ratio);
+      var rb = b.row.accepted_ratio == null ? -1 : Number(b.row.accepted_ratio);
+      return rb - ra || a.rank - b.rank; });
+    return out;
+  }
+
   // ---- Bulk triage + saved views + internal notes (Triager) ----
   // Bulk is deliberately narrow: assign, or move to triaging /
   // needs_info with a written reason per report. Approve/reject/
@@ -501,6 +600,9 @@
     projectFilterCounts: projectFilterCounts, projectBadges: projectBadges,
     submissionsOpen: submissionsOpen, isPrivate: isPrivate,
     leaderboardFilter: leaderboardFilter, scorePercent: scorePercent,
+    filterProjects: filterProjects, projectHealth: projectHealth, scopeTargets: scopeTargets,
+    SUBMIT_CHECKLIST: SUBMIT_CHECKLIST, checklistProgress: checklistProgress,
+    sortLeaderboard: sortLeaderboard,
     hunterBadges: hunterBadges,
     BULK_STATUSES: BULK_STATUSES, bulkStatusEligible: bulkStatusEligible,
     bulkAssignEligible: bulkAssignEligible, bulkPlan: bulkPlan,

@@ -106,9 +106,14 @@ document.documentElement.dataset.route=(m&&ok[m[1]])?m[1]:"home";})();</script>
 <section id="leaderboard-page" style="display:none" aria-label="Hunter leaderboard">
   <div class="box">
     <h3>Hunter reputation</h3>
-    <p>Flat 10 points per valid report, +2 per duplicate of a valid original (max 3). Points, never money — amounts stay sealed. Tap a Hunter for their public profile.</p>
+    <p>All-time board (period boards need dated reputation data — not faked). Flat 10 points per valid report, +2 per duplicate of a valid original (max 3). Points, never money — amounts stay sealed. Tap a Hunter for their public profile.</p>
     <div class="feed-toolbar">
       <input id="sbLeaderboardSearch" type="text" placeholder="Search Hunters by pseudonym…" aria-label="Search Hunters">
+      <select id="sbLeaderboardSort" aria-label="Sort leaderboard">
+        <option value="points">Sort: points</option>
+        <option value="valid">Sort: valid reports</option>
+        <option value="accepted">Sort: accepted ratio</option>
+      </select>
     </div>
     <div id="sbLeaderboard" class="sb-reports" aria-live="polite"><div class="skeleton" aria-label="Loading leaderboard"></div></div>
     <div id="sbHunterProfile" hidden></div>
@@ -158,7 +163,13 @@ document.documentElement.dataset.route=(m&&ok[m[1]])?m[1]:"home";})();</script>
       <select id="sbProjectSort" aria-label="Sort projects">
         <option value="cap">Highest top cap</option>
         <option value="name">Name A–Z</option>
+        <option value="sla">Fastest triage SLA</option>
+        <option value="newest">Newest first</option>
       </select>
+      <div class="view-toggle" role="group" aria-label="Project view">
+        <button type="button" class="chip on" id="sbViewGrid" aria-pressed="true">Grid</button>
+        <button type="button" class="chip" id="sbViewTable" aria-pressed="false">Table</button>
+      </div>
     </div>
     <div class="filter-chips" id="sbProjectFilters" role="group" aria-label="Filter projects">
       <button type="button" class="chip on" data-project-filter="all" aria-pressed="true">All projects</button>
@@ -166,6 +177,23 @@ document.documentElement.dataset.route=(m&&ok[m[1]])?m[1]:"home";})();</script>
       <button type="button" class="chip" data-project-filter="vault" aria-pressed="false">Vault live</button>
       <button type="button" class="chip" data-project-filter="watching" aria-pressed="false">★ Watching</button>
       <button type="button" class="chip" id="sbProjectClear" hidden>Clear filters</button>
+    </div>
+    <div class="feed-toolbar project-facets" aria-label="More project filters">
+      <select id="sbFilterSubmissions" aria-label="Submissions filter">
+        <option value="">Submissions: any</option><option value="open">Open</option><option value="paused">Paused</option>
+      </select>
+      <select id="sbFilterVault" aria-label="Vault filter">
+        <option value="">Vault: any</option><option value="live">Vault live</option><option value="pending">Vault pending</option>
+      </select>
+      <select id="sbFilterSafeHarbor" aria-label="Safe harbor filter">
+        <option value="">Safe harbor: any</option><option value="yes">Published</option><option value="no">Not published</option>
+      </select>
+      <select id="sbFilterMinCap" aria-label="Minimum top cap">
+        <option value="">Top cap: any</option><option value="100">Top cap ≥ 100</option><option value="500">Top cap ≥ 500</option><option value="2000">Top cap ≥ 2000</option><option value="10000">Top cap ≥ 10000</option>
+      </select>
+      <select id="sbFilterMaxSla" aria-label="Maximum triage SLA">
+        <option value="">SLA: any</option><option value="3">SLA ≤ 3 days</option><option value="7">SLA ≤ 7 days</option><option value="14">SLA ≤ 14 days</option>
+      </select>
     </div>
     <p class="hint small" id="sbWatchNote" role="status"></p>
     <p class="hint small" id="sbProjectResultCount" aria-live="polite"></p>

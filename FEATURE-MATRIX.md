@@ -134,3 +134,13 @@ Keyboard shortcuts and saved-search alerts only after live E2E.
 - ✅ Who-sees-what matrix generic (no proof amounts), now also in project Rules tab. Leaderboard kept (Yopi ordered its own page); matrix complements it, not replaces.
 - ✅ Features wall folded, API/webhook/vault pause-refund labelled New/New vaults (not sold as E2E-proven), skeleton/empty/retry states present.
 - 🟡 Parked, needs backend/live proof: Owner approval four-eyes, chat email digest/coalesce, commitment-timestamp duplicate check, public receipt verifier, export audit pack, E2E dummy live chain sync approve/claim/receipt idempotent (wallet asli). Not faked in UI.
+
+## Immunefi pattern batch (2027-01-01, trio)
+- ✅ Rich discovery filters (submissions open/paused, vault live/pending, safe harbor published, min top cap, max SLA) + sort cap/name/SLA/newest, on top of search + chips. Public fields only.
+- ✅ Grid/Table toggle (device-local): dense table Project/Scope/Top cap/Status/SLA/Vault/Auditor/Readiness; mobile hides secondary columns.
+- ✅ Program readiness (health) from public facts only — submissions, vault, safe harbor, auditor, SLA. No report counts, no amounts.
+- ✅ Detail tabs Information / Scope / Resources / Rewards / Rules / Chat / Submit. Scope = parsed target table (in/out, type) + published text as the rule. Resources = safe harbor, disclosure, vault, auditor.
+- ✅ Interactive pre-submit checklist (5 items, per-project device-local) gates the sticky/mobile CTA, with honest-limits copy. Server guards unchanged.
+- ✅ Triage & disclosure process timeline in Rules: submit sealed → triaging/SLA → blind decision → claim once → dispute mediation (second reviewer) → disclosure policy. Duplicate first-valid, PoC required, safe harbor.
+- ✅ Leaderboard search + sort points/valid/accepted (rank preserved), score bars; all-time only — period boards need dated reputation data, not faked.
+- 🚫 Rejected openness, covered by negative tests (`test/immunefi-patterns.test.js`): ask negotiation, public amount/tier/claim, earned/payout totals, disclosed reports, sensitive titles/identity in profiles, free public chat, plaintext severity/ask. Process copied, openness not.

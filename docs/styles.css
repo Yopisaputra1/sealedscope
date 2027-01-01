@@ -737,3 +737,24 @@ body[data-page="verify"] #real-app{max-width:520px;margin:20px auto}
   .sealed-row{grid-template-columns:86px 1fr 72px}
   .project-tab{padding:9px 10px}
 }
+
+/* Immunefi pattern: facets, dense table, scope targets, checklist */
+.project-facets{flex-wrap:wrap;gap:8px}
+.project-facets select{flex:1 1 150px}
+.view-toggle{display:flex;gap:6px}
+.project-table-wrap{display:block}
+.project-table{display:flex;flex-direction:column;border:1px solid var(--line,#2a2f3a);border-radius:12px;overflow:hidden}
+.project-row{display:grid;grid-template-columns:1.4fr 1.6fr .7fr .7fr .5fr .7fr .8fr .9fr;gap:10px;align-items:center;width:100%;text-align:left;padding:10px 12px;background:transparent;border:0;border-bottom:1px solid var(--line,#2a2f3a);color:inherit;cursor:pointer;font:inherit}
+.project-row-head{font-size:.78rem;text-transform:uppercase;letter-spacing:.04em;opacity:.75;cursor:default}
+.project-row-scope{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;opacity:.85}
+@media(max-width:760px){.project-row{grid-template-columns:1.3fr .7fr .7fr .8fr}.project-row>*:nth-child(2),.project-row>*:nth-child(5),.project-row>*:nth-child(6),.project-row>*:nth-child(7){display:none}}
+.scope-table{display:flex;flex-direction:column;border:1px solid var(--line,#2a2f3a);border-radius:12px;overflow:hidden;margin:8px 0}
+.scope-row{display:grid;grid-template-columns:1fr .7fr .9fr;gap:10px;padding:9px 12px;border-bottom:1px solid var(--line,#2a2f3a);align-items:center}
+.scope-head{font-size:.78rem;text-transform:uppercase;letter-spacing:.04em;opacity:.75}
+.scope-target{word-break:break-all}
+.scope-out{opacity:.75}
+.health-list{list-style:none;padding:0;margin:6px 0}
+.health-list .miss{opacity:.65}
+.submit-checklist .check-row{align-items:flex-start;margin:8px 0}
+.process-steps{padding-left:20px}
+.process-steps li{margin:8px 0}

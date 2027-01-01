@@ -27,7 +27,7 @@ for (const needle of [
   'watchMode = "fallback"',
   "saved on this device only",
   "sign in to sync it to your account",
-  'projectFilter==="watching" && isWatching(pr)',
+  "chip:projectFilter", // watching chip now filters via D.filterProjects
   "serverWatchIds.has(String(pr.id))",
 ]) ok(app.includes(needle), "watchlist: " + needle.slice(0, 56));
 ok(html.includes('id="sbWatchNote"'), "watch note element");
@@ -41,6 +41,8 @@ ok(D.projectFilterCounts(projects, new Set(["id-1"])).watching === 1,
    "watching count by server id");
 ok(D.projectFilterCounts(projects, new Set(["beta"])).watching === 1,
    "watching count by local slug");
+ok(D.filterProjects(projects, { chip: "watching" }, new Set(["id-1"])).length === 1,
+   "watching chip filters via filterProjects");
 
 // ---- 2) Hall of fame + opt-in public profile ----
 for (const needle of [
