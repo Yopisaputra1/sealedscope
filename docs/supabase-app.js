@@ -1195,10 +1195,10 @@
       const ok = document.createElement("button");
       ok.type = "button"; ok.textContent = "Approve";
       ok.disabled = !!r.expired;
-      ok.onclick = () => decideAdmin("approve_admin_request", r, "Triager approved: ");
+      ok.onclick = () => decideAdmin("approve_admin_request", r, "Triager approved: ", ok, no);
       const no = document.createElement("button");
       no.type = "button"; no.textContent = "Reject";
-      no.onclick = () => decideAdmin("reject_admin_request", r, "Triager request rejected: ");
+      no.onclick = () => decideAdmin("reject_admin_request", r, "Triager request rejected: ", ok, no);
       acts.append(ok, no);
       row.append(label, acts);
       pendEl.appendChild(row);
@@ -1215,7 +1215,7 @@
       acts.className = "acts";
       const rv = document.createElement("button");
       rv.type = "button"; rv.textContent = "Revoke";
-      rv.onclick = () => decideAdmin("revoke_admin", r, "Triager revoked: ");
+      rv.onclick = () => decideAdmin("revoke_admin", r, "Triager revoked: ", rv);
       acts.appendChild(rv);
       row.append(label, acts);
       curEl.appendChild(row);
@@ -1224,9 +1224,11 @@
     await loadPendingPrograms();
   }
 
-  async function decideAdmin(fn, r, doneMsg) {
+  async function decideAdmin(fn, r, doneMsg, ...btns) {
+    btns.forEach(b => { if (b) b.disabled = true; }); // one request, never double-fire
     const { error } = await sb.rpc(fn, { target: r.id });
-    if (error) { say("Triager decision failed: " + error.message); return; }
+    if (error) { btns.forEach(b => { if (b) b.disabled = false; });
+      say("Triager decision failed: " + error.message); return; }
     say(doneMsg + personLabel(r, "Triager") + " (audit-logged).");
     await loadAdmins();
   }
@@ -1235,6 +1237,11 @@
   // program requests (never their own). RPCs re-check role +
   // exact transition server-side and audit-log to role_audit;
   // hiding this list is presentation, not the guard.
+  function el2Note() {
+    const p = document.createElement("p"); p.className = "hint small";
+    p.textContent = "Heads up: accounts hold one role today — approving a Hunter as Project Owner replaces their Hunter role until multi-role membership ships (backend).";
+    return p;
+  }
   async function loadPendingPrograms() {
     const el = $("sbPendingPrograms");
     if (!el) return;
@@ -1245,6 +1252,7 @@
     }
     el.textContent = "";
     if (!data.length) { el.textContent = "No pending Project Owner requests."; return; }
+    el.appendChild(el2Note());
     data.forEach(r => {
       const row = document.createElement("div");
       row.className = "sb-admin-row";
@@ -1254,19 +1262,21 @@
       acts.className = "acts";
       const ok = document.createElement("button");
       ok.type = "button"; ok.textContent = "Approve Owner";
-      ok.onclick = () => decideProgram("approve_program_request", r, "Project Owner approved: ");
+      ok.onclick = () => decideProgram("approve_program_request", r, "Project Owner approved: ", ok, no);
       const no = document.createElement("button");
       no.type = "button"; no.textContent = "Reject";
-      no.onclick = () => decideProgram("reject_program_request", r, "Project Owner request rejected: ");
+      no.onclick = () => decideProgram("reject_program_request", r, "Project Owner request rejected: ", ok, no);
       acts.append(ok, no);
       row.append(label, acts);
       el.appendChild(row);
     });
   }
 
-  async function decideProgram(fn, r, doneMsg) {
+  async function decideProgram(fn, r, doneMsg, ...btns) {
+    btns.forEach(b => { if (b) b.disabled = true; }); // one request, never double-fire
     const { error } = await sb.rpc(fn, { target: r.id });
-    if (error) { say("Project Owner decision failed: " + error.message); return; }
+    if (error) { btns.forEach(b => { if (b) b.disabled = false; });
+      say("Project Owner decision failed: " + error.message); return; }
     say(doneMsg + personLabel(r, "Project Owner") + " (audit-logged).");
     await loadPendingPrograms();
   }
@@ -3928,18 +3938,23 @@
     if (projTitleEl) projTitleEl.textContent = copy.projects;
     const sum = D.summarize(reports, myProjects, Date.now());
     const fmt = t => t === null ? "—" : fmtDate(t);
+    // Owner: the owner dashboard below + Incoming list are the one
+    // surface — generic stats/history/projects here duplicated them.
+    const isOwnerDash = me.role === "program";
+    [statsEl, histEl, projEl, histTitleEl, projTitleEl].forEach(n => {
+      if (n) n.hidden = isOwnerDash; });
+    if (isOwnerDash && titleEl) titleEl.textContent = "Project Owner dashboard";
     statsEl.textContent = "";
-    statsEl.append(
-      statBox(copy.total, sum.total),
-      statBox("Open", sum.open),
-      statBox("SLA overdue", sum.overdue),
-      statBox("Needs info", sum.needsInfo),
-      statBox("Retesting", sum.retesting),
-      statBox("Duplicate", sum.duplicate),
-      statBox("Resolved", sum.resolved),
-      statBox("Projects", sum.projectCount),
-      statBox("Nearest deadline", sum.nearest
-        ? fmt(sum.nearest.deadline) + " (" + sum.nearest.label + ")" : "—"));
+    // No wall of zeros: total + projects always, the rest only when
+    // nonzero, nearest deadline only when one exists.
+    [[copy.total, sum.total], ["Open", sum.open],
+     ["SLA overdue", sum.overdue], ["Needs info", sum.needsInfo],
+     ["Retesting", sum.retesting], ["Duplicate", sum.duplicate],
+     ["Resolved", sum.resolved], ["Projects", sum.projectCount]]
+      .filter(([label, v], i) => i === 0 || label === "Projects" || v > 0)
+      .forEach(([label, v]) => statsEl.appendChild(statBox(label, v)));
+    if (sum.nearest) statsEl.appendChild(statBox("Nearest deadline",
+      fmt(sum.nearest.deadline) + " (" + sum.nearest.label + ")"));
     histEl.textContent = "";
     if (!sum.history.length) histEl.textContent = copy.empty;
     sum.history.forEach(r => {
@@ -3986,14 +4001,13 @@
     const own = D.ownerSummary(reports, myProjects, Date.now());
     const statsEl = $("sbOwnerStats"), projEl = $("sbOwnerProjects"), wlEl = $("sbOwnerWorkload");
     statsEl.textContent = "";
+    [["Open reports", own.open], ["SLA overdue", own.overdue],
+     ["Waiting on Hunter", own.needsInfo], ["Retesting", own.retesting],
+     ["Valid", own.valid], ["Resolved", own.resolved],
+     ["Duplicates", own.duplicate]]
+      .filter(([, v], i) => i === 0 || v > 0)
+      .forEach(([label, v]) => statsEl.appendChild(statBox(label, v)));
     statsEl.append(
-      statBox("Open reports", own.open),
-      statBox("SLA overdue", own.overdue),
-      statBox("Waiting on Hunter", own.needsInfo),
-      statBox("Retesting", own.retesting),
-      statBox("Valid", own.valid),
-      statBox("Resolved", own.resolved),
-      statBox("Duplicates", own.duplicate),
       statBox("SLA breach (decided)", own.slaBreachRate === null ? "—"
         : Math.round(own.slaBreachRate * 100) + "%"),
       statBox("Avg first triage", own.avgFirstResponseHours === null ? "—"
@@ -4245,6 +4259,10 @@
     notifChannel = sb.channel("notifications-" + me.id)
       .on("postgres_changes",
         { event: "INSERT", schema: "public", table: "notifications",
+          filter: "user_id=eq." + me.id },
+        () => loadNotifications())
+      .on("postgres_changes",
+        { event: "UPDATE", schema: "public", table: "notifications",
           filter: "user_id=eq." + me.id },
         () => loadNotifications())
       .subscribe();

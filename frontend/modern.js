@@ -97,12 +97,16 @@
   var active = 0, current = [], lastFocus = null;
   function allowedIds() {
     // Mirror the visible nav: never offer a role page the nav hides.
-    var ids = ["home", "projects", "how", "leaderboard", "receipt",
-      "login", "signup", "auditor"];
+    var signedIn = doc.body.dataset.auth === "signed-in";
+    // Signed in: never offer Sign in / Create account (they bounce
+    // back to the role page). Signed out: no account pages.
+    var ids = ["home", "projects", "how", "leaderboard", "receipt", "auditor"]
+      .concat(signedIn ? [] : ["login", "signup"]);
     doc.querySelectorAll("[data-nav-page]").forEach(function (a) {
-      if (!a.hidden) ids.push(a.getAttribute("data-nav-page"));
+      var id = a.getAttribute("data-nav-page");
+      if (!a.hidden && ids.indexOf(id) === -1) ids.push(id);
     });
-    if (doc.body.dataset.auth === "signed-in")
+    if (signedIn)
       ids.push("profile", "settings", "notifications", "disputes");
     return ids;
   }

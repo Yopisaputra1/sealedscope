@@ -381,7 +381,7 @@ html[data-route]:not([data-route="home"]) #home-summary{display:none!important}
 html[data-route]:not([data-route="how"]) #how-page{display:none!important}
 html[data-route]:not([data-route="leaderboard"]) #leaderboard-page{display:none!important}
 html[data-route]:not([data-route="notifications"]) #notifications-page{display:none!important}
-html[data-route]:not([data-route="profile"]) #profile-page{display:none!important}
+html[data-route]:not([data-route="profile"]):not([data-route="settings"]) #profile-page{display:none!important}
 html[data-route]:not([data-route="projects"]) #project-directory{display:none!important}
 html[data-route]:not([data-route="login"]):not([data-route="signup"]):not([data-route="verify"]):not([data-route="program"]):not([data-route="admin"]):not([data-route="researcher"]) #real-app{display:none!important}
 html[data-route]:not([data-route="auditor"]) #auditor-panel{display:none!important}
@@ -2906,3 +2906,106 @@ html body .wrap>footer.site-footer{display:grid!important;width:100%;
   html body .project-row-cap{align-items:flex-start;text-align:left}
   html body .project-row-updated{text-align:left}
 }
+
+/* ===== SHELL v17 (2027-01-02) — dedupe/identity + Villain login FAILs =====
+   QA v16 7.2/10 + Villain login test. Roots: v16 formula
+   display:flex!important beat the home-only rule, so formula +
+   4-card trust strip repeated on every public page; decision strip
+   copied the result count ("Showing" twice) and sat as an empty
+   pill; Saved searches order:9 fell below results; Watching note
+   was an orphan line; MAX CAP head left-aligned over a right-aligned
+   value; lone grid card full-shell renggang; Privacy/Verify text
+   capped at 82/72ch; simulator locked right side empty; Hunter/
+   Triager sealed line auto-margin left a void; Settings blank
+   (profile-page CSS gate only allowed route=profile); auth flash.
+   Forward only, no revert. */
+/* Formula + proof only Home/How; other pages keep own identity. */
+html:not([data-route="home"]):not([data-route="how"])
+  body:not([data-page="home"]):not([data-page="how"]) .hero .formula{
+  display:none!important}
+@media(min-width:900px){
+  html:not([data-route="home"]):not([data-route="how"])
+    body:not([data-page="home"]):not([data-page="how"]) .hero{
+    grid-template-columns:minmax(0,860px)!important}
+  html[data-route="home"] body .hero:has(.formula),
+  html[data-route="how"] body .hero:has(.formula),
+  html body[data-page="home"] .hero:has(.formula),
+  html body[data-page="how"] .hero:has(.formula){
+    grid-template-columns:minmax(0,1.5fr) minmax(280px,.6fr)!important}}
+html body .shell-trust{display:none!important}
+html body[data-page="home"] .shell-trust,
+html body[data-page="how"] .shell-trust{
+  display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))}
+@media(max-width:900px){
+  html body[data-page="home"] .shell-trust,
+  html body[data-page="how"] .shell-trust{grid-template-columns:1fr}}
+/* Pre-paint gates: Settings/Disputes/Verify never blank or flash. */
+html[data-route]:not([data-route="profile"]):not([data-route="settings"]) #profile-page{display:none!important}
+html[data-route="profile"] #profile-page,html[data-route="settings"] #profile-page{display:block}
+html[data-route]:not([data-route="disputes"]) #disputes-page{display:none!important}
+html[data-route]:not([data-route="receipt"]) #receipt-page{display:none!important}
+/* Auth flash: Sign in stays invisible until session state is known. */
+html[data-auth="pending"] .header-signin{visibility:hidden}
+/* Opportunities order: controls, decision, filters, facets, saved
+   searches (with its search context), meta, seed, results. */
+html body #sbProjectFeed>*{order:0!important}
+html body #sbProjectStats{order:0!important}
+html body #sbProjectControls{order:1!important}
+html body .shell-decision{order:2!important}
+html body #sbProjectFilters{order:3!important}
+html body #sbProjectFacets{order:4!important}
+html body #sbSavedSearch{order:5!important;margin:0}
+html body .opp-meta{order:6!important}
+html body #sbPublicSeed{order:7!important}
+html body #sbProjects{order:8!important}
+/* Empty pill/bar gone: hidden containers truly hide. */
+html body .shell-decision[hidden],html body #sbProjectControls[hidden],
+html body #sbProjectFilters[hidden],html body #sbProjectFacets[hidden],
+html body #sbProjectStats[hidden]{display:none!important}
+/* Watching + count share one meta container, never orphan lines. */
+.opp-meta{display:flex;flex-wrap:wrap;gap:4px 18px;align-items:baseline;
+  border:1px solid var(--line);border-radius:12px;background:var(--card);
+  padding:10px 14px}
+.opp-meta p{margin:0!important}
+.opp-meta #sbProjectResultCount{font-weight:700;color:var(--ink)}
+.opp-meta #sbWatchNote:empty,.opp-meta #sbProjectResultCount:empty{display:none}
+html body .opp-meta:not(:has(>p:not(:empty))){display:none!important}
+/* MAX CAP / Updated head aligns with right-aligned values. */
+html body .project-row-head>span:nth-child(2),
+html body .project-row-head>span:nth-child(3){
+  text-align:right;justify-self:end;font-variant-numeric:tabular-nums}
+html body .project-row-cap b{font-variant-numeric:tabular-nums}
+/* Table never truncates at mid widths: cards below 900px. */
+@media(max-width:899px){
+  html body .project-row{grid-template-columns:40px minmax(0,1fr) 20px!important;
+    grid-template-areas:"avatar who chevron" "avatar cap chevron" "avatar updated chevron";
+    align-items:start;gap:4px 12px;padding:14px;border:1px solid var(--line);
+    border-radius:12px;background:var(--card)}
+  html body .project-table{gap:10px;border:0;background:transparent;overflow:visible}
+  html body .project-row-head{display:none!important}
+  html body .project-row-cap{align-items:flex-start;text-align:left}
+  html body .project-row-updated{text-align:left}}
+/* Grid lone card compact, not full-shell renggang. */
+html body .project-feed:has(>.project-card:only-child){
+  grid-template-columns:minmax(0,880px)!important}
+html body .project-card{padding:16px 18px}
+/* Privacy/Verify text uses the shell width. */
+html body[data-page="privacy"] .card p,
+html body[data-page="privacy"] .card li,
+html body[data-page="privacy"] .note{max-width:118ch!important}
+html body[data-page="privacy"] .hero .sub{max-width:90ch}
+html body #receipt-page>.hint{max-width:none!important}
+html body #receipt-page .field{width:100%}
+/* Simulator locked: preset strip fills the panel, CTA included. */
+.sim-preset{display:grid;gap:10px;margin-top:14px;align-items:stretch}
+@media(min-width:760px){.sim-preset{grid-template-columns:repeat(4,1fr) auto}}
+.sim-preset>span{border:1px solid var(--line);border-radius:12px;
+  background:var(--card);padding:12px 14px;color:var(--muted);font-size:14px;
+  display:flex;flex-direction:column;gap:2px}
+.sim-preset b{color:var(--accent);font-size:20px;font-variant-numeric:tabular-nums}
+.sim-preset .sim-signin{display:inline-flex;align-items:center;justify-content:center;
+  min-height:44px;text-decoration:none;font-weight:800}
+/* Hunter/Triager: middle content fills, sealed line follows it. */
+html body .split-panel{min-height:0!important;justify-content:flex-start}
+html body .split-sealed{margin-top:12px!important}
+.split-mid{color:var(--muted);font-size:14px;line-height:1.55}

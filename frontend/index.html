@@ -16,12 +16,12 @@
 <meta name="twitter:description" content="Private bug-bounty payouts on BSC testnet: sealed ask, blind triage, payout = min(ask, cap).">
 <meta name="twitter:image" content="https://yopisaputra1.github.io/sealedscope/logo.svg">
 <link rel="icon" href="logo.svg" type="image/svg+xml">
-<link rel="stylesheet" href="styles.css?v=20270102-shellv16">
+<link rel="stylesheet" href="styles.css?v=20270102-shellv17">
 <script>/* Stamp the hash route before first paint: page blocks are
    CSS-gated on it, so Sign in never renders inside Projects (or any
    wrong page) while deferred scripts / CDNs are still loading. */
 (function(){var m=/^#\/([a-z]+)/.exec(location.hash||"");
-var ok={home:1,projects:1,how:1,leaderboard:1,login:1,signup:1,verify:1,program:1,admin:1,researcher:1,auditor:1,notifications:1,profile:1,disputes:1,receipt:1};
+var ok={home:1,projects:1,how:1,leaderboard:1,login:1,signup:1,verify:1,program:1,admin:1,researcher:1,auditor:1,notifications:1,profile:1,settings:1,disputes:1,receipt:1};
 var h=location.hash||"";
 document.documentElement.dataset.route=(!h||h==="#"||h==="#/")?"home":(m&&ok[m[1]])?m[1]:"notfound";document.documentElement.dataset.auth="pending";setTimeout(function(){if(document.documentElement.dataset.auth==="pending")document.documentElement.dataset.auth="known";},4000);})();</script>
 </head>
@@ -78,9 +78,9 @@ document.documentElement.dataset.route=(!h||h==="#"||h==="#/")?"home":(m&&ok[m[1
     <span class="hint small">No account needed to look around.</span>
   </div>
   <div class="split-hero" aria-label="Hunter versus Triager — neither sees the other's number">
-    <div class="split-panel split-hunter"><span class="split-tag">Hunter sees</span><b>Ask 400</b><span>own sealed ask + severity</span><span class="split-sealed"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10" width="14" height="10" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3" fill="none" stroke="currentColor" stroke-width="2"/></svg> tier sealed</span></div>
+    <div class="split-panel split-hunter"><span class="split-tag">Hunter sees</span><b>Ask 400</b><span>own sealed ask + severity</span><span class="split-mid">Claims once after blind approval. Decrypts own receipt — tier never opens.</span><span class="split-sealed"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10" width="14" height="10" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3" fill="none" stroke="currentColor" stroke-width="2"/></svg> tier sealed</span></div>
     <div class="box ti-home split-envelope" id="tiJourney" aria-label="Sealed envelope journey — tap each hand-off"></div>
-    <div class="split-panel split-triager"><span class="split-tag">Triager sees</span><b>Blind tier</b><span>impact + proof only</span><span class="split-sealed"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10" width="14" height="10" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3" fill="none" stroke="currentColor" stroke-width="2"/></svg> ask sealed</span></div>
+    <div class="split-panel split-triager"><span class="split-tag">Triager sees</span><b>Blind tier</b><span>impact + proof only</span><span class="split-mid">Written reason, duplicate check, SLA clock. Ask never opens — no shading the tier.</span><span class="split-sealed"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10" width="14" height="10" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3" fill="none" stroke="currentColor" stroke-width="2"/></svg> ask sealed</span></div>
   </div>
   <p class="note home-limits"><b>Honest limits:</b> amounts are private, metadata (addresses, timing, status) is public. Report text and chat are access-controlled plaintext, not end-to-end encrypted — never put amounts or secrets there. Before you create an account: decide scope/caps/SLA (teams) or read the project rules first (Hunters).</p>
 </section>
@@ -175,8 +175,7 @@ document.documentElement.dataset.route=(!h||h==="#"||h==="#/")?"home":(m&&ok[m[1
       <p class="hint small" id="sbSavedSearchStatus" role="status"></p>
       <div id="sbSavedSearchList" class="sb-reports"></div>
     </details>
-    <p class="hint small" id="sbWatchNote" role="status"></p>
-    <p class="hint small" id="sbProjectResultCount" aria-live="polite"></p>
+    <div class="opp-meta"><p class="hint small" id="sbProjectResultCount" aria-live="polite"></p><p class="hint small" id="sbWatchNote" role="status"></p></div>
     <div class="box public-seed" id="sbPublicSeed" hidden>
       <h4>New here? Start with the example program</h4>
       <p class="hint small">Read real scope, caps and rules on the testnet example before signing up. No fake listings, no seeded payouts.</p>
@@ -366,7 +365,7 @@ document.documentElement.dataset.route=(!h||h==="#"||h==="#/")?"home":(m&&ok[m[1
       <h4 id="sbDashProjectsTitle">Projects</h4>
       <div id="sbDashProjects" class="sb-reports"></div>
       <div id="sbOwnerDash" hidden>
-        <h4>Project Owner dashboard</h4>
+        <h4>Lifecycle &amp; SLA health</h4>
         <p class="hint small">Lifecycle and SLA health per project, plus Triager workload. Aggregates only — tiers and amounts stay sealed.</p>
         <div id="sbOwnerStats" class="profile-stats"></div>
         <div id="sbOwnerProjects" class="sb-reports"></div>
@@ -847,6 +846,7 @@ document.documentElement.dataset.route=(!h||h==="#"||h==="#/")?"home":(m&&ok[m[1
     <div><b>Triager</b><span>Judges proof, approves a tier blind. Ask stays sealed.</span></div>
     <div><b>Auditor</b><span>Decrypts the granted receipt only. Never severity or ask.</span></div>
   </div>
+  <div class="sim-preset" aria-label="Simulator preset matching the testnet proof"><span><b>500</b> funded</span><span><b>400</b> sealed ask</span><span><b>blind</b> tier 2 · cap 500</span><span><b>400</b> claimed once</span><a class="chip sim-signin" href="#/login">Sign in to try it</a></div>
 </div>
 
 <div class="card" id="simulator" style="display:none" hidden>
@@ -995,11 +995,10 @@ document.documentElement.dataset.route=(!h||h==="#"||h==="#/")?"home":(m&&ok[m[1
   <p class="note"><b>Why FHE?</b> The contract itself must compute min(ask, cap) while both numbers stay sealed — no trusted server, no reveal-then-pay step. A triager who could read the ask first could shade the tier against it; FHE removes that last-mover advantage, and caps committed in the constructor (no setter) stop the Project Owner moving the price after seeing an offer. Without FHE, the fairness property breaks.</p>
 </details>
 
-<section class="shell-trust" aria-label="Proof and honest limits">
+<section class="shell-trust" aria-label="Public proof">
   <a href="https://testnet.bscscan.com/address/0xe95eb427c9c3106177d86ab22858d791617e2c06"><b>Vault on BscScan ↗</b><span>Real BSC testnet vault. Caps 0 / 100 / 500 / 2,000 / 10,000 locked at deploy, no setter.</span></a>
   <a href="https://testnet.bscscan.com/tx/0x356a467995726e037b75bb8b21af7f748127a077cbdd066fe99e038d6c6f5985"><b>Claim tx ↗</b><span>Funded 500 → sealed ask 400 → blind tier 2 (cap 500) → claimed 400 = min(ask, cap).</span></a>
   <div><b>Who sees what</b><span>Ask, severity, tier and payout stay FHE-sealed. Report text and chat are access-controlled plaintext — never put amounts there.</span></div>
-  <div><b>Honest limits</b><span>Testnet demo, mock cUSDT, not audited, no real funds. Metadata (addresses, timing, status) is public.</span></div>
 </section>
 <nav class="bottom-nav" aria-label="Mobile">
   <a href="#/home" data-bottom-page="home">Home</a>
@@ -1028,14 +1027,14 @@ document.documentElement.dataset.route=(!h||h==="#"||h==="#/")?"home":(m&&ok[m[1
 <script src="app.js?v=20270101-qcpublic" defer></script>
 <script src="profile.js?v=20270101-signinfix" defer></script>
 <script src="auth-providers.js?v=20270101-emailverify" defer></script>
-<script src="dashboard.js?v=20270102-shellv16" defer></script>
+<script src="dashboard.js?v=20270102-shellv17" defer></script>
 <script src="triage-intel.js?v=20270101-hardening" defer></script>
 <script src="role-features.js?v=20270101-rolefeatures" defer></script>
-<script src="trio-ideas.js?v=20270102-shellv16" defer></script>
+<script src="trio-ideas.js?v=20270102-shellv17" defer></script>
 <script src="features.js?v=20270101-qcpublic" defer></script>
-<script src="supabase-app.js?v=20270102-shellv16" defer></script>
+<script src="supabase-app.js?v=20270102-shellv17" defer></script>
 <script src="wallet.js?v=20270101-ownermobile" defer></script>
-<script src="shell.js?v=20270102-shellv16" defer></script>
-<script src="modern.js?v=20270101-immunefilogin" defer></script>
+<script src="shell.js?v=20270102-shellv17" defer></script>
+<script src="modern.js?v=20270102-shellv17" defer></script>
 </body>
 </html>

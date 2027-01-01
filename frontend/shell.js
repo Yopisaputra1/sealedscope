@@ -130,7 +130,7 @@
   function decisionStrip() {
     var feed = byId("sbProjectFeed");
     if (!feed || byId("shellDecision")) return;
-    var bar = el("div", "shell-decision"); bar.id = "shellDecision";
+    var bar = el("div", "shell-decision"); bar.id = "shellDecision"; bar.hidden = true;
     bar.setAttribute("role", "status");
     var txt = el("span", "shell-decision-text", "All opportunities");
     var clear = el("button", "chip shell-clear", "Clear all");
@@ -162,16 +162,16 @@
         safeHarbor: val("sbFilterSafeHarbor"), minCap: val("sbFilterMinCap"),
         maxSla: val("sbFilterMaxSla"), minHealth: val("sbFilterMinHealth")
       });
-      var count = byId("sbProjectResultCount");
-      txt.textContent = (count && count.textContent ? count.textContent + " · " : "") +
-        (filters.length ? "Filters: " + filters.join(" · ") : "No filters — showing everything");
+      // Result count lives once in .opp-meta; this strip is filters
+      // only and hides entirely when none are active (no empty pill,
+      // no duplicated "Showing …" line).
+      txt.textContent = filters.length ? "Filters: " + filters.join(" · ") : "";
+      bar.hidden = !filters.length;
       clear.hidden = !filters.length;
     }
     feed.addEventListener("input", update);
     feed.addEventListener("change", update);
     feed.addEventListener("click", function () { setTimeout(update, 30); });
-    new MutationObserver(update).observe(byId("sbProjectResultCount") || feed,
-      { childList: true, characterData: true, subtree: true });
     update();
   }
 
@@ -323,12 +323,24 @@
     close.focus();
   }
 
+  // Search Enter opens the first shown project (input alone filters).
+  function wireSearchEnter() {
+    var s = byId("sbProjectSearch");
+    if (!s || s.dataset.shellEnter) return;
+    s.dataset.shellEnter = "1";
+    s.addEventListener("keydown", function (e) {
+      if (e.key !== "Enter") return;
+      e.preventDefault();
+      var first = doc.querySelector("#sbProjects .project-row, #sbProjects .project-card-main");
+      if (first) first.click();
+    });
+  }
   function boot() {
-    syncHeaderCta(); arrangeHow(); decisionStrip();
+    syncHeaderCta(); arrangeHow(); decisionStrip(); wireSearchEnter();
     wirePreflight(); wireScopeChecker(); wireReceiptGate(); wireReceiptExample();
     global.addEventListener("hashchange", function () {
       setTimeout(function () {
-        syncHeaderCta(); arrangeHow(); decisionStrip();
+        syncHeaderCta(); arrangeHow(); decisionStrip(); wireSearchEnter();
         wirePreflight(); wireScopeChecker(); wireReceiptGate(); wireReceiptExample();
       }, 60);
     });

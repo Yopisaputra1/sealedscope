@@ -49,7 +49,8 @@ for (const dir of ["frontend", "docs"]) {
   ok(v.includes("grid-template-columns:minmax(0,1.5fr) minmax(230px,.5fr)"),
      dir + ": hero right filled by formula card");
   ok(v.includes("#sbProjectControls{display:flex!important") &&
-     v.includes("#sbSavedSearch{order:9}"), dir + ": search visible, saved after results");
+     v.includes("#sbSavedSearch{order:5!important"),
+     dir + ": search visible, saved with filters before results (v17)");
   ok(v.includes(".card .card,.box .box") && v.includes("accent-color:var(--accent)"),
      dir + ": nested cards flat, checkbox mint");
   ok(v.includes(".shell-flow{") && shell.includes("arrangeHow"),
@@ -61,8 +62,8 @@ for (const dir of ["frontend", "docs"]) {
   ok(shell.includes("wirePreflight") && shell.includes("wireScopeChecker") &&
      shell.includes("decisionStrip") && shell.includes("wireKeys"),
      dir + ": four real ideas wired");
-  ok(html.includes("shell.js?v=20270102-shellv16") &&
-     html.includes("styles.css?v=20270102-shellv16"), dir + ": cache-bust shellv15");
+  ok(html.includes("shell.js?v=20270102-shellv17") &&
+     html.includes("styles.css?v=20270102-shellv17"), dir + ": cache-bust shellv15");
 }
 console.log(`shell-v14: ${pass} PASS, ${fail} FAIL`);
 process.exit(fail ? 1 : 0);

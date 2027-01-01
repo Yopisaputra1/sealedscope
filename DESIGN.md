@@ -322,3 +322,38 @@ leaderboard board full width, Verify full shell with stacked
 label/input fields + checks chips, structured footer (logo +
 Product/Proof/Legal columns) on both pages. Screenshot QA
 desktop+mobile still required before any clean/perfect claim.
+
+## Shell v17 (2027-01-02) — dedupe/identity + Villain login FAILs
+QA v16 7.2/10: formula `display:flex!important` (v16) beat the
+home-only rule, so formula + 4-card trust strip repeated on every
+public page — now formula/proof/trust only on Home/How, other pages
+keep their own identity, Honest limits once per page (home note /
+How workflow note; trust card removed). Opportunities: decision
+strip is filters-only and hides with no filters (result count once
+in `.opp-meta` with the Watching note in one container, no empty
+pill), Saved searches sits with search/filters before results
+(explicit flex order), MAX CAP/Updated heads right-align over their
+values, table becomes cards below 900px (no truncation), lone grid
+card compact 880px. Privacy/Verify text widens to the shell
+(118ch / no cap). Simulator locked panel filled with the preset
+proof strip + sign-in CTA; Hunter/Triager panels carry middle
+content, sealed line follows it (no auto-margin void).
+Villain login FAILs fixed frontend: Settings deep-link blank
+(profile-page CSS gate only allowed route=profile; settings added
+to pre-paint route stamp + gates for settings/disputes/receipt),
+auth flash (Sign in invisible while auth pending), search Enter
+opens first shown project, command palette never offers Sign in /
+Create account while signed in, notification counter realtime on
+UPDATE as well as INSERT, role-request approve/reject/revoke
+buttons disable on click (no double request), Owner dashboard
+dedupe (generic stats/history/projects hidden for Owner; owner
+dashboard + Incoming list are the one surface) and zero stat
+boxes hidden (total/projects always, rest only when nonzero).
+Backend note (multi-role, NOT frontend-fixable): `profiles.role`
+is a single role today, so granting Project Owner to a Hunter
+replaces the Hunter role. Fix needs a membership model
+(user+project+role, Hunter default, grant never deletes other
+roles, revoke scoped) with RLS + cross-project/self-grant/alt/
+race tests — spec agreed by Salsa/Villain, not yet live. UI warns
+approvers honestly until then. Screenshot QA desktop+mobile still
+required before any clean/perfect claim.

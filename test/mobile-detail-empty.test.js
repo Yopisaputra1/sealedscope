@@ -71,8 +71,8 @@ ok(html.includes('id="sbFaqSearch"') && html.includes("Who can see my ask?"),
   "FAQ search + answers intact");
 
 // Cache bust so the phone does not keep the stacked build.
-ok(html.includes("styles.css?v=20270102-shellv16") &&
-   html.includes("supabase-app.js?v=20270102-shellv16"),
+ok(html.includes("styles.css?v=20270102-shellv17") &&
+   html.includes("supabase-app.js?v=20270102-shellv17"),
   "cache-bust immunefi-login");
 
 console.log(n + " PASS");

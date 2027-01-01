@@ -34,8 +34,8 @@ for (const dir of ["frontend", "docs"]) {
   ok(v.includes("grid-template-columns:repeat(4,minmax(0,1fr))!important"),
      dir + ": proof bar fills shell width");
   ok(v.includes(".shell-trust") && html.includes('class="shell-trust"') &&
-     privacy.includes('class="shell-trust"'),
-     dir + ": trust strip fills short pages incl. privacy");
+     !privacy.includes('class="shell-trust"'),
+     dir + ": trust strip Home/How only, privacy own identity (v17)");
   ok(html.includes("lb-how") && html.includes('id="rcExample"') &&
      shell.includes("wireReceiptExample") &&
      shell.includes("0xe95eb427c9c3106177d86ab22858d791617e2c06"),
@@ -46,8 +46,8 @@ for (const dir of ["frontend", "docs"]) {
      privacy.includes('class="page-nav"') &&
      privacy.includes('class="mode-bar"'),
      dir + ": privacy header identical shell (brand/nav/Sign in/banner)");
-  ok(html.includes("styles.css?v=20270102-shellv16") &&
-     privacy.includes("styles.css?v=20270102-shellv16"),
+  ok(html.includes("styles.css?v=20270102-shellv17") &&
+     privacy.includes("styles.css?v=20270102-shellv17"),
      dir + ": cache-bust shellv15");
   ok(v.includes("padding-bottom:calc(var(--bottomnav-h)") &&
      v.includes("padding-bottom:calc(104px"),
