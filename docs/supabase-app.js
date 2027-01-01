@@ -1118,6 +1118,17 @@
   // Project Owner manages Triagers. The RPCs re-check on the server that the
   // caller is an approved Project Owner and the target is a pending Triager
   // request — hiding this panel is presentation, not the guard.
+  // Governance RPCs require owning a project (platform-completion);
+  // that refusal is NOT a missing migration — label it honestly.
+  const governanceMsg = (error, what) => {
+    const m = (error && error.message) || "";
+    if (/with a project/i.test(m))
+      return "Create your first project to unlock " + what +
+        " — role approvals open once you own a project (anti-Sybil guard).";
+    if (/function|schema cache|404|does not exist/i.test(m))
+      return what + " unavailable — run supabase/migration-platform-completion.sql once in the Supabase SQL Editor.";
+    return what + " failed: " + m;
+  };
   async function loadAdmins() {
     const pendEl = $("sbPendingAdmins"), curEl = $("sbCurrentAdmins");
     if (!pendEl || !curEl) return;
@@ -1125,16 +1136,10 @@
       sb.rpc("list_pending_admin_requests"),
       sb.rpc("list_admins"),
     ]);
-    if (pend.error || cur.error) {
-      pendEl.textContent =
-        "Triager list unavailable — run supabase/migration-program-adds-admin.sql once in the Supabase SQL Editor.";
-      curEl.textContent = "";
-      await loadPendingPrograms();
-      return;
-    }
     pendEl.textContent = "";
-    if (!pend.data.length) pendEl.textContent = "No pending Triager requests.";
-    pend.data.forEach(r => {
+    if (pend.error) pendEl.textContent = governanceMsg(pend.error, "Triager requests");
+    else if (!pend.data.length) pendEl.textContent = "No pending Triager requests.";
+    (pend.error ? [] : pend.data).forEach(r => {
       const row = document.createElement("div");
       row.className = "sb-admin-row";
       const label = document.createElement("span");
@@ -1154,8 +1159,9 @@
       pendEl.appendChild(row);
     });
     curEl.textContent = "";
-    if (!cur.data.length) curEl.textContent = "No approved Triagers yet.";
-    cur.data.forEach(r => {
+    if (cur.error) curEl.textContent = governanceMsg(cur.error, "Triager list");
+    else if (!cur.data.length) curEl.textContent = "No approved Triagers assigned to your projects yet.";
+    (cur.error ? [] : cur.data).forEach(r => {
       const row = document.createElement("div");
       row.className = "sb-admin-row";
       const label = document.createElement("span");
@@ -1169,7 +1175,7 @@
       row.append(label, acts);
       curEl.appendChild(row);
     });
-    adminsList = cur.data;
+    adminsList = cur.error ? [] : cur.data;
     await loadPendingPrograms();
   }
 
@@ -1189,9 +1195,7 @@
     if (!el) return;
     const { data, error } = await sb.rpc("list_pending_program_requests");
     if (error) {
-      el.textContent = /function|schema cache|404/i.test(error.message || "")
-        ? "Project Owner requests unavailable — run supabase/migration-triage-tools.sql once in the Supabase SQL Editor."
-        : "Project Owner requests failed: " + error.message;
+      el.textContent = governanceMsg(error, "Project Owner requests");
       return;
     }
     el.textContent = "";
@@ -1631,6 +1635,13 @@
     aside.appendChild(asideCta);
     const paintCtas=()=>{
       const done=checklistDone();
+      // Submit panel stays locked until checklist complete (0/5 ≠ active form).
+      const formEl=$("sbNewReport"), lockEl=document.querySelector(".checklist-lock");
+      if(me && me.role==="researcher" && subsOpen(pr)){
+        if(formEl) formEl.hidden=!done;
+        if(lockEl){ lockEl.hidden=done;
+          lockEl.textContent=done?"":"Complete the Before-you-submit checklist ("+chkProg.textContent.replace(/^Checklist /,"").replace(/ —.*/,"")+") to unlock the submit form."; }
+      }
       [asideCta,window.__sbMobileCta].forEach(btn=>{
         if(!btn) return;
         if(!subsOpen(pr)){btn.textContent="Submissions paused";btn.disabled=true;}
@@ -1652,14 +1663,17 @@
       } else if(me && me.role==="researcher") {
         // Submit lives on the project page: scope/caps/rules above,
         // sealed form below, project preset and locked.
+        const lock=el("p","hint checklist-lock","Complete the Before-you-submit checklist to unlock the submit form.");
+        panels.submit.appendChild(lock);
         const form=$("sbNewReport");
         if(form){
           const sel=$("sbReportProject");
           if(sel){sel.value=pr.id;sel.disabled=true;}
           const pn=$("sbSubmitProjectName"); if(pn)pn.textContent=pr.name;
-          form.hidden=false;
+          form.hidden=true;
           panels.submit.appendChild(form);
         }
+        paintCtas();
       } else if(!me) {
         const panel=el("div","signin-panel");
         panel.append(el("h3",null,"Sign in to submit"),
@@ -1882,6 +1896,7 @@
     });
   }
   function renderProjects() {
+    const seed=$("sbPublicSeed"); if(seed) seed.hidden=!!me;
     const q=($("sbProjectSearch")?.value||"").toLowerCase();
     const list=$("sbProjects"); if(!list)return;
     renderProjectStats(); paintViewToggle();
