@@ -492,21 +492,56 @@
   // free-form, so split lines/commas into rows and classify each
   // target. Presentation only — the published text stays the rule.
   function scopeTargets(scopeText, outText) {
+    // Project data is prose, not a tidy list: owners write
+    // "In scope: ... Out of scope: a, b, c. Safe harbor: ..."
+    // in ONE scope field and/or a comma list in out_of_scope.
+    // Parse that into separate In / Out target cards — the Out
+    // list must never render merged into the In paragraph.
+    function sections(text) {
+      var t = String(text || "");
+      var out = "", safe = "";
+      var m = /\bout of scope\s*:/i.exec(t);
+      if (m) { out = t.slice(m.index + m[0].length); t = t.slice(0, m.index); }
+      var sm = /\bsafe harbor\s*:/i.exec(out || t);
+      if (sm) {
+        if (out) { safe = out.slice(sm.index); out = out.slice(0, sm.index); }
+        else t = t.slice(0, sm.index);
+      }
+      return { main: t, out: out };
+    }
     function rows(text, kind) {
-      // Split lines only; semicolons inside prose must not shatter
-      // one scope sentence into fake targets. A semicolon list is
-      // split only when every segment looks like a target.
-      var lines = String(text || "").split(/\n+/);
       var parts = [];
-      lines.forEach(function (line) {
-        var segs = line.split(/;+/).map(function (s) { return s.trim(); }).filter(Boolean);
-        var targetLike = segs.length > 1 && segs.every(function (s) {
-          return s.length <= 80 && !/[.!?]$/.test(s); });
-        parts = parts.concat(targetLike ? segs : [line]);
+      String(text || "").split(/\n+/).forEach(function (line) {
+        line = line.replace(/^\s*(in scope|out of scope)\s*:\s*/i, "");
+        if (!line.trim()) return;
+        var semi = line.split(/;+/).map(function (x) { return x.trim(); })
+          .filter(Boolean);
+        if (semi.length > 1 && semi.every(function (x) {
+              return x.length <= 80 && !/[.!?]$/.test(x); })) {
+          parts = parts.concat(semi); return;
+        }
+        // Comma list ("DoS, spam, mainnet testing."): split only
+        // when every segment is a short noun phrase — prose with
+        // commas stays one honest rule card.
+        var comma = line.replace(/\.?\s*$/, "").split(/,\s+/)
+          .map(function (x) { return x.replace(/^and\s+/i, "").trim(); })
+          .filter(Boolean);
+        if (comma.length >= 3 && comma.every(function (x) {
+              return x.length <= 48 && x.split(/\s+/).length <= 6 &&
+                !/\b(only|for|with|without|never|must|will|your|you)\b/i.test(x); })) {
+          parts = parts.concat(comma); return;
+        }
+        parts.push(line);
       });
+      var seen = {};
       return parts
-        .map(function (t) { return t.replace(/^[-*•\s]+/, "").trim(); })
-        .filter(Boolean).slice(0, 50).map(function (t) {
+        .map(function (t) { return t.replace(/^[-*\u2022\s]+/, "")
+          .replace(/\s+/g, " ").trim(); })
+        .filter(function (t) {
+          if (!t || /^(in scope|out of scope)$/i.test(t)) return false;
+          var k = t.toLowerCase();
+          if (seen[k]) return false; seen[k] = 1; return true;
+        }).slice(0, 50).map(function (t) {
           var type = /^https?:\/\//i.test(t) ? "URL"
             : /^0x[0-9a-f]{40}$/i.test(t) ? "Contract"
             : /\(\)/.test(t) ? "Function"
@@ -514,7 +549,18 @@
           return { target: t.slice(0, 300), type: type, kind: kind };
         });
     }
-    return rows(scopeText, "in").concat(rows(outText, "out"));
+    var scope = sections(scopeText);
+    var outSec = sections(outText);
+    // out_of_scope field wins as its own list; an embedded
+    // "Out of scope:" section in scope is parsed too, deduped.
+    var outRows = rows(outSec.main.trim() ? outSec.main : outSec.out, "out")
+      .concat(rows(scope.out, "out"));
+    var seenOut = {};
+    outRows = outRows.filter(function (r) {
+      var k = r.target.toLowerCase();
+      if (seenOut[k]) return false; seenOut[k] = 1; return true;
+    });
+    return rows(scope.main, "in").concat(outRows);
   }
   // Pre-submit checklist (Immunefi pattern): hunter confirms each
   // requirement; progress gates the sticky CTA, never the server.
@@ -804,16 +850,17 @@
     var pr = report && report.projects || {};
     var asset = normText(report && report.asset);
     if (!asset || (!pr.scope && !pr.out_of_scope)) return "unknown";
-    var match = function (text, kind) {
-      return scopeTargets(text, "").filter(function (t) { return t.kind === kind; })
+    var targets = scopeTargets(pr.scope, pr.out_of_scope);
+    var match = function (kind) {
+      return targets.filter(function (t) { return t.kind === kind; })
         .some(function (t) {
           var target = normText(t.target);
           return target.length > 2 &&
             (asset.indexOf(target) !== -1 || target.indexOf(asset) !== -1);
         });
     };
-    if (match(pr.out_of_scope, "in")) return "out";
-    if (match(pr.scope, "in")) return "in";
+    if (match("out")) return "out";
+    if (match("in")) return "in";
     return "unknown";
   }
   function triageSignal(report, reports, disputesByReport, now) {

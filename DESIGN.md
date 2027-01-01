@@ -227,3 +227,31 @@ Login) end after their content instead of pinning the footer a
 screen away. Logo mark is larger with brighter scope corners,
 white envelope and brighter mint so it reads at 28px. Screenshot
 QA desktop+mobile all POVs still required before claiming clean.
+
+## QA v12 fixes round 2 (2027-01-02)
+Scope In/Out are truly separate cards parsed from project data:
+scopeTargets/scopeMap extract an embedded "Out of scope:" section
+from the scope field (Safe harbor cut off), split comma lists in
+out_of_scope into one card per item (prose with commas stays one
+honest rule card), strip In/Out labels, dedupe; scopeState checks
+the combined targets so Out wins. Sticky detail rail sits below
+the header (header-h + 72px, nav wrap included) with NO nested
+scrollbar — max-height/overflow removed, facts/checklist
+compacted to fit. Opportunities/Leaderboard wrap no longer pins
+the footer (min-height auto, 28px desktop tail, 92px mobile
+bottom-nav reserve). Verify binding is the mint primary, Copy
+share link outline; Home header Sign in is outline so Browse is
+the only mint; proof steps are number-over-label with air;
+Login hero/status/first-label compacted so Email starts at the
+card top; leaderboard empty steps align on shared grid rows.
+Screenshot QA desktop+mobile all POVs still required before
+claiming clean.
+
+Signup never hangs on "Creating account…" (Salsa QA): auth
+settings fetch aborts at 8s, gate check times out at 10s staying
+on the signup page, signUp/signIn race a 20s timeout, an 8s slow
+warning shows, timeout errors state honestly whether an account
+may exist, and the button becomes "Retry — create account".
+Mobile header is flexible 320–430px: brand flexes/shrinks with
+ellipsis, logo mark and wordmark scale with clamp(), Sign in is
+nowrap at a fitted clamp() size with a 44px target, gaps flex.

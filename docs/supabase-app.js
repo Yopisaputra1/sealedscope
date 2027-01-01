@@ -4641,8 +4641,13 @@
     if (authSettingsPromise) return authSettingsPromise;
     authSettingsPromise = (async () => {
       try {
+        const ctl = typeof AbortController !== "undefined"
+          ? new AbortController() : null;
+        const kill = ctl ? setTimeout(() => ctl.abort(), 8000) : null;
         const r = await fetch(cfg.url + "/auth/v1/settings",
-          { headers: { apikey: cfg.anonKey } });
+          { headers: { apikey: cfg.anonKey },
+            signal: ctl ? ctl.signal : undefined });
+        if (kill) clearTimeout(kill);
         emailConfirmRequired = r.ok && A()
           ? A().confirmationRequired(await r.json()) : null;
       } catch (e) { emailConfirmRequired = null; }
@@ -4737,6 +4742,23 @@
     }
   }
   let authBusy = false;
+  // Signup must never hang on "Creating account…": every network
+  // step races a timeout, failure says exactly what happened and
+  // the button becomes an explicit Retry (Salsa QA).
+  const AUTH_TIMEOUT_MS = 20000;
+  function withAuthTimeout(promise, ms, what) {
+    let timer;
+    const timeout = new Promise((_, reject) => {
+      timer = setTimeout(() => {
+        const e = new Error(what + " timed out after " +
+          Math.round(ms / 1000) + " seconds");
+        e.code = "auth_timeout";
+        reject(e);
+      }, ms);
+    });
+    return Promise.race([promise, timeout])
+      .finally(() => clearTimeout(timer));
+  }
   function sayAuth(mode, text) {
     say(text);
     const el = $(mode === "up" ? "sbSignUpStatus" : "sbSignInStatus");
@@ -4750,6 +4772,12 @@
    authBusy = true;
    const authBtns = [$("sbSignIn"), $("sbSignUp")].filter(Boolean);
    authBtns.forEach(b => b.disabled = true);
+   if ($("sbSignUp")) $("sbSignUp").textContent = "Create account";
+   const slowTimer = setTimeout(() => {
+     if (authBusy) sayAuth(mode, mode === "up"
+       ? "Still creating your account… slow connection — don't tap again, this times out with a retry option."
+       : "Still signing in… slow connection — don't tap again.");
+   }, 8000);
    try {
     const up = mode === "up";
     sayAuth(mode, up ? "Creating account…" : "Signing in…");
@@ -4776,9 +4804,17 @@
       // Mandatory verification, fail closed: never call signUp unless
       // Supabase Confirm email is positively on. Existing confirmed
       // accounts are not locked out by this signup-only gate.
-      const gate = A() && A().emailSignupGate
-        ? A().emailSignupGate(await loadAuthSettings(true))
+      let gate;
+      try {
+        gate = A() && A().emailSignupGate
+          ? A().emailSignupGate(await withAuthTimeout(
+              loadAuthSettings(true), 10000, "Checking email verification"))
         : { allowed: false, message: "Email verification is required, but the auth module failed to load — account creation is paused. No account was created. Reload and try again." };
+      } catch (e) {
+        if ($("sbSignUp")) $("sbSignUp").textContent = "Retry — create account";
+        sayAuth(mode, "Checking email verification timed out — no account was created and nothing was sent. Check your connection, then tap Retry — create account.");
+        return;
+      }
       if (!gate.allowed) {
         // Never silent, never fake a sent email: land on Verify with
         // the honest paused state and the email prefilled.
@@ -4796,7 +4832,8 @@
         ? { email, password, options: { data: { requested_role: pickedRole, user_name: name },
             emailRedirectTo: emailRedirect() } }
         : { email, password };
-      const { data, error } = await sb.auth[fn](args);
+      const { data, error } = await withAuthTimeout(sb.auth[fn](args),
+        AUTH_TIMEOUT_MS, mode === "up" ? "Creating account" : "Signing in");
       if (error) {
         const already = mode === "up" && (error.code === "user_already_exists" ||
           /already registered|already exists/i.test(error.message || ""));
@@ -4853,9 +4890,18 @@
       } catch (e) { clearSession("Signed in, but profile failed: " + e.message); }
    } catch (e) {
      // A thrown auth error must never look like a dead button.
-     sayAuth(mode, (mode === "up" ? "Create account failed: " : "Sign in failed: ") +
-       ((e && e.message) || "network error — check your connection and try again."));
+     if (e && e.code === "auth_timeout") {
+       if (mode === "up" && $("sbSignUp"))
+         $("sbSignUp").textContent = "Retry — create account";
+       sayAuth(mode, mode === "up"
+         ? "Creating account timed out after 20 seconds — slow connection or server. The account may or may not have been created: tap Retry — create account; if it says already registered, sign in instead or resend the confirmation email."
+         : "Signing in timed out after 20 seconds — slow connection or server. Tap Login with email to retry.");
+     } else {
+       sayAuth(mode, (mode === "up" ? "Create account failed: " : "Sign in failed: ") +
+         ((e && e.message) || "network error — check your connection and try again."));
+     }
    } finally {
+     clearTimeout(slowTimer);
      authBusy = false;
      authBtns.forEach(b => b.disabled = false);
    }

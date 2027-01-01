@@ -190,27 +190,59 @@
     return "Asset";
   }
   function scopeMap(project) {
+    // Same parsing rule as dashboard scopeTargets: embedded
+    // "Out of scope:" sections and comma lists in out_of_scope
+    // become separate Out cards, never a merged paragraph.
     function parse(text, kind) {
-      // Same rule as dashboard scopeTargets: split lines; a
-      // semicolon list splits only when every segment looks like a
-      // target — prose scope must not shatter into fake targets
-      // (scope map contradicting the Scope tab was a QA finding).
       var parts = [];
       String(text || "").split(/\n+/).forEach(function (line) {
+        line = line.replace(/^\s*(in scope|out of scope)\s*:\s*/i, "");
+        if (!line.trim()) return;
         var segs = line.split(/;+/).map(function (x) { return x.trim(); })
           .filter(Boolean);
-        var targetLike = segs.length > 1 && segs.every(function (x) {
-          return x.length <= 80 && !/[.!?]$/.test(x); });
-        parts = parts.concat(targetLike ? segs : [line]);
+        if (segs.length > 1 && segs.every(function (x) {
+              return x.length <= 80 && !/[.!?]$/.test(x); })) {
+          parts = parts.concat(segs); return;
+        }
+        var comma = line.replace(/\.?\s*$/, "").split(/,\s+/)
+          .map(function (x) { return x.replace(/^and\s+/i, "").trim(); })
+          .filter(Boolean);
+        if (comma.length >= 3 && comma.every(function (x) {
+              return x.length <= 48 && x.split(/\s+/).length <= 6 &&
+                !/\b(only|for|with|without|never|must|will|your|you)\b/i.test(x); })) {
+          parts = parts.concat(comma); return;
+        }
+        parts.push(line);
       });
+      var seen = {};
       return parts.map(function (x) {
-          return x.replace(/^[-*•\s]+/, "").trim(); })
-        .filter(function (x) { return x.length > 1; })
-        .slice(0, 24)
+          return x.replace(/^[-*\u2022\s]+/, "").replace(/\s+/g, " ").trim(); })
+        .filter(function (x) {
+          if (x.length <= 1 || /^(in scope|out of scope)$/i.test(x)) return false;
+          var k = x.toLowerCase();
+          if (seen[k]) return false; seen[k] = 1; return true;
+        }).slice(0, 24)
         .map(function (t) { return { target: t, type: targetType(t), kind: kind }; });
     }
     var pr = project || {};
-    return { inScope: parse(pr.scope, "in"), outScope: parse(pr.out_of_scope, "out") };
+    var scope = String(pr.scope || ""), embeddedOut = "";
+    var m = /\bout of scope\s*:/i.exec(scope);
+    if (m) { embeddedOut = scope.slice(m.index + m[0].length);
+      scope = scope.slice(0, m.index); }
+    var safe = /\bsafe harbor\s*:/i.exec(embeddedOut || scope);
+    if (safe) {
+      if (embeddedOut) embeddedOut = embeddedOut.slice(0, safe.index);
+      else scope = scope.slice(0, safe.index);
+    }
+    var outText = String(pr.out_of_scope || "");
+    var outMain = outText.replace(/^\s*out of scope\s*:\s*/i, "");
+    var outScope = parse(outMain, "out").concat(parse(embeddedOut, "out"));
+    var seen = {};
+    outScope = outScope.filter(function (r) {
+      var k = r.target.toLowerCase();
+      if (seen[k]) return false; seen[k] = 1; return true;
+    });
+    return { inScope: parse(scope, "in"), outScope: outScope };
   }
 
   // ---- duplicate radar (own history only, flag never reject) ----

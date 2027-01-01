@@ -2231,3 +2231,138 @@ body[data-page="auditor"] .wallet-status{display:none}
   body.nav-menu-open .project-mobile-cta,
   body.nav-menu-open .bottom-nav{display:none!important}
 }
+
+/* ===== QA v12 fixes (2027-01-02 screenshot round 2) =====
+   Scope In/Out are truly separate cards parsed from project
+   data; sticky detail rail clears the header with NO nested
+   scrollbar; no bottom void on Opportunities/Leaderboard;
+   Verify is the mint primary; Home Sign in is outline;
+   proof labels breathe; Login email starts at the top;
+   leaderboard steps align side by side. */
+/* Scope: each target its own card inside a tinted In/Out group —
+   never one merged paragraph, never a squeezed table. */
+.scope-group{border:1px solid var(--line);border-radius:14px;
+  padding:14px 16px;background:var(--bg-2)}
+.scope-group-in{border-left:3px solid var(--accent)}
+.scope-group-out{border-left:3px solid var(--line-2);opacity:.92}
+.scope-table{display:grid;gap:8px;border:0;background:transparent;
+  overflow:visible}
+.scope-row.scope-head{display:none}
+.scope-row{border:1px solid var(--line);border-radius:10px;
+  background:var(--color-surface);padding:10px 12px;
+  grid-template-columns:minmax(0,1fr) minmax(72px,.4fr) auto;
+  align-items:center}
+.scope-group-out .scope-row{background:var(--bg)}
+@media(max-width:640px){
+  .scope-group{padding:12px}
+  .scope-row{grid-template-columns:minmax(0,1fr) auto}
+}
+/* Sticky detail rail: sits fully below the sticky header
+   (nav can wrap taller than --header-h) and never scrolls
+   inside itself — content is compacted to fit the viewport. */
+@media(min-width:900px){
+  .project-aside{position:sticky;align-self:start;
+    top:calc(var(--header-h) + 72px);
+    max-height:none;overflow:visible;padding:16px;gap:8px}
+  .project-main,.project-tab-panel{scroll-margin-top:140px}
+  .aside-facts{margin:0;gap:8px}
+  .aside-facts .project-fact{padding:10px 12px}
+  .submit-checklist{padding-top:10px}
+  .submit-checklist .check-row{margin:6px 0;font-size:14.5px;
+    line-height:1.45}
+  .submit-checklist .hint.small{font-size:13.5px;line-height:1.5;
+    margin:6px 0 0}
+  .project-aside .aside-cta{margin-top:4px}
+}
+/* Opportunities / Leaderboard: content ends, footer follows —
+   no pinned-footer void, no oversized bottom reserve. */
+body[data-page="projects"] .wrap,body[data-page="leaderboard"] .wrap{
+  min-height:auto}
+@media(min-width:641px){
+  body[data-page="projects"] .wrap,body[data-page="leaderboard"] .wrap{
+    padding-bottom:28px}
+  body[data-page="projects"] footer,body[data-page="leaderboard"] footer{
+    margin-top:28px}
+  body[data-page="leaderboard"] #leaderboard-page{margin-top:20px}
+  body[data-page="projects"] .project-directory{margin-top:8px}
+}
+@media(max-width:640px){
+  body:not([data-auth="signed-in"]):not([data-detail="1"])[data-page="projects"] .wrap,
+  body:not([data-auth="signed-in"]):not([data-detail="1"])[data-page="leaderboard"] .wrap,
+  body[data-auth="signed-in"][data-role="researcher"][data-page="projects"]:not([data-detail="1"]) .wrap,
+  body[data-auth="signed-in"][data-role="researcher"][data-page="leaderboard"]:not([data-detail="1"]) .wrap{
+    padding-bottom:calc(92px + env(safe-area-inset-bottom))}
+}
+/* Verify receipt: the one mint primary on the page; copy link
+   stays a quiet outline secondary. */
+#rcVerify{background:var(--accent);color:var(--accent-ink);
+  border-color:var(--accent);font-weight:800}
+#rcVerify:hover:not(:disabled){filter:brightness(1.07)}
+#rcCopyLink{background:transparent;border:1px solid var(--line-2);
+  color:var(--ink);font-weight:650}
+/* Home: header Sign in is outline — Browse opportunities is
+   the only mint competing for the eye. */
+body[data-page="home"] .header-signin{background:transparent;
+  color:var(--ink);border:1px solid var(--line-2);font-weight:700}
+body[data-page="home"] .header-signin:hover{filter:none;
+  border-color:var(--accent);color:var(--accent)}
+/* Proof strip: number over label with real air between steps. */
+.proof-theatre{gap:16px;align-items:center}
+.proof-step{display:inline-flex;flex-direction:column;gap:3px;
+  align-items:flex-start;line-height:1.15}
+.proof-step b{line-height:1}
+.proof-step span{line-height:1.25;letter-spacing:.06em}
+.proof-theatre i{align-self:center}
+.proof-bar-label{margin-right:4px}
+/* Login: no empty band above Email — compact hero, dead status
+   line collapses, first label starts at the card top. */
+body[data-page="login"] .hero{padding-top:18px}
+body[data-page="login"] #real-app{margin-top:12px;padding-top:20px}
+body[data-page="login"] #sbStatus:empty{display:none}
+#sbSignInForm>label:first-child{margin-top:0}
+/* Leaderboard empty: three steps truly side by side, numbers,
+   titles and bodies aligned on shared rows. */
+@media(min-width:760px){
+  .lb-empty-steps{grid-template-columns:repeat(3,1fr);gap:0 20px;
+    align-items:stretch}
+  .lb-empty-steps li{display:grid;height:100%;
+    grid-template-columns:26px minmax(0,1fr);
+    grid-template-rows:auto 1fr;column-gap:10px;row-gap:4px;
+    align-content:start;align-items:start;
+    border-top:0;border-left:1px solid var(--line);
+    padding:2px 0 2px 14px}
+  .lb-empty-steps li::before{grid-column:1;grid-row:1;align-self:center}
+  .lb-empty-steps b{grid-column:2;grid-row:1;flex:none;
+    align-self:center;line-height:1.3}
+  .lb-empty-steps span{grid-column:2;grid-row:2;flex:none;
+    padding-left:0;line-height:1.55}
+}
+
+/* Header mobile flexible (Yopi screenshot): logo shrinks safely,
+   Sign in nowrap at a fitted size, gaps flex — no overflow or
+   clipping from 320px to 430px, signed-out or signed-in. */
+@media(max-width:640px){
+  .topbar{box-sizing:border-box;max-width:100%}
+  .topbar-row{display:flex;flex-wrap:nowrap;align-items:center;
+    gap:clamp(6px,2vw,12px);min-width:0;width:100%}
+  .brand{flex:1 1 auto;min-width:0;gap:clamp(6px,2vw,10px)}
+  .brand-mark{flex:0 0 auto;width:clamp(24px,7vw,30px);
+    height:clamp(24px,7vw,30px)}
+  .logo{font-size:clamp(14px,4.4vw,17px);white-space:nowrap;
+    overflow:hidden;text-overflow:ellipsis;min-width:0}
+  .nav-toggle{flex:0 0 auto;width:40px;height:40px;
+    display:inline-flex;align-items:center;justify-content:center}
+  .topbar-actions{flex:0 0 auto;margin-left:auto;min-width:0;
+    display:inline-flex;align-items:center;
+    gap:clamp(6px,2vw,10px)}
+  .header-signin{flex:0 0 auto;white-space:nowrap;
+    display:inline-flex;align-items:center;justify-content:center;
+    min-height:44px;padding:8px clamp(10px,3.2vw,16px);
+    font-size:clamp(12.5px,3.6vw,14px);line-height:1}
+  .notif-bell,.profile-avatar{flex:0 0 auto}
+  .wallet-btn{flex:0 1 auto;min-width:0}
+}
+@media(max-width:360px){
+  .logo{letter-spacing:-.03em}
+  .header-signin{padding-inline:10px}
+}

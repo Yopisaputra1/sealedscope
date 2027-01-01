@@ -141,7 +141,7 @@ for (const needle of [
   "scopes <@ array['projects:read', 'leaderboard:read',",
   "revoke all on public.api_keys from public, anon, authenticated;",
   "create or replace function public.create_api_key(",
-  "plain := 'ss_live_' || encode(gen_random_bytes(32), 'hex');",
+  "plain := 'ss_live_' || encode(extensions.gen_random_bytes(32), 'hex');",
   "encode(sha256(convert_to(plain, 'UTF8')), 'hex')",
   "api key limit reached (10 active keys)",
   "create or replace function public.list_my_api_keys()",
