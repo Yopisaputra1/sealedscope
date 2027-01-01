@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SealedScope — Privacy Policy &amp; Terms</title>
+<meta name="description" content="Privacy policy and terms for the SealedScope testnet trial: what data is collected, what is not private, and how to delete your account.">
+<link rel="icon" href="logo.svg" type="image/svg+xml">
+<link rel="stylesheet" href="styles.css?v=20270101-hardening">
+</head>
+<body data-page="privacy">
+<main class="wrap">
+<header class="topbar">
+<div class="topbar-row"><a class="brand" href="index.html" aria-label="SealedScope home"><svg class="brand-mark" viewBox="0 0 48 48" aria-hidden="true"><defs><linearGradient id="lg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#22d3c5"/><stop offset="1" stop-color="#a3e635"/></linearGradient></defs><rect width="48" height="48" rx="11" fill="#0e1420"/><circle cx="24" cy="24" r="14.5" fill="none" stroke="url(#lg)" stroke-width="4.5"/><path d="M24 9.5 31 21.5M38.5 24 27 31M24 38.5 17 26.5M9.5 24 21 17" stroke="#eef3f8" stroke-width="3.4" stroke-linecap="round"/><circle cx="24" cy="24" r="4" fill="#a3e635"/></svg><span class="logo">Sealed<b>Scope</b></span></a><span class="topbar-actions"><a class="gh-link" href="index.html">← Back to SealedScope</a></span></div>
+</header>
+
+<div class="hero">
+<h1>Privacy Policy &amp; Terms</h1>
+<p class="sub">Plain-language rules for the SealedScope testnet trial. Last updated: 1 January 2027.</p>
+</div>
+
+<section class="card">
+<h2>What SealedScope is right now</h2>
+<p class="note">SealedScope is a <b>testnet trial</b> built for a hackathon. It runs on BNB Smart Chain <b>testnet</b> with a <b>mock token</b> that has no real value. There are no real payouts, no real funds, and the contracts and platform have <b>not been audited</b>. Do not put real money, real secrets, or production vulnerability details you cannot afford to expose into this trial.</p>
+</section>
+
+<section class="card">
+<h2>Privacy Policy</h2>
+
+<h3>Data we collect</h3>
+<ul class="note">
+<li><b>Account data:</b> your email address, and — if you sign in with Google — the basic Google profile Google shares with us (name, email address, profile picture). If you sign in with a wallet, we store the wallet address you connect.</li>
+<li><b>Profile data:</b> the display name/pseudonym, bio, role, and wallet address you save in your profile.</li>
+<li><b>Content you submit:</b> bug reports, project descriptions, chat messages, comments, and file attachments you upload.</li>
+<li><b>Activity data:</b> report status changes, triage decisions, notifications, and timestamps needed to run the platform.</li>
+<li><b>On-chain data:</b> wallet addresses, transaction hashes, report hashes, timing, and status recorded on the public testnet.</li>
+</ul>
+<p class="note">We do not ask for or store your password in plain text (authentication is handled by Supabase Auth), and we never ask for your seed phrase or private key. Never enter them anywhere on this site.</p>
+
+<h3>What is private — and what is not</h3>
+<ul class="note">
+<li>The sealed payout values (severity, ask, approved tier, payout amount) are encrypted on-chain with Zama FHE and are only decryptable by the roles the contract grants.</li>
+<li><b>Reports, chat messages, and attachments are stored as plain text</b> in our Supabase database and storage. They are <b>access-controlled</b> (only the project owner, assigned triagers, the report author, and granted auditors can read them), but they are <b>not end-to-end encrypted</b>. The platform operator and Supabase as our processor can technically access them.</li>
+<li><b>On-chain metadata is public:</b> wallet addresses, timing, report hashes, cap policy, and status are visible to anyone on the testnet explorer, even though the amounts are sealed.</li>
+<li>Your email address is not shown publicly. Leaderboard entries show points and pseudonym only — no email, wallet, or amounts.</li>
+</ul>
+
+<h3>How we use your data</h3>
+<ul class="note">
+<li>To run your account, your role (Project Owner, Triager, Hunter, Auditor), and the triage workflow.</li>
+<li>To send account emails (confirmation, password reset) and activity notifications you have not opted out of. Notification emails contain only the type of activity and a link — never report text, chat content, or amounts.</li>
+<li>To prevent abuse: rate limits, duplicate detection, and moderation.</li>
+</ul>
+<p class="note">We do not sell your data and we do not use it for advertising.</p>
+
+<h3>Service providers</h3>
+<p class="note">The trial runs on third-party services that process data on our behalf: <b>Supabase</b> (database, authentication, file storage), <b>Google</b> (only if you choose Google sign-in), <b>Brevo</b> (sending account and notification email), <b>GitHub Pages</b> (hosting this website), and the public <b>BNB Smart Chain testnet</b> with the <b>Zama</b> protocol (on-chain vault). Their own privacy policies apply to their processing.</p>
+
+<h3>Retention and deleting your account</h3>
+<p class="note">We keep your data while your account exists and the trial runs. To <b>delete your account and your data</b>, email us at <a href="mailto:saputrayopi007@gmail.com">saputrayopi007@gmail.com</a> from the address on your account and we will delete your profile, reports, chat messages, and attachments. Two honest limits: on-chain testnet records (wallet addresses, hashes, timing) are on a public blockchain and cannot be deleted by us, and copies in provider backups may take some time to expire.</p>
+
+<h3>Security</h3>
+<p class="note">Access to reports and attachments is restricted by row-level security, attachments use short-lived signed URLs, and sealed amounts stay encrypted on-chain. Still: this is an <b>unaudited trial</b>. Treat anything you submit as potentially visible to the operator, and never include real credentials, private keys, or third-party personal data in a report or chat.</p>
+</section>
+
+<section class="card">
+<h2>Terms of Use</h2>
+<ul class="note">
+<li><b>Testnet only.</b> All tokens are mock testnet tokens with no monetary value. Nothing here is a promise of payment, employment, or a future mainnet launch.</li>
+<li><b>No warranty.</b> The trial is provided “as is”. It may break, lose data, change, or shut down at any time without notice.</li>
+<li><b>Authorized testing only.</b> Only submit reports about systems you own or are explicitly authorized to test. Do not use SealedScope to attack, extort, or launder money — it exists for legitimate bug-bounty work.</li>
+<li><b>Your content.</b> You keep ownership of what you submit. By submitting, you allow us to store it and show it to the project owner, assigned triagers, and granted auditors so the report can be triaged.</li>
+<li><b>Your account.</b> Keep your login and wallet secure; actions from your account and wallet are yours. One person, one account — fake accounts to farm leaderboard points or duplicate rewards may be removed.</li>
+<li><b>Abuse.</b> Spam, duplicate farming, manipulating tiers or payouts, and harassing other users can get your account and reports removed.</li>
+<li><b>Changes.</b> These terms and this policy may change as the trial evolves; the date at the top shows the latest version. Continuing to use the trial after a change means you accept the updated version.</li>
+</ul>
+</section>
+
+<section class="card">
+<h2>Contact</h2>
+<p class="note">Questions, privacy requests, or account deletion: <a href="mailto:saputrayopi007@gmail.com">saputrayopi007@gmail.com</a></p>
+<p class="note"><a href="index.html">← Back to SealedScope</a></p>
+</section>
+
+<footer>
+  SealedScope · BNB Privacy Hackathon, Zama track<br>
+  <a href="index.html">Home</a> · <a href="privacy.html">Privacy &amp; Terms</a> · <a href="https://github.com/Yopisaputra1/sealedscope">Code on GitHub</a>
+</footer>
+</main>
+</body>
+</html>
