@@ -160,9 +160,20 @@ ok(topbarBlock.includes('id="sbNotifBell" hidden') && topbarBlock.includes('clas
 ok(sbJs.includes('notifBell.hidden = !loggedIn') && sbJs.includes('paintNotifBell(unread)') &&
    sbJs.includes('paintNotifBell(0)'),
    "bell appears after login, count syncs, logout/error resets it");
-ok(sbJs.includes('notifBellBtn.onclick') && sbJs.includes('panel.open = true') &&
-   sbJs.includes('location.hash = target'),
-   "bell opens the notifications panel on the user's role page");
+ok(sbJs.includes('notifBellBtn.onclick') &&
+   sbJs.includes('location.hash = "#/notifications"'),
+   "bell opens the notifications own page");
+ok(P.PAGES.notifications && P.BLOCK_PAGES["notifications-page"].join() === "notifications",
+   "notifications own route + block");
+ok(!html.includes('id="sbNotifications"') &&
+   html.indexOf('id="sbNotifList"') > html.indexOf('id="notifications-page"') &&
+   html.indexOf('id="notifications-page"') > html.indexOf('id="sbApp"'),
+   "no notifications panel inside role app; list lives on notifications page");
+P.setAuth(null);
+ok(P.resolvePage("notifications") === "login", "notifications login-only signed out");
+P.setAuth("program");
+ok(P.resolvePage("notifications") === "notifications", "notifications opens signed in (Owner)");
+P.setAuth(null);
 ok(sbJs.includes('count: "exact", head: true') && css.includes('.notif-bell') &&
    css.includes('#sbDashRole{display:none!important}'),
    "exact unread count; bell styled and mobile top bar does not overflow");

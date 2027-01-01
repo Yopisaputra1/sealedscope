@@ -1,7 +1,7 @@
 // SealedScope role pages: one page per character, simple top nav,
 // page title at the top of the app. Hash routes so GitHub Pages works:
 //   #/home  #/projects  #/how  #/leaderboard  #/login  #/signup  #/program  #/admin
-//   #/researcher  #/auditor
+//   #/researcher  #/auditor  #/notifications (login only)
 // Before login only Home + Projects + How it works + Leaderboard are
 // in the nav. Sign in is for existing accounts (no role picker);
 // Create account holds the role picker. Role pages appear after login, matched to the signed-in
@@ -34,17 +34,19 @@
     researcher: { title: "Hunter — SealedScope", heading: "Hunter.",
                   sub: "Submit a sealed report, then claim once." },
     auditor:    { title: "Auditor — SealedScope", heading: "Auditor.",
-                  sub: "Check a receipt — nothing else opens." }
+                  sub: "Check a receipt — nothing else opens." },
+    notifications: { title: "Notifications — SealedScope", heading: "Notifications.",
+                  sub: "New reports, messages and status changes — click one to open it." }
   };
   // Inside the signed-in app, the page's main action comes first;
-  // notifications/profile/chat sit below it. CSS makes #sbApp a flex
+  // profile/chat sit below it (notifications have their own page). CSS makes #sbApp a flex
   // column; these orders only move blocks, never hide or gate them.
   var ORDER = {
     researcher: { sbReportsBlock: 1, sbAttachments: 2, sbOnchain: 3, sbRetestTools: 4, sbDispute: 5 },
     admin:      { sbReportsBlock: 1, sbStaffTools: 2, sbOnchain: 3, sbRetestTools: 4, sbAttachments: 5 },
     program:    { sbOwnerTools: 0, sbProgramProjects: 1, sbProgramAdmins: 2, sbReportsBlock: 3, sbRetestTools: 4, sbAttachments: 5, sbDashboard: 8 }
   };
-  var ORDER_TAIL = { sbDashboard: 0, sbChatBlock: 50, sbNotifications: 90, sbProfile: 91 };
+  var ORDER_TAIL = { sbDashboard: 0, sbChatBlock: 50, sbProfile: 91 };
   // Which top-level blocks belong to which page.
   // Home is explanation only: hero + feature explanations, no page
   // buttons (the top nav is the only way between pages). Everything
@@ -53,6 +55,7 @@
     "home-summary": ["home"],
     "how-page": ["how"],
     "leaderboard-page": ["leaderboard"],
+    "notifications-page": ["notifications"],
     "wallet-card": ["program", "admin", "researcher", "auditor"],
     "project-directory": ["projects"],
     "real-app": ["login", "signup", "verify", "program", "admin", "researcher"],
@@ -86,6 +89,11 @@
   var auth = { known: false, role: null, demo: false };
   var intendedRole = null;
   function resolvePage(page) {
+    // Notifications live on their own page, login only — no panel on
+    // any role page. Signed out / unknown auth / demo: sign in first.
+    if (page === "notifications") {
+      return (!auth.demo && auth.known && auth.role) ? "notifications" : "login";
+    }
     if (ROLE_PAGES.indexOf(page) !== -1) {
       if (auth.demo) return page;
       if (!auth.known || !auth.role) return "login";

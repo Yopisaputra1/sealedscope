@@ -1637,8 +1637,13 @@
           const pr = projects.find(x => x.id === n.project_id);
           if (pr) openProject(pr);
         } else if (n.report_id) {
+          if (location.hash !== "#/" + me.role) location.hash = "#/" + me.role;
           await loadReports();
-          if (reports.some(r => r.id === n.report_id)) await openReport(n.report_id);
+          if (reports.some(r => r.id === n.report_id)) {
+            await openReport(n.report_id);
+            const det = $("sbReportDetail");
+            if (det) det.scrollIntoView({ behavior: "smooth", block: "start" });
+          }
         }
       };
       list.appendChild(b);
@@ -1713,17 +1718,9 @@
   const notifBellBtn = $("sbNotifBell");
   if (notifBellBtn) notifBellBtn.onclick = () => {
     if (!me) return;
-    const panel = $("sbNotifications");
-    const target = "#/" + me.role;
-    if (location.hash !== target) location.hash = target;
-    if (panel) panel.open = true;
+    // Notifications have their own page — no panel on role pages.
+    if (location.hash !== "#/notifications") location.hash = "#/notifications";
     loadNotifications();
-    setTimeout(() => {
-      if (!panel) return;
-      panel.scrollIntoView({ behavior: "smooth", block: "start" });
-      const summary = panel.querySelector("summary");
-      if (summary) summary.focus({ preventScroll: true });
-    }, 80);
   };
   const readAllBtn = $("sbNotifReadAll");
   if (readAllBtn) readAllBtn.onclick = async () => {

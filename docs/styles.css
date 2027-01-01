@@ -381,6 +381,7 @@ details.card-fold>summary{font-size:17px}
 html[data-route]:not([data-route="home"]) #home-summary{display:none!important}
 html[data-route]:not([data-route="how"]) #how-page{display:none!important}
 html[data-route]:not([data-route="leaderboard"]) #leaderboard-page{display:none!important}
+html[data-route]:not([data-route="notifications"]) #notifications-page{display:none!important}
 html[data-route]:not([data-route="projects"]) #project-directory{display:none!important}
 html[data-route]:not([data-route="login"]):not([data-route="signup"]):not([data-route="verify"]):not([data-route="program"]):not([data-route="admin"]):not([data-route="researcher"]) #real-app{display:none!important}
 html[data-route]:not([data-route="auditor"]) #auditor-panel{display:none!important}

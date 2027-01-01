@@ -13,7 +13,7 @@ const css = fs.readFileSync(path.join(__dirname, "../frontend/styles.css"), "utf
 const stamp = html.indexOf("document.documentElement.dataset.route");
 ok(stamp !== -1 && stamp < html.indexOf("</head>"), "route stamped in head");
 // 2. Sign-in / auditor / home blocks are default-hidden in markup.
-for (const id of ["real-app", "auditor-panel", "home-summary", "project-directory"]) {
+for (const id of ["real-app", "auditor-panel", "home-summary", "project-directory", "notifications-page"]) {
   const tag = new RegExp(`id="${id}"[^>]*style="display:none"`);
   ok(tag.test(html), `#${id} default-hidden`);
 }
@@ -85,5 +85,17 @@ ok(P.apply("how") === "how" && els["simulator"].hidden === true,
 ok(P.apply("home") === "home", "home resolves");
 ok(els["real-app"].style.display === "none", "Sign in hidden on Home");
 ok(els["home-summary"].style.display === "", "Home summary shown on Home");
+
+// Notifications: own page, login only, never on role pages.
+P.setAuth(null);
+ok(P.apply("notifications") === "login", "notifications signed out -> login");
+ok(els["notifications-page"].style.display === "none", "notifications hidden signed out");
+P.setAuth("program");
+ok(P.apply("notifications") === "notifications", "notifications signed in resolves");
+ok(els["notifications-page"].style.display === "", "notifications shown on own page");
+ok(els["real-app"].style.display === "none", "role app hidden on notifications page");
+ok(P.apply("program") === "program" && els["notifications-page"].style.display === "none",
+   "notifications hidden on Project Owner page");
+P.setAuth(null);
 
 console.log(`page-visibility.test.js: ${n}/${n} PASS`);

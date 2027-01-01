@@ -270,12 +270,6 @@ document.documentElement.dataset.route=(m&&ok[m[1]])?m[1]:"home";})();</script>
         <div id="sbOwnerWorkload" class="sb-reports"></div>
       </div>
     </section>
-    <details class="fold" id="sbNotifications">
-      <summary>Notifications <span class="simtag" id="sbNotifBadge">0 unread</span></summary>
-      <p class="hint small">New reports, messages, status changes, disputes and attachments appear here in realtime. Chat email alerts send right away when email delivery is enabled (at most one alert per thread every 15 minutes so your inbox is not flooded); the email never contains the chat message or amounts.</p>
-      <div id="sbNotifList" class="sb-reports"></div>
-      <button type="button" class="retry" id="sbNotifReadAll">Mark all read</button>
-    </details>
     <details class="fold" id="sbProfile" hidden>
       <summary>My profile — edit</summary>
       <p class="hint small">Role: <b id="sbProfileRole">Profile</b></p>
@@ -441,6 +435,13 @@ document.documentElement.dataset.route=(m&&ok[m[1]])?m[1]:"home";})();</script>
     </div>
   </div>
 </div>
+
+<section class="card login-card" id="notifications-page" style="display:none" aria-label="Notifications">
+  <h2>Notifications <span class="simtag" id="sbNotifBadge">0 unread</span></h2>
+  <p class="hint small">New reports, messages, status changes, disputes and attachments appear here in realtime. Click one to open its report or project. Chat email alerts send right away when email delivery is enabled (at most one alert per thread every 15 minutes so your inbox is not flooded); the email never contains the chat message or amounts.</p>
+  <div id="sbNotifList" class="sb-reports"></div>
+  <button type="button" class="retry" id="sbNotifReadAll">Mark all read</button>
+</section>
 
 <div class="card login-card" id="auditor-panel" style="display:none">
   <h2>Auditor <span class="simtag">Receipt-only</span></h2>
