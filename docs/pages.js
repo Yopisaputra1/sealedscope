@@ -42,6 +42,10 @@
                   sub: "New reports, messages and status changes — click one to open it." },
     profile:    { title: "My profile — SealedScope", heading: "My profile.",
                   sub: "Your name, wallet address and email alerts — amounts never appear here." },
+    disputes:   { title: "Dispute Center — SealedScope", heading: "Dispute Center.",
+                  sub: "Appeals in one place — second reviewer resolves, amounts stay sealed." },
+    receipt:    { title: "Verify receipt — SealedScope", heading: "Verify receipt.",
+                  sub: "Public binding check, no wallet — the amount never opens." },
     notfound:   { title: "Page not found — SealedScope", heading: "404 — page not found.",
                   sub: "That link does not exist here. Pick a page below — nothing was submitted or changed." }
   };
@@ -66,6 +70,8 @@
     "leaderboard-page": ["leaderboard"],
     "notifications-page": ["notifications"],
     "profile-page": ["profile"],
+    "disputes-page": ["disputes"],
+    "receipt-page": ["receipt"],
     "project-directory": ["projects"],
     "onboarding-section": ["program", "admin", "researcher", "auditor"],
     "real-app": ["login", "signup", "verify", "program", "admin", "researcher"],
@@ -103,7 +109,7 @@
   function resolvePage(page) {
     // Notifications live on their own page, login only — no panel on
     // any role page. Signed out / unknown auth / demo: sign in first.
-    if (page === "notifications" || page === "profile") {
+    if (page === "notifications" || page === "profile" || page === "disputes") {
       return (!auth.demo && auth.known && auth.role) ? page : "login";
     }
     if (ROLE_PAGES.indexOf(page) !== -1) {
@@ -195,10 +201,14 @@
         ? !(auth.demo || (auth.known && auth.role === navPage))
         : navPage === "auditor"
           ? !(auth.demo || page === "auditor")
-          : signedInNav
-            ? !(auth.role === "researcher" &&
-                (navPage === "projects" || navPage === "leaderboard"))
-            : false;
+          : navPage === "disputes"
+            ? !(auth.demo || signedInNav)
+            : navPage === "receipt"
+              ? false
+              : signedInNav
+                ? !(auth.role === "researcher" &&
+                    (navPage === "projects" || navPage === "leaderboard"))
+                : false;
       var on = navPage === page;
       a.classList.toggle("on", on);
       if (on) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current");

@@ -408,6 +408,8 @@
       if (f.safeHarbor === "no" && String(pr.safe_harbor || "").trim()) return false;
       if (f.minCap && projectMaxCap(pr) < Number(f.minCap)) return false;
       if (f.maxSla && !(Number(pr.sla_days) > 0 && Number(pr.sla_days) <= Number(f.maxSla))) return false;
+      if (f.minHealth && global.SealedScopeFeatures &&
+          global.SealedScopeFeatures.healthScore(pr).score < Number(f.minHealth)) return false;
       if (q && (String(pr.name || "") + " " + String(pr.scope || "") + " " +
         String(pr.description || "")).toLowerCase().indexOf(q) === -1) return false;
       return true;
@@ -418,6 +420,11 @@
       if (sort === "sla") {
         var sa = Number(a.sla_days) || 9999, sb = Number(b.sla_days) || 9999;
         return sa - sb || projectMaxCap(b) - projectMaxCap(a);
+      }
+      if (sort === "health" && global.SealedScopeFeatures) {
+        return global.SealedScopeFeatures.healthScore(b).score -
+          global.SealedScopeFeatures.healthScore(a).score ||
+          projectMaxCap(b) - projectMaxCap(a);
       }
       if (sort === "newest") {
         return (Date.parse(b.created_at || "") || 0) - (Date.parse(a.created_at || "") || 0);

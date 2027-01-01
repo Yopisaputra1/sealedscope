@@ -51,7 +51,7 @@ ok(html.includes('id="sbQualityMeter"') && app.includes("renderQualityMeter"),
 // who-sees-what matrix: no amounts
 ok(UX.WHO_SEES_WHAT.length === 5 && UX.MATRIX_HEAD.length === 6, "matrix shape");
 ok(!JSON.stringify(UX.WHO_SEES_WHAT).match(/\b400\b/), "matrix carries no amounts");
-ok(app.includes("renderMatrix"), "matrix rendered in Rules tab");
+ok(!app.includes("renderMatrix(matrixMount)"), "matrix not duplicated in detail Rules (QA)");
 
 // trust timeline: public facts only
 const tl = UX.trustTimeline({

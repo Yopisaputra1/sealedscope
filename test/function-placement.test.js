@@ -11,11 +11,13 @@ const js = fs.readdirSync(path.join(__dirname, "../frontend"))
 let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
 
 // IDs unique; every JS $()/getElementById ref exists; every button wired.
+const privacyHtml = fs.readFileSync(path.join(__dirname, "../frontend/privacy.html"), "utf8");
 const ids = [...html.matchAll(/ id="([^"]+)"/g)].map(m => m[1]);
+const allIds = ids.concat([...privacyHtml.matchAll(/ id="([^"]+)"/g)].map(m => m[1]));
 ok(new Set(ids).size === ids.length, "no duplicate ids");
 const refs = new Set([...js.matchAll(/\$\("([^"]+)"\)/g)].map(m => m[1])
   .concat([...js.matchAll(/getElementById\("([^"]+)"\)/g)].map(m => m[1])));
-ok([...refs].every(r => ids.includes(r)), "all JS id refs exist in HTML");
+ok([...refs].every(r => allIds.includes(r)), "all JS id refs exist in HTML");
 const buttons = [...html.matchAll(/<button[^>]* id="([^"]+)"/g)].map(m => m[1]);
 ok(buttons.every(b => refs.has(b) || js.includes('"' + b + '"')), "every button is wired in JS");
 

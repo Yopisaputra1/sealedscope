@@ -49,8 +49,8 @@
     try {
       var r = await V.decryptReceipt(vault, Number(id), function (t) { out.textContent = t; });
       out.textContent = "Report #" + id + " (" + r.status + ") · hunter " + r.researcher +
-        (r.entitlement !== null ? " · entitlement " + r.entitlement + " cUSDCMock" : "") +
-        (r.receipt !== null ? " · receipt (paid) " + r.receipt + " cUSDCMock" : " · not claimed yet") +
+        (r.entitlement !== null ? " · entitlement " + r.entitlement + " mock cUSDT" : "") +
+        (r.receipt !== null ? " · receipt (paid) " + r.receipt + " mock cUSDT" : " · not claimed yet") +
         ". Decrypted with auditor wallet " + r.auditor +
         " — severity, ask and tier stay sealed.";
     } catch (e) {

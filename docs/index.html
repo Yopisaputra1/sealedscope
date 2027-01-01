@@ -21,7 +21,7 @@
    CSS-gated on it, so Sign in never renders inside Projects (or any
    wrong page) while deferred scripts / CDNs are still loading. */
 (function(){var m=/^#\/([a-z]+)/.exec(location.hash||"");
-var ok={home:1,projects:1,how:1,leaderboard:1,login:1,signup:1,verify:1,program:1,admin:1,researcher:1,auditor:1,notifications:1,profile:1};
+var ok={home:1,projects:1,how:1,leaderboard:1,login:1,signup:1,verify:1,program:1,admin:1,researcher:1,auditor:1,notifications:1,profile:1,disputes:1,receipt:1};
 var h=location.hash||"";
 document.documentElement.dataset.route=(!h||h==="#"||h==="#/")?"home":(m&&ok[m[1]])?m[1]:"notfound";document.documentElement.dataset.auth="pending";setTimeout(function(){if(document.documentElement.dataset.auth==="pending")document.documentElement.dataset.auth="known";},4000);})();</script>
 </head>
@@ -34,13 +34,15 @@ document.documentElement.dataset.route=(!h||h==="#"||h==="#/")?"home":(m&&ok[m[1
   <a href="#/projects" data-nav-page="projects">Opportunities</a>
   <a href="#/how" data-nav-page="how">How it works</a>
   <a href="#/leaderboard" data-nav-page="leaderboard">Leaderboard</a>
+  <a href="#/receipt" data-nav-page="receipt">Verify receipt</a>
+  <a href="#/disputes" data-nav-page="disputes" hidden>Disputes</a>
   <a href="#/program" data-nav-page="program" hidden>Project Owner</a>
   <a href="#/admin" data-nav-page="admin" hidden>Triager</a>
   <a href="#/researcher" data-nav-page="researcher" hidden>Hunter</a>
   <a href="#/auditor" data-nav-page="auditor" hidden>Auditor</a>
 </nav>
 </header>
-<p class="mode-bar" role="note"><b>Testnet demo</b> · BSC testnet (97) · Zama FHE · mock cUSDCMock · no real funds · not audited</p>
+<p class="mode-bar" role="note"><b>Testnet demo</b> · BSC testnet (97) · Zama FHE · mock cUSDT · no real funds · not audited</p>
 
 <div class="hero">
 <h1 id="pageTitle">Sealed payouts for bug bounties.</h1>
@@ -53,8 +55,6 @@ document.documentElement.dataset.route=(!h||h==="#"||h==="#/")?"home":(m&&ok[m[1
   <a href="https://testnet.bscscan.com/address/0xe95eb427c9c3106177d86ab22858d791617e2c06">Vault on BscScan ↗</a>
   <a href="https://testnet.bscscan.com/tx/0x356a467995726e037b75bb8b21af7f748127a077cbdd066fe99e038d6c6f5985">Claim tx ↗</a>
   <a href="https://github.com/Yopisaputra1/sealedscope#readme">Docs ↗</a>
-  <span class="proof-pending" title="Published with the hackathon submission">Demo video — at submission</span>
-  <span class="proof-pending" title="Published with the hackathon submission">X thread — at submission</span>
 </section>
 
 <section id="notfound-page" style="display:none" aria-label="Page not found">
@@ -103,15 +103,14 @@ document.documentElement.dataset.route=(!h||h==="#"||h==="#/")?"home":(m&&ok[m[1
 <section id="how-page" style="display:none" aria-label="How SealedScope works and frequently asked questions">
   <p class="hint">Fund → submit sealed → approve blind → claim once. Try the numbers below, then read the rules.</p>
   <div class="box" id="tiSimulator" aria-label="Sealed payout simulator"></div>
-  <div class="box" id="tiExampleProject" aria-label="Example program bounty health and scope map"></div>
-  <div class="box" id="tiTrustExample" aria-label="Example program trust timeline"></div>
-  <p class="note">Example facts from the testnet proof program. Real projects render the same panels from their published fields.</p>
   <h3>FAQ</h3>
+  <input id="sbFaqSearch" type="text" placeholder="Search answers… (ask, tier, dispute, money)" aria-label="Search FAQ">
+  <p class="hint small" id="sbFaqStatus" role="status"></p>
   <details class="fold"><summary>Who can see my ask?</summary><p class="note">Only you. Severity, ask, approved tier and payout are FHE-sealed on-chain. The Triager approves blind, the Project Owner cannot decrypt them, and a disclosed auditor can decrypt only the receipt. Never paste the ask amount into the report text or chat — those are access-controlled, not end-to-end encrypted.</p></details>
   <details class="fold"><summary>How is the payout decided?</summary><p class="note">Payout = <b>min(ask, cap)</b>. The Triager assigns a tier from impact and proof, each tier has a public cap fixed when the vault is deployed, and the contract pays the smaller number once. Asking more than the cap never pays more than the cap.</p></details>
   <details class="fold"><summary>How do roles work?</summary><p class="note">Pick your role on the Create account page. Existing users just sign in — no role pick again. Hunter starts after email verification. Triager is a request only — no access and no approve rights until a Project Owner approves you <b>and</b> assigns you to a project. Project Owner needs approval from an already-approved Project Owner. Auditor is invite-only: no account, the Owner discloses an auditor wallet at deploy and it can decrypt receipts only. <a href="#/auditor">Open the Auditor page</a> (wallet only).</p></details>
   <details class="fold"><summary>What if I disagree with the tier?</summary><p class="note">Every decision needs a written reason. You may appeal once with new evidence; a second reviewer — not the original Triager — resolves it. Duplicates: the first valid report of the same root cause wins.</p></details>
-  <details class="fold"><summary>Is this real money?</summary><p class="note">No. This is a BSC testnet demo with a mock token (cUSDCMock), not audited, no real funds. Every transaction is confirmed in your own wallet — no server key, no automatic signing.</p></details>
+  <details class="fold"><summary>Is this real money?</summary><p class="note">No. This is a BSC testnet demo with a mock cUSDT (contract cUSDCMock), not audited, no real funds. Every transaction is confirmed in your own wallet — no server key, no automatic signing.</p></details>
 </section>
 
 
@@ -126,6 +125,7 @@ document.documentElement.dataset.route=(!h||h==="#"||h==="#/")?"home":(m&&ok[m[1
         <option value="name">Name A–Z</option>
         <option value="sla">Fastest triage SLA</option>
         <option value="newest">Newest first</option>
+        <option value="health">Healthiest first</option>
       </select>
       <div class="view-toggle" role="group" aria-label="Project view">
         <button type="button" class="chip on" id="sbViewGrid" aria-pressed="true">Grid</button>
@@ -155,7 +155,20 @@ document.documentElement.dataset.route=(!h||h==="#"||h==="#/")?"home":(m&&ok[m[1
       <select id="sbFilterMaxSla" aria-label="Maximum triage SLA">
         <option value="">SLA: any</option><option value="3">SLA ≤ 3 days</option><option value="7">SLA ≤ 7 days</option><option value="14">SLA ≤ 14 days</option>
       </select>
+      <select id="sbFilterMinHealth" aria-label="Minimum health score">
+        <option value="">Health: any</option><option value="40">Health ≥ 40</option><option value="60">Health ≥ 60</option><option value="80">Health ≥ 80</option>
+      </select>
     </div>
+    <details class="fold saved-search" id="sbSavedSearch">
+      <summary>Saved searches &amp; alerts <span class="simtag">This device</span></summary>
+      <p class="hint small">Save the current search + filters. When this directory loads and a new project matches, you get an alert here (browser notification optional). Device-local only — no email, no server copy.</p>
+      <div id="sbSavedSearchAlert" class="rf-warn" role="status" hidden></div>
+      <label for="sbSavedSearchName">Saved search name</label>
+      <input id="sbSavedSearchName" type="text" maxlength="60" placeholder="e.g. Open vaults, health ≥ 60">
+      <div class="btn-row"><button type="button" id="sbSaveSearch">Save current search</button><button type="button" class="retry" id="sbSavedSearchNotify">Enable browser alerts</button></div>
+      <p class="hint small" id="sbSavedSearchStatus" role="status"></p>
+      <div id="sbSavedSearchList" class="sb-reports"></div>
+    </details>
     <p class="hint small" id="sbWatchNote" role="status"></p>
     <p class="hint small" id="sbProjectResultCount" aria-live="polite"></p>
     <div class="box public-seed" id="sbPublicSeed" hidden>
@@ -193,7 +206,7 @@ document.documentElement.dataset.route=(!h||h==="#"||h==="#/")?"home":(m&&ok[m[1
       <h4 class="form-step">3 · Sealed numbers</h4>
       <label for="sbSeverity">Claimed severity (sealed on-chain)</label>
       <select id="sbSeverity"><option value="1">Low</option><option value="2" selected>Medium</option><option value="3">High</option><option value="4">Critical</option></select>
-      <label for="sbAsk">Ask amount in cUSDCMock (sealed on-chain, never stored in plain text)</label>
+      <label for="sbAsk">Ask amount in mock cUSDT (sealed on-chain, never stored in plain text)</label>
       <input id="sbAsk" type="number" min="1" step="any" placeholder="e.g. 400">
       <label for="sbReportFiles">Proof attachments (optional, private — uploaded after the report is saved)</label>
       <input id="sbReportFiles" type="file" multiple accept=".png,.jpg,.jpeg,.gif,.webp,.pdf,.txt,.md,.log,.json,.zip">
@@ -234,7 +247,8 @@ document.documentElement.dataset.route=(!h||h==="#"||h==="#/")?"home":(m&&ok[m[1
       <label for="sbEmail">Email</label>
       <input id="sbEmail" type="email" autocomplete="email" placeholder="you@example.com">
       <label for="sbPassword">Password</label>
-      <input id="sbPassword" type="password" autocomplete="current-password" placeholder="Password">
+      <div class="pw-row"><input id="sbPassword" type="password" autocomplete="current-password" placeholder="Password"><button type="button" class="chip" id="sbPasswordToggle" aria-pressed="false">Show</button></div>
+      <p class="hint small rf-warn" id="sbPasswordCaps" role="status" hidden>Caps Lock is on.</p>
       <p class="hint"><a href="#/login" id="sbForgot">Forgot password?</a></p>
       <button type="button" class="btn-block" id="sbSignIn">Login with email</button>
       <p class="hint small" id="sbSignInStatus" role="status" aria-live="polite"></p>
@@ -259,7 +273,9 @@ document.documentElement.dataset.route=(!h||h==="#"||h==="#/")?"home":(m&&ok[m[1
       <label for="sbUpEmail">Email</label>
       <input id="sbUpEmail" type="email" autocomplete="email" placeholder="you@example.com">
       <label for="sbUpPassword">Password</label>
-      <input id="sbUpPassword" type="password" autocomplete="new-password" placeholder="At least 6 characters">
+      <div class="pw-row"><input id="sbUpPassword" type="password" autocomplete="new-password" placeholder="At least 6 characters"><button type="button" class="chip" id="sbUpPasswordToggle" aria-pressed="false">Show</button></div>
+      <p class="hint small rf-warn" id="sbUpPasswordCaps" role="status" hidden>Caps Lock is on.</p>
+      <div id="sbUpPasswordMeter" class="feat-meter-wrap" aria-live="polite"></div>
       <p class="hint small">By creating an account you accept the <a href="privacy.html#terms">Terms of Use</a> and <a href="privacy.html">Privacy Policy</a> — testnet trial, mock token, not audited.</p>
       <button type="button" class="btn-block" id="sbSignUp">Create account</button>
       <p class="hint small" id="sbSignUpStatus" role="status" aria-live="polite"></p>
@@ -301,6 +317,8 @@ document.documentElement.dataset.route=(!h||h==="#"||h==="#/")?"home":(m&&ok[m[1
       <section id="sbTriageInbox" hidden aria-label="Triage inbox">
         <h4>Triage inbox — SLA clock</h4>
         <p class="hint small">Open reports in your assigned projects, soonest deadline first. You approve blind — asks never show here.</p>
+        <p class="hint small">Keyboard: <b>j</b> next · <b>k</b> previous · <b>o</b>/Enter open · <b>/</b> search · <b>?</b> help. Approve/reject stay deliberate clicks.</p>
+        <p class="hint small" id="sbTriageKeyStatus" role="status" aria-live="polite"></p>
         <div id="sbTriageInboxRows"></div>
       </section>
       <section id="sbHunterTools" hidden aria-label="Hunter tools">
@@ -386,6 +404,18 @@ document.documentElement.dataset.route=(!h||h==="#"||h==="#/")?"home":(m&&ok[m[1
       <h3>My projects — create, deploy vault, fund</h3>
       <p class="hint small">Create projects, set them Active, then <b>Deploy vault</b> — your wallet deploys the locked template on BSC testnet and the address saves itself. Mock token, no real funds. <b>Before you fund:</b> new vaults can be paused by the Project Owner wallet, and the remaining balance refunded only after every live report passes its deadline (approved Hunters keep a 30-day claim window) — refund closes the vault for good. Legacy vaults have no pause/refund, so their funds stay locked. Fund only mock amounts you are happy to leave locked until those windows pass.</p>
       <div id="sbMyProjects" class="sb-reports"></div>
+      <details class="fold" id="sbOwnerTemplates">
+        <summary>Scope / rewards templates</summary>
+        <p class="hint small">Start from a template, then edit. Applying fills empty fields only unless you tick overwrite — your published scope is never silently replaced. Caps lock at vault deploy.</p>
+        <label for="sbTemplateSelect">Template</label>
+        <select id="sbTemplateSelect"></select>
+        <label class="check-row" for="sbTemplateOverwrite"><input id="sbTemplateOverwrite" type="checkbox"><span>Overwrite fields I already filled</span></label>
+        <div class="btn-row"><button type="button" id="sbTemplateApply">Apply template</button><button type="button" class="retry" id="sbTemplateDelete">Delete my template</button></div>
+        <label for="sbTemplateName">Save current form as my template</label>
+        <input id="sbTemplateName" type="text" maxlength="60" placeholder="e.g. My contract program">
+        <div class="btn-row"><button type="button" id="sbTemplateSave">Save my template (this device)</button></div>
+        <p class="hint small" id="sbTemplateStatus" role="status"></p>
+      </details>
       <label for="sbProjName">Project name</label>
       <input id="sbProjName" type="text" maxlength="120" placeholder="Project A">
       <label for="sbProjSlug">Slug</label>
@@ -524,6 +554,9 @@ document.documentElement.dataset.route=(!h||h==="#"||h==="#/")?"home":(m&&ok[m[1
 <section class="card login-card" id="notifications-page" style="display:none" aria-label="Notifications">
   <p><span class="simtag" id="sbNotifBadge">0 unread</span></p>
   <p class="hint small">Click one to open its report or project. Email alerts never contain message text or amounts.</p>
+  <div class="feed-toolbar"><input id="sbNotifSearch" type="text" placeholder="Search notifications…" aria-label="Search notifications">
+  <div class="filter-chips" role="group" aria-label="Filter notifications"><button type="button" class="chip on" data-notif-filter="all" aria-pressed="true">All</button><button type="button" class="chip" data-notif-filter="unread" aria-pressed="false">Unread</button></div></div>
+  <p class="hint small" id="sbNotifFilterStatus" role="status"></p>
   <div id="sbNotifList" class="sb-reports"></div>
   <button type="button" class="retry" id="sbNotifReadAll">Mark all read</button>
 </section>
@@ -531,6 +564,7 @@ document.documentElement.dataset.route=(!h||h==="#"||h==="#/")?"home":(m&&ok[m[1
 <section class="card login-card" id="profile-page" style="display:none" aria-label="My profile">
   <div id="sbProfile" hidden>
       <p class="hint small">Role: <b id="sbProfileRole">Profile</b></p>
+      <div id="sbProfileCompleteness" class="feat-meter-wrap" aria-live="polite"></div>
       <label for="sbPseudonym" id="sbPseudonymLabel">Pseudonym</label>
       <input id="sbPseudonym" type="text" maxlength="60" placeholder="How you appear to the other side">
       <label for="sbProfileWallet">Wallet address (BSC testnet)</label>
@@ -616,6 +650,37 @@ document.documentElement.dataset.route=(!h||h==="#"||h==="#/")?"home":(m&&ok[m[1
         <p class="hint small" id="sbWebhookStatus" role="status"></p>
       </details>
   </div>
+</section>
+
+<section class="card login-card" id="disputes-page" style="display:none" aria-label="Dispute Center">
+  <p class="hint small">Every appeal you are part of, in one place. One appeal per report, new evidence, second reviewer resolves — the original decider is blocked by the server. Amounts stay sealed.</p>
+  <div id="sbDisputeStats" class="profile-stats"></div>
+  <div class="filter-chips" role="group" aria-label="Filter disputes">
+    <button type="button" class="chip on" data-dispute-filter="open" aria-pressed="true">Open</button>
+    <button type="button" class="chip" data-dispute-filter="upheld" aria-pressed="false">Upheld</button>
+    <button type="button" class="chip" data-dispute-filter="overturned" aria-pressed="false">Overturned</button>
+    <button type="button" class="chip" data-dispute-filter="all" aria-pressed="false">All</button>
+    <button type="button" class="chip" id="sbDisputeRefresh">Refresh</button>
+  </div>
+  <p class="hint small" id="sbDisputeCenterStatus" role="status"></p>
+  <div id="sbDisputeList" class="sb-reports" aria-live="polite"></div>
+  <p class="hint small">File a new appeal from the report on your role page (Hunter, after a decision).</p>
+</section>
+
+<section class="card login-card" id="receipt-page" style="display:none" aria-label="Public receipt verifier">
+  <p class="hint">Verify a payout receipt binding from public chain data — <b>no wallet, no signature, no account</b>. The amount never opens here; only the Hunter and the disclosed Auditor wallet can decrypt it.</p>
+  <label for="rcVault">Vault address</label>
+  <input id="rcVault" type="text" placeholder="0x…">
+  <label for="rcReport">On-chain report ID (optional)</label>
+  <input id="rcReport" type="number" min="0" placeholder="0">
+  <label for="rcAuditor">Expected auditor wallet (optional)</label>
+  <input id="rcAuditor" type="text" placeholder="0x…">
+  <label for="rcTx">Claim tx hash (optional)</label>
+  <input id="rcTx" type="text" placeholder="0x… (64 hex)">
+  <div class="btn-row"><button type="button" id="rcVerify">Verify binding</button><button type="button" class="retry" id="rcCopyLink">Copy share link</button></div>
+  <p class="hint small" id="rcStatus" role="status"></p>
+  <div id="rcResult" aria-live="polite"></div>
+  <p class="hint small">Checks: locked caps, Owner/Triager/Auditor are three different wallets, disclosed auditor match, sealed receipt handle, claim tx format. Testnet mock cUSDT, not audited.</p>
 </section>
 
 <div class="card login-card" id="auditor-panel" style="display:none">
@@ -774,12 +839,12 @@ document.documentElement.dataset.route=(!h||h==="#"||h==="#/")?"home":(m&&ok[m[1
     </ul></div>
   </div>
 
-  <p class="note">⚠️ <b>Honest limits.</b> Amounts are private, metadata is not: wallet addresses, timing, status and report hash are public. Report title/summary and chat in the web app are stored as <b>plaintext</b> in the Supabase database, protected by row-level security — <b>not</b> end-to-end encrypted. Only the on-chain severity/ask/tier/claim handles are FHE-sealed, so never paste an ask amount or secrets into a report or chat. This is a BSC <b>testnet</b> demo with a <b>mock token</b> (cUSDCMock), not audited, no real funds. Auditor FHE ACL grants are permanent and cannot be revoked; the auditor is set by the Project Owner and must be disclosed before submit, so submitting is consent to that auditor decrypting the receipt/entitlement only; changing the auditor later does not revoke grants already given.</p>
+  <p class="note">⚠️ <b>Honest limits.</b> Amounts are private, metadata is not: wallet addresses, timing, status and report hash are public. Report title/summary and chat in the web app are stored as <b>plaintext</b> in the Supabase database, protected by row-level security — <b>not</b> end-to-end encrypted. Only the on-chain severity/ask/tier/claim handles are FHE-sealed, so never paste an ask amount or secrets into a report or chat. This is a BSC <b>testnet</b> demo with a <b>mock cUSDT</b> (contract cUSDCMock), not audited, no real funds. Auditor FHE ACL grants are permanent and cannot be revoked; the auditor is set by the Project Owner and must be disclosed before submit, so submitting is consent to that auditor decrypting the receipt/entitlement only; changing the auditor later does not revoke grants already given.</p>
 </details>
 
 <details class="fold card-fold" id="proof-section" style="display:none">
   <summary>Already done on testnet</summary>
-  <p class="note">Real contract on BNB Smart Chain testnet, full lifecycle executed: funded <b>500</b> cUSDCMock (encrypted) → hunter asked <b>400</b> (encrypted, severity 2) → triager approved tier 2 blind, cap <b>500</b> → hunter claimed <b>400</b> = min(400, 500). A second report was then submitted only to prove the triager still cannot decrypt before approval. Read live from the chain:</p>
+  <p class="note">Real contract on BNB Smart Chain testnet, full lifecycle executed: funded <b>500</b> mock cUSDT (encrypted) → hunter asked <b>400</b> (encrypted, severity 2) → triager approved tier 2 blind, cap <b>500</b> → hunter claimed <b>400</b> = min(400, 500). A second report was then submitted only to prove the triager still cannot decrypt before approval. Read live from the chain:</p>
   <div class="box proof">
     <div class="row"><span>Vault</span><b><a href="https://testnet.bscscan.com/address/0xe95eb427c9c3106177d86ab22858d791617e2c06">0xe95e…2c06 ↗</a></b></div>
     <div class="row"><span>Reports</span><b id="next">loading…</b></div>
@@ -791,13 +856,13 @@ document.documentElement.dataset.route=(!h||h==="#"||h==="#/")?"home":(m&&ok[m[1
     <div class="row"><span>Approve blind tx</span><b><a href="https://testnet.bscscan.com/tx/0xdd57474288fed5f4764341095c7014a77433eacd6183c176bc8fa8495759e1c7">0xdd57…e1c7 ↗</a></b></div>
     <div class="row"><span>Claim 400 tx</span><b><a href="https://testnet.bscscan.com/tx/0x356a467995726e037b75bb8b21af7f748127a077cbdd066fe99e038d6c6f5985">0x356a…5985 ↗</a></b></div>
     <div class="row"><span>Submit report 1 tx</span><b><a href="https://testnet.bscscan.com/tx/0xc4e8ffa22d6f720459e54027900a59260ed3e16774c91906f58659ae6ad508a3">0xc4e8…8a3 ↗</a></b></div>
-    <div class="row"><span>Mock token</span><b><a href="https://testnet.bscscan.com/address/0xbD875FBC6048461f703691793049Da082CeF9e78">cUSDCMock 0xbD87…9e78 ↗</a></b></div>
+    <div class="row"><span>Mock token</span><b><a href="https://testnet.bscscan.com/address/0xbD875FBC6048461f703691793049Da082CeF9e78">mock cUSDT (cUSDCMock) 0xbD87…9e78 ↗</a></b></div>
   </div>
   <p class="note"><span id="status" role="status">Loading…</span> <button class="retry" id="retryProof" hidden>Retry</button></p>
   <div class="box">
     <h3>Decrypt proof (per role, on testnet)</h3>
     <ul>
-      <li><b>Hunter</b> decrypted own severity 2, ask 400, entitlement and receipt <b>400 cUSDCMock</b>.</li>
+      <li><b>Hunter</b> decrypted own severity 2, ask 400, entitlement and receipt <b>400 mock cUSDT</b>.</li>
       <li><b>Auditor</b> (granted) decrypted only entitlement/receipt 400 — severity and ask were denied.</li>
       <li><b>Triager</b> was denied everything, including before approval on the second report — blind triage, proven not claimed.</li>
       <li><b>Project Owner / unrelated wallets</b> were denied too.</li>
@@ -843,7 +908,8 @@ document.documentElement.dataset.route=(!h||h==="#"||h==="#/")?"home":(m&&ok[m[1
 <script src="triage-intel.js?v=20270101-hardening" defer></script>
 <script src="role-features.js?v=20270101-rolefeatures" defer></script>
 <script src="trio-ideas.js?v=20270101-trioideas" defer></script>
-<script src="supabase-app.js?v=20270101-hardening" defer></script>
+<script src="features.js?v=20270101-features" defer></script>
+<script src="supabase-app.js?v=20270101-features" defer></script>
 <script src="wallet.js?v=20270101-signinfix" defer></script>
 </body>
 </html>

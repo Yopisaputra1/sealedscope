@@ -146,13 +146,13 @@ ok(new Set(accents).size === 4, "workspace colours distinct per role");
 // Mounts + script wired in index; hooks in supabase-app; CSS present.
 const html = fs.readFileSync("frontend/index.html", "utf8");
 for (const id of ["tiJourney", "tiXray", "tiSimulator",
-                  "tiExampleProject", "tiTrustExample", "tiCoach", "tiRadar",
+                  "tiCoach", "tiRadar",
                   "tiCommitment", "tiDashboard", "tiPassport"])
   ok(html.includes('id="' + id + '"'), "mount " + id);
 ok(html.includes("trio-ideas.js"), "script tag");
 const app = fs.readFileSync("frontend/supabase-app.js", "utf8");
 ok(app.includes("SealedScopeTrio.renderDashboard"), "dashboard hook");
-ok(app.includes("SealedScopeTrio.renderProjectBits"), "project detail hook");
+ok(!app.includes("renderProjectBits(trioMount"), "detail duplicate bits removed (QA)");
 const css = fs.readFileSync("frontend/styles.css", "utf8");
 for (const cls of [".ti-journey-track", ".ti-trust-track", ".ti-blind-card",
                    ".ti-passport-seal", ".ti-scope-map", "data-workspace-role"])

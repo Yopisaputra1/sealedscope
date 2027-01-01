@@ -39,6 +39,11 @@
   const sb = window.supabase.createClient(cfg.url, cfg.anonKey,
     { auth: { flowType: "pkce", detectSessionInUrl: true, persistSession: true } });
   const A = () => window.SealedScopeAuth;
+  // Feature layer bridge (features.js): same client/session, RLS
+  // still decides. No new keys, no service role, no sealed fields.
+  window.SealedScopeBridge = { client: () => sb, me: () => me,
+    projects: () => projects,
+    openReport: id => openReport(id) };
   const roleLabel = { program: "Project Owner", admin: "Triager", researcher: "Hunter" };
   let me = null;        // { id, email, role, requested_role, role_status }
   let pickedRole = "researcher";
@@ -1421,6 +1426,17 @@
         (isPriv(pr)?" · private, invite-only":"")+
         (pr.status==="active"&&!subsOpen(pr)?" · submissions paused":"")));
     head.append(projectAvatar(pr,"large"),titleWrap);
+    {
+      const F=window.SealedScopeFeatures;
+      const facts=el("div","detail-head-facts");
+      if(F&&F.healthScore){const hs=F.healthScore(pr);
+        facts.appendChild(el("span","badge health-badge",
+          "Health "+hs.score+"/100 · "+hs.band));}
+      facts.append(el("span","badge","Top cap "+fmtNum(maxCap(pr))+" mock cUSDT"),
+        el("span","badge",pr.sla_days?"SLA "+pr.sla_days+"d":"SLA —"),
+        el("span","badge",pr.vault_address?"Vault deployed":"Vault pending"));
+      head.appendChild(facts);
+    }
     d.append(back,head);
     const watchBtn=el("button","chip watch-btn",isWatching(pr)?"★ Watching — tap to unwatch":"☆ Watch this project");
     watchBtn.setAttribute("aria-pressed",isWatching(pr)?"true":"false");
@@ -1485,14 +1501,20 @@
     if(pr.description) panels.information.appendChild(el("p","project-description",pr.description));
     if(badgeRow.childNodes.length) panels.information.appendChild(badgeRow);
     {
-      const D=window.SealedScopeDashboard;
-      if(D&&D.projectHealth){
-        const h=D.projectHealth(pr);
+      const F=window.SealedScopeFeatures;
+      if(F&&F.healthScore){
+        const h=F.healthScore(pr);
         const box=el("div","health-box");
-        box.append(el("h3",null,"Program readiness — "+h.label+" ("+h.done+"/"+h.total+")"),
-          el("p","hint small","Public facts only: submissions, vault, safe harbor, auditor, SLA. No report counts, no amounts."));
+        box.append(el("h3",null,"Project health — "+h.score+"/100 · "+h.band));
+        const bar=el("span","feat-meter health-meter");
+        const fill=el("span","feat-meter-fill");
+        fill.style.width=h.score+"%"; bar.appendChild(fill);
+        box.append(bar,el("p","hint small",
+          "Weighted from public facts only — submissions, vault, scope, safe harbor, auditor, SLA, caps, freshness. No report counts, no amounts."+
+          (h.missing.length?" Missing: "+h.missing.join(", ")+".":"")));
         const ul=el("ul","health-list");
-        h.checks.forEach(c=>ul.appendChild(el("li",c.ok?"ok":"miss",(c.ok?"✓ ":"— ")+c.label)));
+        h.checks.forEach(c=>ul.appendChild(el("li",c.points===c.max?"ok":"miss",
+          (c.points===c.max?"✓ ":"— ")+c.label+" ("+c.points+"/"+c.max+")")));
         box.appendChild(ul); panels.information.appendChild(box);
       }
     }
@@ -1516,8 +1538,13 @@
           el("p","hint small","Parsed from the Owner's published scope text for readability — the text below is the rule. If a target is not listed in scope, do not test it."));
       }
     }
-    [detailSection("Scope",pr.scope),detailSection("Out of scope",pr.out_of_scope)]
-     .forEach(sec=>{if(sec)panels.scope.appendChild(sec);});
+    {
+      const fold=el("details","fold");
+      fold.appendChild(el("summary",null,"Published scope text (the rule)"));
+      [detailSection("Scope",pr.scope),detailSection("Out of scope",pr.out_of_scope)]
+       .forEach(sec=>{if(sec)fold.appendChild(sec);});
+      if(fold.childNodes.length>1) panels.scope.appendChild(fold);
+    }
     if(!panels.scope.childNodes.length)
       panels.scope.appendChild(el("p","hint","Scope not disclosed yet — do not test anything until the Project Owner publishes it."));
     // Resources: safe harbor, disclosure, vault, auditor, links.
@@ -1545,16 +1572,11 @@
     ["Low","Medium","High","Critical"].forEach((name,i)=>{
       const cap=Array.isArray(pr.tier_caps)?pr.tier_caps[i+1]:null;
       if(cap==null) return;
-      const r=el("div","tier-row"); r.append(el("span",null,name),el("b",null,"≤ "+fmtNum(cap)+" cUSDCMock"));
+      const r=el("div","tier-row"); r.append(el("span",null,name),el("b",null,"≤ "+fmtNum(cap)+" mock cUSDT"));
       rewardTable.appendChild(r);
     });
     panels.rewards.appendChild(rewardTable);
-    const sealedMount=el("div","sealed-visual");
-    panels.rewards.appendChild(sealedMount);
-    if(window.SealedScopeUx) window.SealedScopeUx.renderSealedVisual(
-      sealedMount,"public",null,Array.isArray(pr.tier_caps)?pr.tier_caps:null);
-    [detailSection("Triage SLA",pr.sla_days?pr.sla_days+" days":null),
-     detailSection("Duplicate rule","First valid report of the same root cause wins. Renaming a duplicate does not hide it."),
+    [detailSection("Duplicate rule","First valid report of the same root cause wins. Renaming a duplicate does not hide it."),
      detailSection("Appeal","One appeal with new evidence; a second reviewer resolves it.")]
      .forEach(sec=>{if(sec)panels.rules.appendChild(sec);});
     {
@@ -1571,26 +1593,19 @@
       steps.forEach(([t,b])=>{const li=el("li");li.append(el("b",null,t),el("span",null," — "+b));ol.appendChild(li);});
       proc.appendChild(ol); panels.rules.appendChild(proc);
     }
-    const trioMount=el("div","ti-project-bits");
-    panels.information.appendChild(trioMount);
-    if(window.SealedScopeTrio) window.SealedScopeTrio.renderProjectBits(trioMount,pr);
-    const trustMount=el("div","trust-timeline-wrap");
-    panels.rules.appendChild(trustMount);
-    if(window.SealedScopeUx) window.SealedScopeUx.renderTrustTimeline(trustMount,pr);
-    panels.rules.appendChild(el("h3",null,"Who sees what"));
-    const matrixMount=el("div");
-    panels.rules.appendChild(matrixMount);
-    if(window.SealedScopeUx) window.SealedScopeUx.renderMatrix(matrixMount);
+    // Detail dedupe (screenshot QA): health lives once in Info,
+    // scope once in Scope, process once in Rules. No scope-map /
+    // gauge / trust / matrix repeats here — How it works carries
+    // the concept panels.
     activateTab("information");
     // Sticky summary: public caps + vault + SLA + honest checklist.
     // Caps are public ceilings, never an ask/amount/tier of a report.
     aside.append(el("span","aside-label","Project summary"),
       el("b","aside-cap","Caps live in the Rewards tab"));
     const facts=el("div","project-facts aside-facts");
-    [["Vault",pr.vault_address?"Deployed · BSC testnet":"Not deployed yet"],
+    [["Status",subsOpen(pr)?"Open for reports":"Submissions paused"],
      ["Triage SLA",pr.sla_days?pr.sla_days+" days":"—"],
-     ["Payout","Sealed · min(ask, cap), once"],
-     ["Network","BSC testnet · mock token"]]
+     ["Payout","Sealed · min(ask, cap), once"]]
      .forEach(([k,v])=>{const f=el("div","project-fact");f.append(el("span",null,k),el("b",null,v));facts.appendChild(f);});
     aside.appendChild(facts);
     const check=el("div","submit-checklist");
@@ -1937,7 +1952,8 @@
       vault:$("sbFilterVault")?.value||"",
       safeHarbor:$("sbFilterSafeHarbor")?.value||"",
       minCap:$("sbFilterMinCap")?.value||"",
-      maxSla:$("sbFilterMaxSla")?.value||""};
+      maxSla:$("sbFilterMaxSla")?.value||"",
+      minHealth:$("sbFilterMinHealth")?.value||""};
     const shown=D&&D.filterProjects ? D.filterProjects(projects,facets,watchlist())
       : projects.slice();
     const ctl=$("sbProjectControls"); if(ctl)ctl.hidden=!vis.controls;
@@ -1979,13 +1995,17 @@
         const chipLine=el("span","project-row-chips");
         (D?D.projectBadges(pr):[]).slice(0,3)
           .forEach(b=>chipLine.appendChild(el("span","badge",b)));
-        if(health) chipLine.appendChild(el("span","badge",
-          "Readiness "+health.label+" "+health.done+"/"+health.total));
+        {const F=window.SealedScopeFeatures;
+         if(F&&F.healthScore){const hs=F.healthScore(pr);
+           chipLine.appendChild(el("span","badge health-badge",
+             "Health "+hs.score+" · "+hs.band));}
+         else if(health) chipLine.appendChild(el("span","badge",
+          "Readiness "+health.label+" "+health.done+"/"+health.total));}
         if(pr.sla_days) chipLine.appendChild(el("span","badge","SLA "+pr.sla_days+"d"));
         who.append(nameLine,chipLine);
         const cap=el("span","project-row-cap");
         cap.append(el("b",null,fmtNum(maxCap(pr))),
-          el("small",null,"mock cUSDCMock"));
+          el("small",null,"mock cUSDT"));
         const upd=el("span","project-row-updated",
           fmtDate(pr.updated_at||pr.created_at)||"—");
         row.append(projectAvatar(pr),who,cap,upd,
@@ -2034,8 +2054,12 @@
       viewBtn.type="button";
       viewBtn.setAttribute("aria-label","Open project "+pr.name);
       viewBtn.onclick=()=>openProject(pr);
-      foot.append(el("span",null,"Up to "+fmtNum(maxCap(pr))+" mock cUSDCMock"),
-        el("span","badge",health?"Readiness "+health.label:""),
+      {const F=window.SealedScopeFeatures;
+       var healthBadge=F&&F.healthScore
+         ? "Health "+F.healthScore(pr).score+" · "+F.healthScore(pr).band
+         : health?("Readiness "+health.label):"";}
+      foot.append(el("span",null,"Up to "+fmtNum(maxCap(pr))+" mock cUSDT"),
+        el("span","badge health-badge",healthBadge),
         watchBtn,viewBtn);
       card.append(main,foot);
       list.appendChild(card);
@@ -2045,6 +2069,13 @@
       const o=document.createElement("option");o.value="";o.textContent="Pick a project…";sel.appendChild(o);
       projects.forEach(pr=>{const op=document.createElement("option");op.value=pr.id;op.textContent=pr.name;sel.appendChild(op);});
       sel.value=cur;}
+    emitProjects();
+  }
+  // Saved-search alerts (features.js) listen for directory loads.
+  function emitProjects() {
+    try { window.dispatchEvent(new CustomEvent("sealedscope:projects",
+      { detail: { projects: projects,
+        watchIds: Array.from(watchlist()) } })); } catch (e) {}
   }
   // Public Hunter leaderboard (before login): reputation points only.
   // hunter_leaderboard() is a narrow security-definer RPC returning
@@ -2161,8 +2192,17 @@
     }
     list.textContent = "";
     if (!leaderboardRows.length) {
-      list.appendChild(emptyCta(
-        "No ranked Hunters yet — the first valid report takes the top spot."));
+      const head = el("div", "rank-head");
+      ["Rank / Hunter", "Score", "Points", "Valid", "Accepted"].forEach(t =>
+        head.appendChild(el("span", null, t)));
+      list.appendChild(head);
+      const row = el("div", "rank-empty-row");
+      const cta = el("a", "dash-cta empty-cta", "Browse opportunities");
+      cta.href = "#/projects";
+      row.append(el("span", null, "—"),
+        el("span", null, "No ranked Hunters yet — first valid report takes #1."),
+        cta);
+      list.appendChild(row);
       return;
     }
     if (!shown.length) {
@@ -2233,7 +2273,7 @@
   const clearEl = $("sbProjectClear");
   if (clearEl) clearEl.onclick = () => {
     const se=$("sbProjectSearch"); if(se) se.value="";
-    ["sbFilterSubmissions","sbFilterVault","sbFilterSafeHarbor","sbFilterMinCap","sbFilterMaxSla"]
+    ["sbFilterSubmissions","sbFilterVault","sbFilterSafeHarbor","sbFilterMinCap","sbFilterMaxSla","sbFilterMinHealth"]
       .forEach(id=>{const f=$(id); if(f) f.value="";});
     projectFilter="all";
     document.querySelectorAll("[data-project-filter]").forEach(c=>{
@@ -2251,7 +2291,7 @@
   if (lbSearchEl) lbSearchEl.addEventListener("input", renderLeaderboard);
   const sortEl = $("sbProjectSort");
   if (sortEl) sortEl.addEventListener("change", renderProjects);
-  ["sbFilterSubmissions","sbFilterVault","sbFilterSafeHarbor","sbFilterMinCap","sbFilterMaxSla"]
+  ["sbFilterSubmissions","sbFilterVault","sbFilterSafeHarbor","sbFilterMinCap","sbFilterMaxSla","sbFilterMinHealth"]
     .forEach(id=>{const f=$(id); if(f) f.addEventListener("change", renderProjects);});
   [["sbViewGrid","grid"],["sbViewTable","table"]].forEach(([id,v])=>{
     const b=$(id); if(!b) return;
@@ -2570,12 +2610,12 @@
   }
   async function fundProjectVault(pr, amount, btn) {
     if (!V()) { say("Vault module failed to load — reload the page."); return; }
-    if (!amount || Number(amount) <= 0) { say("Enter a fund amount first (cUSDCMock, testnet)."); return; }
+    if (!amount || Number(amount) <= 0) { say("Enter a fund amount first (mock cUSDT, testnet)."); return; }
     btn.disabled = true;
     try {
       const r = await V().fundVault(pr.vault_address, amount, m => say(pr.name + " — " + m));
       await audit(pr.id, "fund", r.tx, pr.program_wallet);
-      say("Vault funded with " + amount + " cUSDCMock (encrypted) for " + pr.name + ". Hunters can submit now.");
+      say("Vault funded with " + amount + " mock cUSDT (encrypted) for " + pr.name + ". Hunters can submit now.");
     } catch (e) { say("Fund failed: " + V().friendlyError(e)); }
     finally { btn.disabled = false; }
   }

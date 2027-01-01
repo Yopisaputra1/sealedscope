@@ -1360,3 +1360,49 @@ button:disabled,.chip:disabled{opacity:.45;cursor:not-allowed}
 .profile-menu{border-radius:var(--radius-md);box-shadow:var(--shadow-pop)}
 .msg{border-radius:var(--radius-md);box-shadow:none}
 .timeline li::before,.trust-timeline li::before{box-shadow:none}
+
+/* ===== Feature layer + screenshot-QA fixes, all POVs (2027-01-01) ===== */
+/* Home: Hunter/Triager cards top-aligned, no empty top void */
+.split-hero{align-items:stretch}
+.split-panel{display:flex;flex-direction:column;justify-content:flex-start;gap:6px;min-height:0}
+.split-envelope{min-height:0}
+/* Banner: slim strip everywhere, no big empty block on Opp/detail */
+.mode-bar{font-size:12.5px;padding-block:5px}
+body[data-page="projects"] .hero,body[data-detail="1"] .hero{padding-block:18px 4px}
+/* Detail header: facts fill the right side */
+.project-detail-head{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.detail-head-facts{display:flex;flex-wrap:wrap;gap:6px;margin-left:auto}
+.health-badge{border-color:rgba(46,230,168,.45);color:var(--accent)}
+.health-meter{display:block;margin:8px 0}
+/* Meters (health / password / profile) */
+.feat-meter{display:inline-block;vertical-align:middle;width:160px;max-width:60vw;height:8px;border-radius:999px;background:var(--card-2,#1a2333);overflow:hidden;margin-right:8px}
+.feat-meter-fill{display:block;height:100%;background:var(--accent);border-radius:999px;transition:width .25s}
+.feat-meter-wrap{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:10px 0}
+/* Saved search / templates / dispute rows */
+.feat-row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:8px 0;border-bottom:1px solid var(--line)}
+.feat-row-main{flex:1 1 220px;text-align:left;display:flex;flex-direction:column;gap:2px;background:transparent;border:0;color:inherit;cursor:pointer;padding:6px 4px}
+.saved-search{margin:12px 0}
+#sbSavedSearchAlert{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:10px 0}
+.dispute-card{margin:10px 0}
+#disputes-page,#receipt-page{max-width:760px;margin:16px auto}
+/* Password show/hide row */
+.pw-row{display:flex;gap:8px;align-items:stretch}
+.pw-row input{flex:1}
+.pw-row .chip{align-self:center}
+/* Triager keyboard focus */
+.kb-focus{outline:2px solid var(--accent);outline-offset:-2px;background:var(--accent-soft)}
+/* Leaderboard empty: table head + one compact row, no cavern */
+.rank-empty-row{display:flex;gap:14px;align-items:center;flex-wrap:wrap;padding:14px 12px;border-bottom:1px solid var(--line);color:var(--muted)}
+.rank-empty-row .empty-cta{margin-left:auto}
+/* Sticky mobile CTA never covers content */
+@media(max-width:899px){
+  .project-detail{padding-bottom:calc(84px + env(safe-area-inset-bottom))}
+  .project-mobile-cta{position:sticky;bottom:max(10px,env(safe-area-inset-bottom));z-index:40}
+  .detail-head-facts{margin-left:0}
+  .feat-meter{width:120px}
+}
+/* Privacy TOC chips */
+.privacy-toc{margin:14px 0}
+.privacy-toc a{text-decoration:none}
+/* Notifications toolbar */
+#notifications-page .feed-toolbar{align-items:center}

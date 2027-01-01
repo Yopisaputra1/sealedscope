@@ -48,10 +48,10 @@ ok("home: onboarding wizard not duplicated on Home",
    !pages.includes('"onboarding-section": ["how"'));
 // How: simulator + visible example panels + trimmed FAQ.
 ok("how: payout simulator mount", how.includes('id="tiSimulator"'));
-ok("how: bounty health/scope example visible (not folded)",
-   how.includes('id="tiExampleProject"') &&
-   !how.includes("Example program — bounty health"));
-ok("how: trust timeline visual mount", how.includes('id="tiTrustExample"'));
+ok("how: example health/trust duplicates gone (concept once, QA)",
+   !how.includes('id="tiExampleProject"') &&
+   !how.includes('id="tiTrustExample"'));
+ok("how: FAQ search mount", how.includes('id="sbFaqSearch"'));
 ok("how: FAQ present, ask question kept",
    how.includes("<h3>FAQ</h3>") && how.includes("Who can see my ask?"));
 ok("how: duplicate FAQ gone", !how.includes("What is public, what is private?"));

@@ -17,7 +17,7 @@ const privacy = read("frontend/privacy.html");
 
 // One demo mode, stated once, on app + privacy.
 ok(html.includes('class="mode-bar"') && privacy.includes('class="mode-bar"') &&
-   html.includes("mock cUSDCMock · no real funds · not audited"),
+   html.includes("mock cUSDT · no real funds · not audited"),
    "one testnet-demo mode bar everywhere");
 ok(!html.includes('class="eyebrow"'), "eyebrow duplicate of mode bar removed");
 // Cards never say Live on a testnet demo.
@@ -25,7 +25,7 @@ const D = require("../frontend/dashboard.js");
 ok(D.projectBadges({ status: "active" })[0] === "Open" &&
    !/Vault live|Vaults live/.test(html + sb),
    "no Live wording on cards/stats/filters");
-ok(sb.includes("mock cUSDCMock"), "card cap labelled mock");
+ok(sb.includes("mock cUSDT"), "card cap labelled mock cUSDT");
 
 // Signup: Auditor invite-only, Triager no rights before assign.
 const signUp = html.slice(html.indexOf('id="sbSignUpForm"'),
@@ -43,9 +43,9 @@ ok(html.includes('id="proof-bar"') &&
    html.includes("Vault on BscScan") && html.includes("Claim tx") &&
    html.includes("GitHub ↗") && html.includes("Docs ↗") &&
    !html.includes("Code on GitHub") &&
-   html.includes("Demo video — at submission") &&
-   html.includes("X thread — at submission"),
-   "proof bar up front, video/X labelled pending not faked");
+   !html.includes("Demo video — at submission") &&
+   !html.includes("X thread — at submission"),
+   "proof bar up front, Demo/X placeholders removed (QA)");
 
 // Unknown route = 404 + scroll-top, never silent Home.
 const P = require("../frontend/pages.js");

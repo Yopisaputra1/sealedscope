@@ -14,10 +14,10 @@ for (const dir of ["frontend", "docs"]) {
   ok(!js.includes('"Leaderboard could not load ("'), dir + ": no raw error leak");
   ok(js.includes('listError(list, "Leaderboard could not load.", loadLeaderboard)'),
      dir + ": transient errors keep Retry");
-  ok(html.includes("supabase-app.js?v=20270101-hardening"), dir + ": cache-busted");
+  ok(html.includes("supabase-app.js?v=20270101-features"), dir + ": cache-busted");
   // Points-never-money stated once in the board copy (html), not
   // repeated in hero sub + empty state (screenshot audit dedupe).
-  ok(js.includes("the first valid report takes the top spot") &&
+  ok(js.includes("first valid report takes #1") &&
      html.includes("Points, never money") &&
      !js.includes("Ranking is reputation points only"),
      dir + ": empty state short, points-only copy once");

@@ -111,15 +111,15 @@ counts ✅ when the workflow behind it actually runs.
 | Idea | State |
 |---|---|
 | Onboarding wizard per role | ✅ guided wizard per role (Owner/Triager/Hunter/Auditor, device-local done flag, presentation only) + project detail tabs Scope/Rewards/Rules/Chat/Submit, sealed-ask visual (Hunter own ask only), who-sees-what matrix in Rules tab, report quality meter, project trust timeline — built + pushed 2027-01-01 |
-| Project health score | ❌ roadmap (needs funded/SLA/response data first) |
+| Project health score | ✅ weighted 0–100 from public facts (submissions/vault/scope/safe-harbor/auditor/SLA/caps/freshness), badge + sort + min-health filter + detail breakdown; no amounts/counts (features.js) |
 | Reputation passport | 🟡 partial: leaderboard + hall of fame + opt-in profile; portable passport not built |
 | Duplicate early-warning | ✅ duplicate candidates + fingerprint at submit |
 | SLA countdown / escalation | 🟡 countdown + overdue queue built; auto-escalation not built |
-| Owner scope template | ✅ "Use scope template" in project form (2027-01-01 cleanup) |
-| Triage keyboard shortcuts | 🟡 "/" focuses search, Esc closes profile menu; full shortcut set not built |
-| Saved search alerts | ❌ roadmap (needs server saved searches + email budget) |
-| Public receipt verifier | 🟡 Auditor receipt page exists; public no-wallet verifier not built |
-| Dispute center | 🟡 per-report dispute built; unified dispute inbox not built |
+| Owner scope/rewards templates | ✅ 3 built-in (contracts/web/lean) + save own device-local; fills empty only unless overwrite ticked |
+| Triage keyboard shortcuts | ✅ j/k move, o/Enter open, / search, ? help (Triager page, never while typing; approve/reject stay clicks) |
+| Saved search + alerts | ✅ device-local saved searches (criteria whitelist, cap 20) + new-match alert banner + optional browser notification; no email/server copy, labelled local |
+| Public receipt verifier | ✅ #/receipt no wallet/account, shareable link params, binding checks + verdict; amount never opens |
+| Dispute center | ✅ #/disputes login-only unified inbox (RLS report_disputes), filter open/upheld/overturned, stats, second-reviewer resolve via RPC |
 
 Build order (Salsa verdict): 1 onboarding wizard per role, 2 project
 health score (no amounts, no small report counts), 3 reputation
@@ -127,7 +127,7 @@ passport (opt-in, no ask/claim/titles), 4 duplicate early-warning
 (flag only, never auto-reject), 5 SLA countdown/escalation,
 6 scope template checklist (safe harbor + caps), 7 receipt verifier
 (own grant only), 8 dispute center (timeline/reason/appeal/audit).
-Keyboard shortcuts and saved-search alerts only after live E2E.
+Keyboard + saved-search alerts built device-local 2027-01-01 (screenshot-QA batch, all POVs); server/email alerts still roadmap.
 
 ## Audit koreksi existing (2027-01-01, trio)
 - ✅ Reputation copy fixed everywhere: flat 10/valid + 2/duplicate-of-valid, tier never multiplies (stale "highest tier / valid reports and tiers" claims removed). Salsa note "duplicate poin nol" conflicts with the earlier trio verdict (+2 capped); changing it needs a server RPC migration + trio re-verdict, not a copy edit — parked honestly.
@@ -190,3 +190,8 @@ just fixes to existing surfaces:
   27 node test files + static duplicate counts.
 
 - Redesign publik 2027-01-01 malam: header gelap padat satu baris, Home split Hunter/Triager + sealed-envelope klik + privacy X-ray slider + proof theatre di atas fold, Opportunities list/table default kartu kecil filter berguna saja, detail tab Info/Scope/Rewards/Rules/Chat/Submit caps hanya di Rewards, leaderboard satu board. Duplikat onboarding/caps/proof/CTA/guide/hall dibuang.
+
+## Feature layer + screenshot-QA batch (2027-01-01, all POVs)
+- ✅ features.js: health score, saved search/alerts, Owner templates, Triager j/k, Dispute Center, public receipt verifier, password show/strength/caps-lock, profile completeness, notification filter/search, FAQ search, Privacy TOC.
+- ✅ QA dedupe: detail trio/trust/matrix/sealed-visual repeats removed (health Info once, scope Scope once folded text, process Rules once), How example panels removed, Demo/X placeholders removed, token display mock cUSDT (contract cUSDCMock noted), leaderboard empty = table row, sticky mobile padding, scope-map parser = dashboard rule, gauge renamed cap ladder, GitHub once in header, Hunter/Triager cards top-aligned.
+- 🟡 Not live-proven: dispute center + saved alerts need signed-in dummy E2E; receipt verifier needs live chain read check. Local only, not pushed in this batch.

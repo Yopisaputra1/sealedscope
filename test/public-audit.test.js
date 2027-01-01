@@ -72,10 +72,10 @@ ok(ux.includes("sealedscope.onboarding.state") &&
 
 // Leaderboard empty states carry a next step.
 ok(sb.includes("function emptyCta(") &&
-   sb.includes("Browse opportunities →") &&
-   (sb.match(/emptyCta\(/g) || []).length >= 3 &&
+   sb.includes("rank-empty-row") &&
+   sb.includes('"Browse opportunities"') &&
    sb.includes('"Clear search"'),
-   "leaderboard empty states have CTAs, one board");
+   "leaderboard empty = table row with CTA, one board");
 
 // Watch on the project card, separate from the open button.
 ok(sb.includes('el("article","project-card")') &&

@@ -191,8 +191,21 @@
   }
   function scopeMap(project) {
     function parse(text, kind) {
-      return String(text || "").split(/\n|;/).map(function (s) { return s.trim(); })
-        .filter(function (s) { return s.length > 1; })
+      // Same rule as dashboard scopeTargets: split lines; a
+      // semicolon list splits only when every segment looks like a
+      // target — prose scope must not shatter into fake targets
+      // (scope map contradicting the Scope tab was a QA finding).
+      var parts = [];
+      String(text || "").split(/\n+/).forEach(function (line) {
+        var segs = line.split(/;+/).map(function (x) { return x.trim(); })
+          .filter(Boolean);
+        var targetLike = segs.length > 1 && segs.every(function (x) {
+          return x.length <= 80 && !/[.!?]$/.test(x); });
+        parts = parts.concat(targetLike ? segs : [line]);
+      });
+      return parts.map(function (x) {
+          return x.replace(/^[-*•\s]+/, "").trim(); })
+        .filter(function (x) { return x.length > 1; })
         .slice(0, 24)
         .map(function (t) { return { target: t, type: targetType(t), kind: kind }; });
     }
@@ -346,7 +359,7 @@
         return { tier: TIERS[i + 1], cap: cap, pct: Math.round(cap / top * 100) };
       }),
       note: funded === null
-        ? "Vault balance not read here — gauge shows public caps only."
+        ? "Vault balance is sealed/not read here — ladder shows public caps only, not funding."
         : "Funded figure is a public vault read; individual payouts stay sealed." };
   }
 
@@ -440,7 +453,7 @@
     }
     return { kind: "sealedscope-audit-pack", version: 1,
       generated_at: new Date(now || Date.now()).toISOString(),
-      network: "BSC testnet (97), mock cUSDCMock, not audited, no real funds",
+      network: "BSC testnet (97), mock cUSDT, not audited, no real funds",
       role: (me && me.role) || "public",
       note: "Ask, severity, tier, amounts, emails and report bodies are excluded by design.",
       projects: (projects || []).map(cleanProject),
@@ -616,8 +629,6 @@
       a.href = p.href; a.target = "_blank"; a.rel = "noopener";
       mount.appendChild(a);
     });
-    mount.appendChild(el("span", "proof-pending", "Demo video — at submission"));
-    mount.appendChild(el("span", "proof-pending", "X thread — at submission"));
   }
 
   // ---- DOM: payout simulator (sealed lens demo) ----
@@ -643,7 +654,7 @@
         input.type = "range"; input.min = "1"; input.max = "10000";
         input.value = String(ask);
         input.setAttribute("aria-label", "Simulated ask amount");
-        var out = el("b", null, fmtNum(ask) + " cUSDCMock");
+        var out = el("b", null, fmtNum(ask) + " mock cUSDT");
         input.oninput = function () { ask = +input.value; draw(); };
         lab.append(input, out);
         mount.appendChild(lab);
@@ -709,7 +720,7 @@
         "Parsed from the Owner's published text for readability — the text is the rule."));
     }
     var g = capFundGauge(pr);
-    mount.appendChild(el("h3", null, "Cap / fund gauge"));
+    mount.appendChild(el("h3", null, "Cap ladder (public ceilings)"));
     g.rows.forEach(function (r) {
       var line = el("div", "ti-sim-row");
       line.append(el("span", "ti-sim-tier", r.tier + " ≤ " + fmtNum(r.cap)),
@@ -905,7 +916,7 @@
     // Owner cap/fund gauge per own project (public caps only).
     if (role === "program" && (projects || []).length) {
       var gaugeBlock = el("div", "ti-block");
-      gaugeBlock.appendChild(el("h4", null, "Cap / fund gauge — your programs"));
+      gaugeBlock.appendChild(el("h4", null, "Cap ladder — your programs"));
       (projects || []).slice(0, 4).forEach(function (pr) {
         var g = capFundGauge(pr);
         var h = bountyHealth(pr, Date.now());
@@ -954,20 +965,7 @@
     renderJourney(doc.getElementById("tiJourney"), null);
     renderXray(doc.getElementById("tiXray"));
     renderSimulator(doc.getElementById("tiSimulator"));
-    var example = doc.getElementById("tiExampleProject");
-    var exampleProject = {
-      name: "SealedScope Example (testnet)", status: "active",
-      submissions_open: true, scope: "Vault.withdraw()\nhttps://example.com/app",
-      out_of_scope: "Denial of service\nThird-party services",
-      safe_harbor: "Good-faith testing in scope is authorized.",
-      tier_caps: CAPS, sla_days: 7,
-      vault_address: "0xe95eb427c9c3106177d86ab22858d791617e2c06",
-      auditor_address: "0xa5b15f9983e0028cD9718b1200b2F04dc908410F",
-      created_at: new Date(Date.now() - 30 * DAY).toISOString(),
-      updated_at: new Date(Date.now() - DAY).toISOString()
-    };
-    if (example) renderProjectBits(example, exampleProject);
-    renderTrustVisual(doc.getElementById("tiTrustExample"), exampleProject);
+    // How example health/trust panels removed (concept repeated, QA).
     wireSubmitTools();
     wirePassport();
     applyWorkspace(null);
