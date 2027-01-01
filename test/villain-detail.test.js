@@ -24,7 +24,7 @@ ok(html.includes("Connect wallet (testnet)"),"wallet testnet copy");
 ok(!priv.includes('class="on" aria-current="page">Privacy'),"privacy nav consistent");
 ok(!priv.includes(">saputrayopi007@gmail.com<"),"gmail address not printed");
 // caps labelled incl cap0; dates one format
-ok(html.includes("Caps Reject 0 / Low 100"),"cap0 labelled Reject");
+ok(!html.includes("caps-strip"),"caps only in Rewards tab");
 ok(sb.includes('"Reject","Low","Medium","High","Critical"'),"capsText tier labels");
 ok(D.fmtDate("2027-01-01")==="1 Jan 2027"&&D.fmtDate("junk")===null,"date format");
 // Partial explained; no LIVE/testnet mix

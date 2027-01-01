@@ -46,7 +46,6 @@ ok(D.filterProjects(projects, { chip: "watching" }, new Set(["id-1"])).length ==
 
 // ---- 2) Hall of fame + opt-in public profile ----
 for (const needle of [
-  'sb.rpc("hall_of_fame", { p_limit: 50 })',
   'sb.rpc("hunter_public_profile"',
   "has not opted in to a public profile",
   'sb.rpc("update_my_public_profile"',
@@ -54,7 +53,7 @@ for (const needle of [
   "p_public_profile: publicProfile",
   "skills,public_profile",
 ]) ok(app.includes(needle), "hall/profile: " + needle.slice(0, 56));
-for (const id of ["sbHallOfFame", "sbSkills", "sbPublicProfile"])
+for (const id of ["sbSkills", "sbPublicProfile"])
   ok(html.includes('id="' + id + '"'), "html has " + id);
 // Bio/skills render via el() = textContent, never innerHTML.
 ok(!/innerHTML\s*=\s*[^"\n]*(\+|\$\{)/.test(app),

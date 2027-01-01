@@ -31,8 +31,6 @@
     if (proj) proj.textContent = "Project directory unavailable in demo fallback.";
     const lb = $("sbLeaderboard");
     if (lb) lb.textContent = "Leaderboard unavailable in demo fallback.";
-    const hall = $("sbHallOfFame");
-    if (hall) hall.textContent = "Hall of fame unavailable in demo fallback.";
     return;
   }
 
@@ -1447,7 +1445,7 @@
     // Project detail tabs (Immunefi/Cantina pattern): Scope / Rewards /
     // Rules / Chat / Submit. Presentation only — RLS/server still gate
     // chat + submit; hidden panels never grant access.
-    const TAB_DEFS=[["information","Information"],["scope","Scope"],["resources","Resources"],
+    const TAB_DEFS=[["information","Info"],["scope","Scope"],
       ["rewards","Rewards"],["rules","Rules"],["chat","Chat"],["submit","Submit"]];
     const tabBar=el("div","project-tabs"); tabBar.setAttribute("role","tablist");
     tabBar.setAttribute("aria-label","Project sections");
@@ -1521,7 +1519,7 @@
       panels.scope.appendChild(el("p","hint","Scope not disclosed yet — do not test anything until the Project Owner publishes it."));
     // Resources: safe harbor, disclosure, vault, auditor, links.
     [detailSection("Safe harbor",pr.safe_harbor),detailSection("Disclosure policy",pr.disclosure_policy)]
-     .forEach(sec=>{if(sec)panels.resources.appendChild(sec);});
+     .forEach(sec=>{if(sec)panels.information.appendChild(sec);});
     {
       const res=el("div","project-facts");
       [["Vault",pr.vault_address?pr.vault_address+" (BSC testnet)":"Not deployed yet"],
@@ -1529,12 +1527,12 @@
        ["Triage SLA",pr.sla_days?pr.sla_days+" days":"—"],
        ["Network","BSC testnet · mock token · not audited"]]
        .forEach(([k,v])=>{const f=el("div","project-fact");f.append(el("span",null,k),el("b",null,v));res.appendChild(f);});
-      panels.resources.append(el("h3",null,"Program resources"),res);
+      panels.information.append(el("h3",null,"Program resources"),res);
       if(pr.vault_address){
         const a=el("a",null,"Vault on BscScan ↗");
         a.href="https://testnet.bscscan.com/address/"+pr.vault_address;
         a.target="_blank"; a.rel="noopener";
-        panels.resources.appendChild(a);
+        panels.information.appendChild(a);
       }
     }
     // Rewards: public caps + sealed visual (caps only, never an ask).
@@ -1583,16 +1581,8 @@
     activateTab("information");
     // Sticky summary: public caps + vault + SLA + honest checklist.
     // Caps are public ceilings, never an ask/amount/tier of a report.
-    aside.append(el("span","aside-label","Highest reward cap"),
-      el("b","aside-cap","Up to "+fmtNum(maxCap(pr))+" cUSDCMock"));
-    const tierTable=el("div","tier-table");
-    ["Low","Medium","High","Critical"].forEach((name,i)=>{
-      const cap=Array.isArray(pr.tier_caps)?pr.tier_caps[i+1]:null;
-      if(cap==null) return;
-      const r=el("div","tier-row"); r.append(el("span",null,name),el("b",null,"≤ "+fmtNum(cap)));
-      tierTable.appendChild(r);
-    });
-    if(tierTable.childNodes.length) aside.appendChild(tierTable);
+    aside.append(el("span","aside-label","Project summary"),
+      el("b","aside-cap","Caps live in the Rewards tab"));
     const facts=el("div","project-facts aside-facts");
     [["Vault",pr.vault_address?"Deployed · BSC testnet":"Not deployed yet"],
      ["Triage SLA",pr.sla_days?pr.sla_days+" days":"—"],
@@ -1902,8 +1892,8 @@
       if(counts[f]!=null) chip.appendChild(el("span","chip-count",String(counts[f])));
     });
   }
-  let projectView = "grid";
-  try { projectView = window.localStorage.getItem("sealedscope.projectView") === "table" ? "table" : "grid"; } catch (e) {}
+  let projectView = "table";
+  try { projectView = window.localStorage.getItem("sealedscope.projectView") === "grid" ? "grid" : "table"; } catch (e) {}
   function paintViewToggle() {
     [["sbViewGrid","grid"],["sbViewTable","table"]].forEach(([id,v])=>{
       const b=$(id); if(!b) return;
@@ -2002,12 +1992,6 @@
       if(started||updated) main.appendChild(el("span","project-card-dates",
         [started?"Started "+started:null,updated&&updated!==started?"Updated "+updated:null]
           .filter(Boolean).join(" · ")));
-      const tiers=el("span","tier-chips");
-      ["Low","Medium","High","Critical"].forEach((name,i)=>{
-        const cap=Array.isArray(pr.tier_caps)?pr.tier_caps[i+1]:null;
-        if(cap!=null) tiers.appendChild(el("span","tier-chip",name+" ≤ "+fmtNum(cap)));
-      });
-      if(tiers.childNodes.length) main.appendChild(tiers);
       const foot=el("span","project-card-foot");
       const health=D&&D.projectHealth?D.projectHealth(pr):null;
       const watchBtn=el("button","chip watch-btn",
@@ -2074,56 +2058,6 @@
     renderLeaderboard();
   }
   let leaderboardRows = [];
-  let hallRows = [];
-  // Hall of fame: hall_of_fame() is the chain-verified leaderboard
-  // with a wider cap (pseudonym + aggregates only). Before
-  // migration-platform-completion.sql is live the RPC is missing —
-  // say so honestly instead of faking a board.
-  async function loadHallOfFame() {
-    const list = $("sbHallOfFame"); if (!list) return;
-    let data, error;
-    try {
-      ({ data, error } = await withTimeout(sb.rpc("hall_of_fame", { p_limit: 50 })));
-    } catch (e) { error = e; }
-    if (error) {
-      const msg = String(error.message || error);
-      const missing = error.status === 404 || error.code === "PGRST202" ||
-        /hall_of_fame|Could not find the function/i.test(msg);
-      list.textContent = "";
-      if (missing) {
-        list.appendChild(el("p", "hint small",
-          "Hall of fame opens with the first chain-verified valid report. The leaderboard above is the board meanwhile."));
-      } else {
-        listError(list, "Hall of fame could not load.", loadHallOfFame);
-      }
-      return;
-    }
-    hallRows = Array.isArray(data) ? data : [];
-    list.textContent = "";
-    if (!hallRows.length) {
-      list.appendChild(emptyCta(
-        "No Hunters in the hall of fame yet — the first chain-verified valid report takes the top spot. Points only; amounts stay sealed."));
-      return;
-    }
-    hallRows.forEach((r, i) => {
-      const name = String(r.pseudonym || "").trim() || "Anonymous Hunter";
-      const ratio = r.accepted_ratio == null ? "—"
-        : Math.round(Number(r.accepted_ratio) * 100) + "% accepted";
-      const row = el("button", "sb-admin-row rank-row" + (i < 3 ? " rank-top" : ""));
-      row.type = "button";
-      row.setAttribute("aria-label", "View public profile of " + name);
-      const who = el("span", "rank-who");
-      const av = el("span", "hunter-avatar", initials(name));
-      av.setAttribute("aria-hidden", "true");
-      who.append(el("span", "rank-badge", String(i + 1)), av, el("b", null, name));
-      row.append(who,
-        el("b", "rank-num", fmtNum(r.reputation_points || 0) + " pts"),
-        el("span", "rank-num", fmtNum(r.reports_valid || 0) + " valid"),
-        el("span", "rank-num", ratio));
-      row.onclick = () => showHunterProfile(r, i + 1);
-      list.appendChild(row);
-    });
-  }
   // Public Hunter profile: leaderboard aggregates immediately, then
   // bio/skills from hunter_public_profile(pseudonym) — which returns
   // rows ONLY for Hunters who opted in (public_profile on). No row =
@@ -4764,7 +4698,6 @@
   syncPickerFromHash();
   loadProjects();
   loadLeaderboard();
-  loadHallOfFame();
   let sessionSettled = false;
   setTimeout(() => { if (!sessionSettled && !me)
     say("Connection is slow — you can still try signing in, or reload."); }, 8000);

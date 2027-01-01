@@ -39,7 +39,7 @@ const app=fs.readFileSync(path.join(__dirname,"../frontend/supabase-app.js"),"ut
 const dash=fs.readFileSync(path.join(__dirname,"../frontend/dashboard.js"),"utf8");
 for(const id of ["sbFilterSubmissions","sbFilterVault","sbFilterSafeHarbor","sbFilterMinCap","sbFilterMaxSla","sbViewGrid","sbViewTable","sbLeaderboardSort"])
   ok(html.includes('id="'+id+'"'),"control "+id);
-for(const tab of ["Information","Scope","Resources","Rewards","Rules","Chat","Submit"])
+for(const tab of ["Info","Scope","Rewards","Rules","Chat","Submit"])
   ok(app.includes('"'+tab+'"'),"tab "+tab);
 ok(app.includes("Complete checklist to submit"),"checklist gates CTA");
 ok(app.includes("Triage & disclosure process"),"process timeline");

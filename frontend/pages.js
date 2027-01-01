@@ -60,14 +60,14 @@
   // with its own page lives on that page, not duplicated on Home.
   var BLOCK_PAGES = {
     "home-summary": ["home"],
-    "proof-bar": ["home", "how"],
+    "proof-bar": ["home"],
     "notfound-page": ["notfound"],
     "how-page": ["how"],
     "leaderboard-page": ["leaderboard"],
     "notifications-page": ["notifications"],
     "profile-page": ["profile"],
     "project-directory": ["projects"],
-    "onboarding-section": ["how", "program", "admin", "researcher", "auditor"],
+    "onboarding-section": ["program", "admin", "researcher", "auditor"],
     "real-app": ["login", "signup", "verify", "program", "admin", "researcher"],
     "auditor-panel": ["auditor"],
     "demo-login": ["researcher"],

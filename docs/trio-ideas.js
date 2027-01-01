@@ -61,6 +61,20 @@
     });
   }
 
+  // ---- privacy X-ray: slide Hunter view <-> Triager view ----
+  // pct 0 = Hunter (own ask visible, tier sealed), 100 = Triager
+  // (blind tier, ask sealed). Midpoints seal BOTH numbers: the
+  // slider never reveals ask and tier at the same time.
+  function privacyXray(pct) {
+    var v = Math.max(0, Math.min(100, Number(pct) || 0));
+    return { pct: v,
+      side: v < 40 ? "hunter" : v > 60 ? "triager" : "sealed",
+      ask: v < 40 ? "400 (own, sealed on-chain)" : "🔒 sealed",
+      tier: v > 60 ? "blind tier (own decision)" : "🔒 sealed",
+      payout: "🔒 min(ask, cap) — contract only",
+      report: "impact + proof (assigned Triager reads)" };
+  }
+
   // ---- role-lens preview + privacy meter (who sees what) ----
   // fields: [name, visibility] visibility: own|assigned|public|sealed
   var LENS = {
@@ -435,7 +449,7 @@
   }
 
   var api = { CAPS: CAPS, ROLE_THEMES: ROLE_THEMES, JOURNEY: JOURNEY,
-    envelopeJourney: envelopeJourney, roleLens: roleLens,
+    envelopeJourney: envelopeJourney, privacyXray: privacyXray, roleLens: roleLens,
     freshnessPulse: freshnessPulse, safeBadge: safeBadge, trustVisual: trustVisual,
     bountyHealth: bountyHealth, scopeMap: scopeMap,
     fingerprint: fingerprint, duplicateRadar: duplicateRadar,
@@ -503,6 +517,35 @@
         el("p", "hint small", "Envelope state: " + cur.state +
           ". Nobody opens another role's number."));
       mount.appendChild(detail);
+    }
+    draw();
+  }
+
+
+  // ---- DOM: privacy X-ray slider (Hunter <-> Triager) ----
+  function renderXray(mount) {
+    if (!mount) return;
+    var pct = 0;
+    function draw() {
+      var x = privacyXray(pct);
+      mount.textContent = "";
+      mount.appendChild(el("h3", null, "Privacy X-ray — slide Hunter ↔ Triager"));
+      var lab = el("label", "xray-lab", "Hunter view");
+      var input = el("input"); input.type = "range";
+      input.min = "0"; input.max = "100"; input.value = String(pct);
+      input.setAttribute("aria-label", "Privacy X-ray: slide between Hunter and Triager view");
+      input.oninput = function () { pct = +input.value; draw(); };
+      lab.append(input, el("span", null, "Triager view"));
+      mount.appendChild(lab);
+      var grid = el("div", "xray-grid");
+      [["Ask", x.ask], ["Tier", x.tier], ["Payout", x.payout],
+       ["Report", x.report]].forEach(function (r) {
+        var c = el("div", "xray-cell");
+        c.append(el("span", null, r[0]), el("b", null, r[1]));
+        grid.appendChild(c);
+      });
+      mount.append(grid, el("p", "hint small",
+        "Mid-slider seals both numbers — ask and tier are never open together. Demo values only."));
     }
     draw();
   }
@@ -901,6 +944,7 @@
   api.renderJourney = renderJourney;
   api.renderTrustVisual = renderTrustVisual;
   api.renderLens = renderLens;
+  api.renderXray = renderXray;
   api.renderProofStrip = renderProofStrip;
   api.renderSimulator = renderSimulator;
   api.renderProjectBits = renderProjectBits;
@@ -909,7 +953,7 @@
 
   function init() {
     renderJourney(doc.getElementById("tiJourney"), null);
-    renderLens(doc.getElementById("tiLens"));
+    renderXray(doc.getElementById("tiXray"));
     renderSimulator(doc.getElementById("tiSimulator"));
     var example = doc.getElementById("tiExampleProject");
     var exampleProject = {

@@ -280,7 +280,7 @@ ok(sbJs.includes("function statusPill") && sbJs.includes("pill pill-") &&
 ok(html.includes('id="sbProjectFilters"') && html.includes('data-project-filter="vault"') &&
    html.includes('id="sbProjectSort"') && sbJs.includes("projectFilter"),
    "project feed filter chips + sort");
-ok(sbJs.includes("tier-chips") && sbJs.includes("rank-badge") &&
+ok(!sbJs.includes("tier-chips") && sbJs.includes("rank-badge") &&
    sbJs.includes("empty-state"), "tier chips, leaderboard ranks, empty states");
 ok(css.includes(".pill-good") && css.includes(".row-main") &&
    css.includes("max-width:1120px"), "platform CSS layer present");

@@ -73,9 +73,9 @@ ok(ux.includes("sealedscope.onboarding.state") &&
 // Leaderboard empty states carry a next step.
 ok(sb.includes("function emptyCta(") &&
    sb.includes("Browse opportunities →") &&
-   (sb.match(/emptyCta\(/g) || []).length >= 4 &&
+   (sb.match(/emptyCta\(/g) || []).length >= 3 &&
    sb.includes('"Clear search"'),
-   "leaderboard/hall empty states have CTAs");
+   "leaderboard empty states have CTAs, one board");
 
 // Watch on the project card, separate from the open button.
 ok(sb.includes('el("article","project-card")') &&
@@ -92,7 +92,7 @@ ok(sb.includes("capsInputText") &&
    sb.includes('$("sbProjCaps").value = capsInputText(pr.tier_caps)') &&
    html.includes('value="0,100,500,2000,10000"'),
    "edit-form caps stay raw comma numbers");
-ok(html.includes("Caps Reject 0 / Low 100 / Medium 500 / High 2,000 / Critical 10,000") &&
+ok(!html.includes("caps-strip") && sb.includes("Caps live in the Rewards tab") &&
    html.includes("High — cap 2,000") &&
    !/cap 2000|cap 10000/.test(html),
    "static caps formatted");
@@ -122,9 +122,9 @@ const home = html.slice(html.indexOf('id="home-summary"'),
 ok(!home.includes("Who does what") &&
    (home.match(/box feature/g) || []).length <= 10,
    "home feature wall cut");
-ok(home.includes("For Hunters") && home.includes('id="tiJourney"') &&
-   home.includes('id="tiLens"') && home.includes("Browse opportunities"),
-   "home essentials kept (journey + lens + CTA, no wall)");
+ok(home.includes("Hunter sees") && home.includes("Triager sees") && home.includes('id="tiJourney"') &&
+   home.includes('id="tiXray"') && home.includes("Browse opportunities"),
+   "home split hero + journey + xray + CTA, no wall");
 
 // frontend == docs for every touched file.
 for (const f of ["index.html", "styles.css", "pages.js", "supabase-app.js",

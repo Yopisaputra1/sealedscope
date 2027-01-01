@@ -27,13 +27,13 @@ ok("home: one primary CTA", count(home, 'class="cta-primary"') === 1 &&
    home.includes('href="#/projects">Browse opportunities'));
 ok("home: create account CTA once", count(home, 'href="#/signup"') === 1);
 ok("home: no duplicate sign-in CTA", !home.includes('href="#/login"'));
-ok("home: caps strip", home.includes('class="caps-strip"') &&
-   home.includes("Critical cap") && home.includes("10,000"));
-ok("home: testnet proof once in strip", count(home, "fund 500") === 1);
+ok("home: split hero, caps not duplicated", home.includes('class="split-hero"') &&
+   !home.includes("caps-strip"));
+ok("home: proof theatre once", count(html, "proof-theatre") === 1);
 ok("home: interactive journey mount", home.includes('id="tiJourney"'));
-ok("home: role lens + privacy meter mount", home.includes('id="tiLens"'));
-ok("home: two audience cards only", count(home, 'class="box audience') === 2 &&
-   home.includes("For project teams") && home.includes("For Hunters"));
+ok("home: privacy xray mount", home.includes('id="tiXray"'));
+ok("home: split panels hunter/triager", home.includes("split-hunter") &&
+   home.includes("split-triager"));
 ok("home: honest limits one note", home.includes("Honest limits") &&
    home.includes("mock token — no real money, not audited") &&
    home.includes("not end-to-end encrypted"));
@@ -45,7 +45,7 @@ for (const gone of ["What is SealedScope?", "All features", "What stays public?"
 ok("home: proof links not repeated (proof-bar only)",
    count(home, "testnet.bscscan.com") === 0);
 ok("home: onboarding wizard not duplicated on Home",
-   pages.includes('"onboarding-section": ["how", "program"'));
+   !pages.includes('"onboarding-section": ["how"'));
 // How: simulator + visible example panels + trimmed FAQ.
 ok("how: payout simulator mount", how.includes('id="tiSimulator"'));
 ok("how: bounty health/scope example visible (not folded)",
@@ -61,10 +61,8 @@ ok("how: role wording", how.includes("Pick your role on the Create account page"
 ok("hidden-section duplicate removed", !html.includes('id="hidden-section"') &&
    !pages.includes("hidden-section"));
 // Opportunities: short head, 2-box guide, one seed CTA.
-ok("projects: how to read a card", projects.includes("How to read a card") &&
-   projects.includes("Top cap"));
-ok("projects: before submitting", projects.includes("Before submitting") &&
-   projects.includes("do not test it"));
+ok("projects: guide fold duplicate gone", !projects.includes("How to read a card"));
+ok("projects: seed strip kept", projects.includes("example program"));
 ok("projects: duplicate guide boxes gone",
    !projects.includes("How rewards work") && !projects.includes("public promise"));
 ok("projects: seed strip one CTA", count(projects, "Open the example program") === 1 &&
@@ -72,8 +70,8 @@ ok("projects: seed strip one CTA", count(projects, "Open the example program") =
 ok("projects: no sign-in control in feed",
    !projects.split('id="sbProjectDetail"')[0].includes('href="#/login"'));
 // Visual system for the new public surface.
-for (const cls of [".home-cta", ".caps-strip", ".ti-journey-track",
-                   ".ti-trust-track", ".audience-owner", ".guide-grid"])
+for (const cls of [".home-cta", ".split-hero", ".proof-theatre", ".xray-grid", ".ti-journey-track",
+                   ".ti-trust-track", ".split-hunter", ".split-triager"])
   ok("css " + cls, css.includes(cls));
 ok("how: route + block mapping", pages.includes('how:') &&
    pages.includes('"how-page": ["how"]'));

@@ -84,9 +84,8 @@ ok(privacy.includes("What is sealed — and what is plaintext") &&
    "privacy matches hero, auditor cannot read reports");
 
 // Public empty text carries no internal migration filenames.
-ok(!sb.includes("leaderboard above is the live board") &&
-   sb.includes("Hall of fame opens with the first chain-verified"),
-   "hall empty text public-clean");
+ok(!sb.includes("sbHallOfFame") && !html.includes("Hall of fame"),
+   "one leaderboard board, hall duplicate gone");
 
 // frontend == docs for touched files.
 for (const f of ["index.html", "styles.css", "pages.js", "supabase-app.js",

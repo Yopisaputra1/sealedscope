@@ -16,7 +16,7 @@
 <meta name="twitter:description" content="Private bug-bounty payouts on BSC testnet: sealed ask, blind triage, payout = min(ask, cap).">
 <meta name="twitter:image" content="https://yopisaputra1.github.io/sealedscope/logo.svg">
 <link rel="icon" href="logo.svg" type="image/svg+xml">
-<link rel="stylesheet" href="styles.css?v=20270101-trioideas">
+<link rel="stylesheet" href="styles.css?v=20270101-redesign">
 <script>/* Stamp the hash route before first paint: page blocks are
    CSS-gated on it, so Sign in never renders inside Projects (or any
    wrong page) while deferred scripts / CDNs are still loading. */
@@ -49,7 +49,7 @@ document.documentElement.dataset.route=(!h||h==="#"||h==="#/")?"home":(m&&ok[m[1
 </div>
 
 <section id="proof-bar" style="display:none" aria-label="Public proof">
-  <span class="proof-bar-label">Proof, not promises:</span>
+  <span class="proof-theatre"><b>500</b><span>funded</span><i>→</i><b>400</b><span>sealed ask</span><i>→</i><b>blind</b><span>tier 2</span><i>→</i><b>400</b><span>claimed once</span></span>
   <a href="https://testnet.bscscan.com/address/0xe95eb427c9c3106177d86ab22858d791617e2c06">Vault on BscScan ↗</a>
   <a href="https://testnet.bscscan.com/tx/0x356a467995726e037b75bb8b21af7f748127a077cbdd066fe99e038d6c6f5985">Claim tx ↗</a>
   <a href="https://github.com/Yopisaputra1/sealedscope">Code on GitHub ↗</a>
@@ -72,30 +72,22 @@ document.documentElement.dataset.route=(!h||h==="#"||h==="#/")?"home":(m&&ok[m[1
 <section id="home-summary" style="display:none" aria-label="What SealedScope is">
   <div class="home-cta">
     <a class="cta-primary" href="#/projects">Browse opportunities</a>
-    <a class="cta-secondary" href="#/signup">Create account</a>
+    <a class="cta-secondary" href="#/signup">Create account — Hunter or Owner</a>
     <span class="hint small">No account needed to look around. BSC testnet, mock token — no real money, not audited.</span>
   </div>
-  <div class="caps-strip" aria-label="Caps Reject 0 / Low 100 / Medium 500 / High 2,000 / Critical 10,000 cUSDCMock">
-    <div><span>Reject cap</span><b>0</b></div>
-    <div><span>Low cap</span><b>100</b></div>
-    <div><span>Medium cap</span><b>500</b></div>
-    <div><span>High cap</span><b>2,000</b></div>
-    <div><span>Critical cap</span><b>10,000</b></div>
-    <div class="caps-proof"><span>Testnet proof</span><b>fund 500 → ask 400 → blind tier 2 → claim 400</b></div>
+  <div class="split-hero" aria-label="Hunter versus Triager — neither sees the other's number">
+    <div class="split-panel split-hunter"><span class="split-tag">Hunter sees</span><b>Ask 400</b><span>own sealed ask + severity</span><span class="split-sealed">tier 🔒 sealed</span></div>
+    <div class="box ti-home split-envelope" id="tiJourney" aria-label="Sealed envelope journey — tap each hand-off"></div>
+    <div class="split-panel split-triager"><span class="split-tag">Triager sees</span><b>Blind tier</b><span>impact + proof only</span><span class="split-sealed">ask 🔒 sealed</span></div>
   </div>
-  <div class="box ti-home" id="tiJourney" aria-label="Sealed envelope journey"></div>
-  <div class="guide-grid" aria-label="Guide for clients and hunters">
-    <div class="box audience audience-owner"><h4>For project teams</h4><p>Publish scope + caps, fund your vault, assign Triagers. You follow status — never the ask, never the amount. Listing needs approval from an approved Project Owner.</p></div>
-    <div class="box audience audience-hunter"><h4>For Hunters</h4><p>Read scope, caps, SLA and the disclosed Auditor before testing. Submit sealed from the project page; claim <b>min(ask, cap)</b> once. First valid root cause wins.</p></div>
-  </div>
-  <div class="box" id="tiLens" aria-label="Role lens and privacy meter"></div>
+  <div class="box xray" id="tiXray" aria-label="Privacy X-ray — slide between Hunter and Triager view"></div>
   <p class="note home-limits"><b>Honest limits:</b> amounts are private, metadata (addresses, timing, status) is public. Report text and chat are access-controlled plaintext, not end-to-end encrypted — never put amounts or secrets there. Before you create an account: decide scope/caps/SLA (teams) or read the project rules first (Hunters).</p>
 </section>
 
 <section id="leaderboard-page" style="display:none" aria-label="Hunter leaderboard">
   <div class="box">
     <h3>Hunter reputation</h3>
-    <p>Flat 10 points per valid report, +2 per duplicate (max 3). Points, never money — amounts stay sealed. Tap a Hunter for their public profile.</p>
+    <p>Flat 10 points per valid report, +2 per duplicate (max 3). Points, never money — amounts stay sealed. Tap a Hunter for their public profile / passport.</p>
     <div class="feed-toolbar" id="sbLeaderboardControls" hidden>
       <input id="sbLeaderboardSearch" type="text" placeholder="Search Hunters by pseudonym…" aria-label="Search Hunters">
       <select id="sbLeaderboardSort" aria-label="Sort leaderboard">
@@ -106,11 +98,6 @@ document.documentElement.dataset.route=(!h||h==="#"||h==="#/")?"home":(m&&ok[m[1
     </div>
     <div id="sbLeaderboard" class="sb-reports" aria-live="polite"><div class="skeleton" aria-label="Loading leaderboard"></div></div>
     <div id="sbHunterProfile" hidden></div>
-  </div>
-  <div class="box">
-    <h3>Hall of fame</h3>
-    <p class="hint small">Wider board. Bio/skills only if opted in; email, wallet, titles, tier and amounts are never public.</p>
-    <div id="sbHallOfFame" class="sb-reports" aria-live="polite"><div class="skeleton" aria-label="Loading hall of fame"></div></div>
   </div>
 </section>
 
@@ -135,12 +122,6 @@ document.documentElement.dataset.route=(!h||h==="#"||h==="#/")?"home":(m&&ok[m[1
       <div><p class="hint">Open a project to read scope, caps and rules before testing. Payouts stay sealed — blind triage, <b>min(ask, cap)</b>, once.</p></div>
     </div>
     <div id="sbProjectStats" class="profile-stats" aria-label="Platform statistics"></div>
-    <details class="fold guide-fold"><summary>New here? How to read this page</summary>
-    <div class="guide-grid project-guide" aria-label="How to read a project">
-      <div class="box"><h4>How to read a card</h4><p><b>Status</b> tells you if reports are open. <b>Scope</b> is what may be tested. <b>Top cap</b> is the highest public reward ceiling. <b>Vault</b> shows whether the payout vault is deployed.</p></div>
-      <div class="box"><h4>Before submitting</h4><p>Open the project and check in-scope, out-of-scope, safe harbor, disclosure rules, SLA, tier caps and the disclosed Auditor. If it is not listed as in scope, do not test it.</p></div>
-      </div>
-    </details>
     <div class="feed-toolbar" id="sbProjectControls" hidden>
       <input id="sbProjectSearch" type="text" placeholder="Search by name or scope…" aria-label="Search projects">
       <select id="sbProjectSort" aria-label="Sort projects">

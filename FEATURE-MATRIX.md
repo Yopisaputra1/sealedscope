@@ -188,3 +188,5 @@ just fixes to existing surfaces:
   health/trust use public fields, dispute freeze is web-state.
   No screenshot QA yet (no browser in this workspace); verified by
   27 node test files + static duplicate counts.
+
+- Redesign publik 2027-01-01 malam: header gelap padat satu baris, Home split Hunter/Triager + sealed-envelope klik + privacy X-ray slider + proof theatre di atas fold, Opportunities list/table default kartu kecil filter berguna saja, detail tab Info/Scope/Rewards/Rules/Chat/Submit caps hanya di Rewards, leaderboard satu board. Duplikat onboarding/caps/proof/CTA/guide/hall dibuang.
