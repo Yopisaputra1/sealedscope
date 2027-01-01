@@ -1,5 +1,5 @@
-// SealedScope UX batch (2027-01-01): onboarding wizard per role,
-// sealed-ask visual, who-sees-what matrix, report quality meter,
+// SealedScope UX batch (2027-01-01): sealed-ask visual,
+// who-sees-what matrix, report quality meter,
 // project trust timeline. Presentation only — no gating, no amounts
 // beyond public caps and the Hunter's own simulator ask (Hunter view
 // only; other roles get a sealed placeholder with no ask-derived
@@ -8,30 +8,6 @@
   "use strict";
   var CAPS = [0, 100, 500, 2000, 10000];
   var TIER_NAMES = ["Reject", "Low", "Medium", "High", "Critical"];
-
-  var ONBOARDING = {
-    program: { label: "Project Owner", steps: [
-      { title: "Create account, verify email", body: "Pick Project Owner on Create account. An already-approved Project Owner approves you before listing opens.", cta: "Create account", href: "#/signup" },
-      { title: "Write scope + caps first", body: "Scope, out-of-scope, safe harbor, SLA and tier caps are your public promise. Caps lock when the vault is bound — no bait-and-switch later.", cta: "See open projects", href: "#/projects" },
-      { title: "Deploy + fund your vault", body: "Your own wallet deploys the locked template on BSC testnet and funds it. No server key ever signs for you.", cta: "How it works", href: "#/how" },
-      { title: "Approve + assign Triagers", body: "You choose who triages each project. You never approve reports and never see an ask — that separation is the product.", cta: "Who sees what", href: "#/how" },
-    ]},
-    admin: { label: "Triager", steps: [
-      { title: "Create account, verify email", body: "Pick Triager on Create account. A Project Owner approves you, then assigns you per project — unassigned projects stay closed to you.", cta: "Create account", href: "#/signup" },
-      { title: "Work your queue, overdue first", body: "Judge impact, scope and proof. Every decision needs a written reason; duplicates point at the first valid report.", cta: "How it works", href: "#/how" },
-      { title: "Approve blind", body: "You pick the tier without seeing severity or ask. The contract pays min(ask, cap) once — you cannot shade the tier against a number you cannot read.", cta: "Try the simulator", href: "#/how" },
-    ]},
-    researcher: { label: "Hunter", steps: [
-      { title: "Browse first, no account needed", body: "Open a project and read scope, out-of-scope, caps, SLA and the disclosed Auditor before testing anything.", cta: "Browse opportunities", href: "#/projects" },
-      { title: "Create account, verify email", body: "Pick Hunter on Create account; access starts after email verification. Connect a BSC testnet wallet when you submit.", cta: "Create account", href: "#/signup" },
-      { title: "Submit sealed from the project page", body: "Severity + ask are FHE-sealed on-chain. Never write the ask in report text or chat — those are readable, access-controlled plaintext.", cta: "How it works", href: "#/how" },
-      { title: "Claim once", body: "After blind approval you claim min(ask, cap) once from your wallet. Only you (and a disclosed Auditor, receipt-only) can read the receipt.", cta: "Leaderboard", href: "#/leaderboard" },
-    ]},
-    auditor: { label: "Auditor", steps: [
-      { title: "No account — wallet only", body: "The Auditor wallet is set by the Project Owner at deploy and disclosed on the project before anyone submits.", cta: "Auditor page", href: "#/auditor" },
-      { title: "Receipt-only decrypt", body: "A granted Auditor decrypts entitlement/receipt only. Severity, ask and tier stay sealed; FHE grants are permanent.", cta: "Who sees what", href: "#/how" },
-    ]},
-  };
 
   // Generic matrix: no amounts, no report titles, assignment-scoped.
   var WHO_SEES_WHAT = [
@@ -115,7 +91,7 @@
     return events;
   }
 
-  var api = { CAPS: CAPS, ONBOARDING: ONBOARDING, WHO_SEES_WHAT: WHO_SEES_WHAT,
+  var api = { CAPS: CAPS, WHO_SEES_WHAT: WHO_SEES_WHAT,
     MATRIX_HEAD: MATRIX_HEAD, qualityMeter: qualityMeter,
     fmtNum: fmtNum, fmtDate: fmtDate,
     sealedAskVisual: sealedAskVisual, trustTimeline: trustTimeline };
@@ -226,120 +202,4 @@
     mount.appendChild(ul);
   };
 
-  // ---- onboarding wizard ----
-  var DONE_KEY = "sealedscope.onboarding.done.";
-  var STATE_KEY = "sealedscope.onboarding.state";
-  function initWizard() {
-    var mount = doc.getElementById("onboarding-wizard");
-    if (!mount) return;
-    // State survives page changes (and reloads): role + step per
-    // role are restored, so following a step CTA to another page
-    // and coming back never restarts the wizard at Hunter step 1.
-    var saved = {};
-    try { saved = JSON.parse(global.localStorage.getItem(STATE_KEY) || "{}") || {}; }
-    catch (e) { saved = {}; }
-    var steps = (saved.steps && typeof saved.steps === "object") ? saved.steps : {};
-    var role = ONBOARDING[saved.role] ? saved.role : "researcher";
-    var step = Math.min(Math.max(+steps[role] || 0, 0),
-      ONBOARDING[role].steps.length - 1);
-    function saveState() {
-      steps[role] = step;
-      try { global.localStorage.setItem(STATE_KEY,
-        JSON.stringify({ role: role, steps: steps })); } catch (e) {}
-    }
-    function routeRole() {
-      var m = /^#\/(program|admin|researcher|auditor)/.exec(
-        (global.location && global.location.hash) || "");
-      return m ? m[1] : null;
-    }
-    function done(roleKey) {
-      try { return global.localStorage.getItem(DONE_KEY + roleKey) === "1"; }
-      catch (e) { return false; }
-    }
-    function render() {
-      var data = ONBOARDING[role];
-      mount.textContent = "";
-      mount.appendChild(el("h3", null, "Start here — pick your role"));
-      var roles = el("div", "login-roles onboarding-roles");
-      roles.setAttribute("role", "group");
-      roles.setAttribute("aria-label", "Preview onboarding for a role (preview only, does not switch your account role)");
-      mount.appendChild(el("p", "hint small", "Preview onboarding for:"));
-      Object.keys(ONBOARDING).forEach(function (key) {
-        var b = el("button", "login-role" + (key === role ? " on" : ""),
-          ONBOARDING[key].label + (done(key) ? " ✓" : ""));
-        b.type = "button";
-        b.setAttribute("aria-pressed", key === role ? "true" : "false");
-        b.onclick = function () {
-          role = key;
-          step = Math.min(Math.max(+steps[role] || 0, 0),
-            ONBOARDING[role].steps.length - 1);
-          saveState(); render();
-        };
-        roles.appendChild(b);
-      });
-      mount.appendChild(roles);
-      if (done(role) && step === 0) {
-        mount.appendChild(el("p", "hint",
-          data.label + " onboarding done on this device. Restart anytime — nothing here gates your account."));
-        var again = el("button", "retry", "Restart " + data.label + " steps");
-        again.type = "button";
-        again.onclick = function () {
-          try { global.localStorage.removeItem(DONE_KEY + role); } catch (e) {}
-          step = 0; saveState(); render();
-        };
-        mount.appendChild(again);
-        return;
-      }
-      var s = data.steps[step];
-      var card = el("div", "box onboarding-step");
-      card.append(el("p", "hint small",
-          data.label + " · step " + (step + 1) + " of " + data.steps.length),
-        el("h4", null, s.title), el("p", null, s.body));
-      var bar = el("div", "quality-bar");
-      var fill = el("span", "quality-fill");
-      fill.style.width = Math.round((step + 1) / data.steps.length * 100) + "%";
-      bar.appendChild(fill);
-      card.appendChild(bar);
-      var row = el("div", "btn-row");
-      if (step > 0) {
-        var back = el("button", null, "← Back");
-        back.type = "button";
-        back.onclick = function () { step--; saveState(); render(); };
-        row.appendChild(back);
-      }
-      var cta = el("a", "onboarding-cta", s.cta + " →");
-      cta.href = s.href;
-      row.appendChild(cta);
-      var next = el("button", "next",
-        step === data.steps.length - 1 ? "Done ✓" : "Next →");
-      next.type = "button";
-      next.onclick = function () {
-        if (step === data.steps.length - 1) {
-          try { global.localStorage.setItem(DONE_KEY + role, "1"); } catch (e) {}
-          step = 0;
-        } else step++;
-        saveState(); render();
-      };
-      row.appendChild(next);
-      card.appendChild(row);
-      mount.appendChild(card);
-    }
-    // Arriving on a role page shows that role's steps; other pages
-    // keep whatever role/step the reader left off at.
-    function syncFromRoute() {
-      var rr = routeRole();
-      if (rr && rr !== role) {
-        role = rr;
-        step = Math.min(Math.max(+steps[role] || 0, 0),
-          ONBOARDING[role].steps.length - 1);
-        saveState();
-      }
-      render();
-    }
-    global.addEventListener("hashchange", syncFromRoute);
-    syncFromRoute();
-  }
-  if (doc.readyState === "loading")
-    doc.addEventListener("DOMContentLoaded", initWizard);
-  else initWizard();
 })(typeof window !== "undefined" ? window : globalThis);

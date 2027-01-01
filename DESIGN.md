@@ -119,3 +119,18 @@ Signed-in mobile header: CmdK hidden (desktop utility), wallet
 label truncates, bell/avatar reachable. 44px touch targets,
 role tiles 2-col, auditor passport stacks. Screenshot QA
 desktop+mobile all POVs still required before claiming clean.
+
+## v6 Owner mobile header clean (2027-01-01)
+Yopi phone screenshot: hamburger + CmdK + Connect wallet + bell +
+avatar stacked over the logo, onboarding pick-a-role on the
+signed-in Owner page, public bottom nav inside the app, neon XY
+avatar. Mobile header signed-in = logo + hamburger + bell +
+avatar only (<=899px: CmdK, topbar wallet, GitHub hidden).
+Connect/disconnect/switch-network move into the avatar menu on
+mobile (profile page keeps the saved-wallet form; desktop keeps
+the topbar wallet). Onboarding preview deleted (mount, wizard,
+data, CSS) — a signed-in role page needs no role picker.
+Bottom nav = signed-out public discovery only
+(body[data-auth="signed-in"] hides it on every page/POV).
+Avatar muted slate #2a3648, ink initials, no neon gradient.
+Screenshot QA desktop+mobile all POVs still required.

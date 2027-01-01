@@ -43,6 +43,6 @@ ok(sb.includes("seed.hidden=!!me"),"seed CTA hidden signed-in");
 ok(sb.includes("Submit panel stays locked until checklist complete"),"submit 0/5 locked");
 // chat Send disabled until text
 ok(sb.includes("b.disabled=!i.value.trim()"),"chat send disabled empty");
-// onboarding tabs are preview, not role switch
-ok(ux.includes("Preview onboarding for:")&&ux.includes("does not switch your account role"),"role tab preview label");
+// onboarding preview removed from role pages (Yopi screenshot)
+ok(!ux.toLowerCase().includes("onboarding"),"no onboarding preview in ux-batch");
 console.log("villain-detail:",n,"PASS");

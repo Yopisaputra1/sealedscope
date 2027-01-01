@@ -1,4 +1,4 @@
-// UX batch: tabs, onboarding, sealed visual, matrix, meter, trust.
+// UX batch: tabs, sealed visual, matrix, meter, trust.
 const fs = require("fs");
 const path = require("path");
 const UX = require("../frontend/ux-batch.js");
@@ -14,14 +14,11 @@ const app = read("frontend/supabase-app.js");
 const sim = read("frontend/app.js");
 const pages = read("frontend/pages.js");
 
-// onboarding per role
-for (const role of ["program", "admin", "researcher", "auditor"]) {
-  const o = UX.ONBOARDING[role];
-  ok(o && o.steps.length >= 2 && o.steps.every(s => s.title && s.body && s.href),
-    "onboarding steps: " + role);
-}
-ok(html.includes('id="onboarding-wizard"'), "wizard mount in html");
-ok(pages.includes('"onboarding-section"'), "wizard page-gated in pages.js");
+// Onboarding pick-a-role preview removed (Yopi phone screenshot):
+// a signed-in Owner needs no role picker on the role page.
+ok(!UX.ONBOARDING, "no onboarding data exported");
+ok(!html.includes("onboarding"), "no onboarding mount in html");
+ok(!pages.includes("onboarding"), "no onboarding block in pages.js");
 
 // sealed visual: hunter own ask, others sealed with no ask-derived data
 const hunter = UX.sealedAskVisual("researcher", 400, [0, 100, 500, 2000, 10000]);

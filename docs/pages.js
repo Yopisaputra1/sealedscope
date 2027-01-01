@@ -73,7 +73,6 @@
     "disputes-page": ["disputes"],
     "receipt-page": ["receipt"],
     "project-directory": ["projects"],
-    "onboarding-section": ["program", "admin", "researcher", "auditor"],
     "real-app": ["login", "signup", "verify", "program", "admin", "researcher"],
     "auditor-panel": ["auditor"],
     "demo-login": ["researcher"],
@@ -179,7 +178,14 @@
     var nfPath = doc.getElementById("notfoundPath");
     if (nfPath) nfPath.textContent = page === "notfound" ? hashNow : "";
     doc.title = meta.title;
-    if (doc.body) doc.body.dataset.page = page;
+    if (doc.body) {
+      doc.body.dataset.page = page;
+      // CSS gate: signed-in = no public bottom nav, clean header.
+      doc.body.dataset.auth = (auth.known && !auth.demo && auth.role)
+        ? "signed-in" : auth.known ? "signed-out" : "pending";
+      if (auth.role) doc.body.dataset.role = auth.role;
+      else delete doc.body.dataset.role;
+    }
     if (doc.documentElement) doc.documentElement.dataset.route = page;
     var h = doc.getElementById("pageTitle");
     if (h) h.textContent = meta.heading;

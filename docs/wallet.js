@@ -19,6 +19,10 @@
   var statusEl = document.getElementById("walletStatus");
   var addrEl = document.getElementById("walletAddress");
   var netEl = document.getElementById("walletNetwork");
+  var menuBtn = document.getElementById("sbProfileMenuWallet");
+  var menuSwitch = document.getElementById("sbProfileMenuSwitch");
+  var menuStatus = document.getElementById("sbProfileMenuWalletStatus");
+  var menuConnected = false;
   if (!btn || !statusEl) return;
 
   var account = null;
@@ -48,7 +52,30 @@
     if (top && msg) top.title = msg;
     if (netEl) netEl.textContent = connected ? netName(chainId) : "BNB Smart Chain Testnet (97)";
     if (msg) statusEl.textContent = msg;
+    // Mobile: wallet lives in the avatar menu, not the header.
+    menuConnected = connected;
+    if (menuBtn) menuBtn.textContent = connected
+      ? "Disconnect wallet · " + short(account)
+      : "Connect wallet (testnet)";
+    if (menuSwitch) menuSwitch.hidden = !(connected && chainId !== CHAIN_ID);
+    if (menuStatus) menuStatus.textContent = connected
+      ? netName(chainId) + " · " + short(account)
+      : "Wallet not connected — address only, no transaction, no signature.";
   }
+  function closeMenu() {
+    var m = document.getElementById("sbProfileMenu");
+    if (m) m.hidden = true;
+    var a = document.getElementById("sbAvatarBtn");
+    if (a) a.setAttribute("aria-expanded", "false");
+  }
+  if (menuBtn) menuBtn.addEventListener("click", function () {
+    closeMenu();
+    if (menuConnected && discBtn) discBtn.click(); else btn.click();
+  });
+  if (menuSwitch) menuSwitch.addEventListener("click", function () {
+    closeMenu();
+    if (switchBtn) switchBtn.click();
+  });
 
   async function refresh() {
     var eth = provider();

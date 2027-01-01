@@ -60,15 +60,11 @@ ok(!sb.includes('"Login to submit"') && sb.includes('"Sign in to submit"') &&
 ok(html.includes('id="sbSignIn">Login with email</button>'),
    "email button label unchanged");
 
-// Onboarding: 4-role wrap + state across pages.
-ok(ux.includes('"login-roles onboarding-roles"') &&
-   css.includes(".onboarding-roles{grid-template-columns:repeat(4,1fr)}") &&
-   css.includes(".onboarding-roles{grid-template-columns:1fr 1fr"),
-   "onboarding roles wrap 4-across / 2x2 mobile");
-ok(ux.includes("sealedscope.onboarding.state") &&
-   ux.includes("syncFromRoute") &&
-   ux.includes('addEventListener("hashchange", syncFromRoute)'),
-   "onboarding role+step persist across pages");
+// Onboarding pick-a-role preview removed everywhere (Yopi
+// screenshot: it sat on the signed-in Owner page).
+ok(!ux.toLowerCase().includes("onboarding") &&
+   !css.toLowerCase().includes(".onboarding"),
+   "no onboarding preview code or CSS left");
 
 // Leaderboard empty states carry a next step.
 ok(sb.includes("function emptyCta(") &&
