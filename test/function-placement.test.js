@@ -214,4 +214,20 @@ ok(html.includes('id="sbOwnerTools"') && html.indexOf('id="sbOwnerTools"') < htm
 ok(/<details class="fold" id="sbProgramAdmins" open hidden>/.test(html), "triager approval unfolded by default");
 ok(html.includes("Approve / revoke Triagers") && html.includes("Deploy &amp; fund vault"), "owner tool labels explicit");
 
+// Dashboard copy is role-specific: Submission history is Hunter-only;
+// Owner sees incoming reports, Triager their queue (Yopi 2027-01-01).
+ok(!html.includes("<h4>Submission history</h4>") && html.includes('id="sbDashHistoryTitle"'),
+   "no static Submission history heading for every role");
+ok(sbJs.includes('history: "Submission history"') &&
+   sbJs.includes('history: "Reports to your projects"') &&
+   sbJs.includes('title: "Incoming reports"') &&
+   sbJs.includes('history: "Reports in your assigned projects"'),
+   "dashboard titles per role: Hunter submissions, Owner incoming, Triager queue");
+ok(sbJs.includes("DASH_COPY[me.role]"), "dashboard copy picked by signed-in role");
+ok(html.includes('id="sbQueueFilterLabel" hidden') &&
+   sbJs.includes('$("sbQueueFilterLabel")'),
+   "triage queue label hidden with its filter for non-Triagers");
+ok(!P.BLOCK_PAGES["real-app"].includes("auditor"),
+   "Auditor never sees the account dashboard");
+
 console.log(`function-placement.test.js: ${n}/${n} PASS`);

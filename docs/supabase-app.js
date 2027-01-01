@@ -195,6 +195,7 @@
     const notifBell = $("sbNotifBell"); if (notifBell) notifBell.hidden = !loggedIn;
     paintProfileMenu();
     const qf = $("sbQueueFilter"); if (qf) qf.hidden = !(me && me.role === "admin");
+    const qfl = $("sbQueueFilterLabel"); if (qfl) qfl.hidden = !(me && me.role === "admin");
     if (dashIn) dashIn.hidden = loggedIn;
     // Wallet card and the role simulator unlock after login only.
     // The demo role
@@ -1308,20 +1309,45 @@
     applyGate(); // role tools follow profiles.role, refreshed on every load
   }
 
-  // User dashboard: submission history (with submission dates),
-  // projects, and triage deadlines (submitted + project SLA days).
-  // Data is the RLS-scoped report list already loaded — Hunter sees
-  // own submissions, Triager assigned projects, Project Owner own
-  // projects. Amounts never render here.
+  // Role dashboard over the RLS-scoped report list already loaded.
+  // Hunter: own submission history. Project Owner: incoming reports
+  // to their projects (never "submission history" — Owners don't
+  // submit). Triager: reports in assigned projects / their queue.
+  // Auditor has no account and never sees this panel. Amounts never
+  // render here.
+  const DASH_COPY = {
+    researcher: { title: "My dashboard", history: "Submission history",
+      projects: "Projects", total: "Submissions",
+      hint: "Your submission history, projects and triage deadlines (submitted date + project SLA). Amounts stay sealed — never shown here.",
+      empty: "No submissions yet — open a project in Projects and submit your first sealed report from its page.",
+      emptyProjects: "No projects yet." },
+    program: { title: "Incoming reports", history: "Reports to your projects",
+      projects: "Your projects", total: "Incoming reports",
+      hint: "Reports Hunters submitted to your projects, with status and triage deadlines (submitted date + project SLA). Asks and tiers stay sealed — never shown here.",
+      empty: "No incoming reports yet — Hunters submit from your project page once it is Active with a funded vault.",
+      emptyProjects: "No projects yet — create one above." },
+    admin: { title: "Triage queue", history: "Reports in your assigned projects",
+      projects: "Assigned projects", total: "Queue reports",
+      hint: "Reports in projects assigned to you, with status and triage deadlines (submitted date + project SLA). Asks stay sealed — you approve blind.",
+      empty: "No reports in your assigned projects yet.",
+      emptyProjects: "No assigned projects yet — a Project Owner assigns you per project." }
+  };
   function renderDashboard() {
     const D = window.SealedScopeDashboard;
     const statsEl = $("sbDashStats"), histEl = $("sbDashHistory"), projEl = $("sbDashProjects");
     if (!D || !statsEl || !histEl || !projEl || !me) return;
+    const copy = DASH_COPY[me.role] || DASH_COPY.researcher;
+    const titleEl = $("sbDashTitle"), hintEl = $("sbDashHint");
+    const histTitleEl = $("sbDashHistoryTitle"), projTitleEl = $("sbDashProjectsTitle");
+    if (titleEl) titleEl.textContent = copy.title;
+    if (hintEl) hintEl.textContent = copy.hint;
+    if (histTitleEl) histTitleEl.textContent = copy.history;
+    if (projTitleEl) projTitleEl.textContent = copy.projects;
     const sum = D.summarize(reports, myProjects, Date.now());
     const fmt = t => t === null ? "—" : new Date(t).toLocaleDateString();
     statsEl.textContent = "";
     statsEl.append(
-      statBox("Submissions", sum.total),
+      statBox(copy.total, sum.total),
       statBox("Open", sum.open),
       statBox("SLA overdue", sum.overdue),
       statBox("Needs info", sum.needsInfo),
@@ -1332,11 +1358,7 @@
       statBox("Nearest deadline", sum.nearest
         ? fmt(sum.nearest.deadline) + " (" + sum.nearest.label + ")" : "—"));
     histEl.textContent = "";
-    if (!sum.history.length) {
-      histEl.textContent = me.role === "researcher"
-        ? "No submissions yet — submit your first sealed report below."
-        : "No submissions yet.";
-    }
+    if (!sum.history.length) histEl.textContent = copy.empty;
     sum.history.forEach(r => {
       const b = document.createElement("button");
       b.type = "button"; b.className = "sb-report";
@@ -1348,12 +1370,12 @@
       histEl.appendChild(b);
     });
     projEl.textContent = "";
-    if (!sum.projects.length) projEl.textContent = "No projects yet.";
+    if (!sum.projects.length) projEl.textContent = copy.emptyProjects;
     sum.projects.forEach(pr => {
       const row = document.createElement("div"); row.className = "sb-admin-row";
       const label = document.createElement("span");
       label.textContent = `${pr.name}${pr.status ? " · " + pr.status : ""} · ` +
-        `${pr.reports} submission(s) · ${pr.open} open · ${pr.overdue} overdue` +
+        `${pr.reports} report(s) · ${pr.open} open · ${pr.overdue} overdue` +
         (pr.nearestDeadline ? " · nearest deadline " + fmt(pr.nearestDeadline) : "");
       row.appendChild(label);
       projEl.appendChild(row);

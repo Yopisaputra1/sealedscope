@@ -254,12 +254,12 @@ document.documentElement.dataset.route=(m&&ok[m[1]])?m[1]:"home";})();</script>
       </div>
     </section>
     <section id="sbDashboard" class="dashboard" aria-label="My dashboard">
-      <h3>My dashboard</h3>
-      <p class="hint small">Your submission history, projects and triage deadlines (submitted date + project SLA). Amounts stay sealed — never shown here.</p>
+      <h3 id="sbDashTitle">My dashboard</h3>
+      <p class="hint small" id="sbDashHint">Your projects and triage deadlines (submitted date + project SLA). Amounts stay sealed — never shown here.</p>
       <div id="sbDashStats" class="profile-stats"></div>
-      <h4>Submission history</h4>
+      <h4 id="sbDashHistoryTitle">Reports</h4>
       <div id="sbDashHistory" class="sb-reports"><p class="hint small">Loading…</p></div>
-      <h4>Projects</h4>
+      <h4 id="sbDashProjectsTitle">Projects</h4>
       <div id="sbDashProjects" class="sb-reports"></div>
       <div id="sbOwnerDash" hidden>
         <h4>Project Owner dashboard</h4>
@@ -304,7 +304,7 @@ document.documentElement.dataset.route=(m&&ok[m[1]])?m[1]:"home";})();</script>
     <input id="sbReportSearch" type="text" placeholder="Search title or project…">
     <label for="sbReportFilter">Filter by status</label>
     <select id="sbReportFilter"><option value="">All statuses</option><option value="submitted">Submitted</option><option value="triaging">Triaging</option><option value="needs_info">Needs info</option><option value="approved">Approved</option><option value="duplicate">Duplicate</option><option value="rejected">Rejected</option><option value="retesting">Retesting</option><option value="resolved">Resolved</option><option value="claimed">Claimed</option></select>
-    <label for="sbQueueFilter">Triage queue</label>
+    <label for="sbQueueFilter" id="sbQueueFilterLabel" hidden>Triage queue</label>
     <select id="sbQueueFilter"><option value="all">All reports (queue order: overdue first)</option><option value="mine">My queue (assigned to me or unassigned)</option><option value="unassigned">Unassigned</option><option value="overdue">SLA overdue</option><option value="needs_info">Waiting on Hunter</option><option value="retesting">Retesting</option></select>
     <div class="btn-row"><button type="button" class="retry" id="sbExportReports">Export reports CSV (no amounts)</button></div>
     <div id="sbReports" class="sb-reports"></div>
