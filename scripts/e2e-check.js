@@ -123,7 +123,7 @@ async function signIn(role) {
   const fake = "00000000-0000-4000-8000-000000000000";
   for (const [rpc, body] of [
     ["triage_report", { p_report_id: fake, p_status: "bogus", p_reason: "probe", p_duplicate_of: null, p_category: null }],
-    ["assign_report", { p_report_id: fake }],
+    ["assign_report", { p_report_id: fake, p_assigned_to: fake }],
     ["request_retest", { p_report_id: fake, p_fix_note: "probe" }],
     ["confirm_retest", { p_report_id: fake, p_passed: true, p_reason: "probe" }],
   ]) {
