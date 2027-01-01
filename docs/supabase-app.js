@@ -243,13 +243,13 @@
     if (gateNote) gateNote.hidden = loggedIn || location.hash !== "#/login";
     if (!loggedIn) {
       // No stale sign-in text on the signup/verify pages.
-      const generic = /^(Checking session|Ready — sign in)/.test(statusEl.textContent);
+      const generic = /^Checking session/.test(statusEl.textContent);
       if (generic && location.hash === "#/signup")
         say("Create your account, then verify your email.");
       else if (generic && location.hash === "#/verify")
-        say("Verify your email to continue.");
+        say("");
       else if (generic && location.hash === "#/login")
-        say("Ready — sign in with email, Google, or wallet.");
+        say("");
     }
     const dashIn = $("sbDashSignIn");
     const notifBell = $("sbNotifBell"); if (notifBell) notifBell.hidden = !loggedIn;
@@ -4712,10 +4712,10 @@
       if (vi) vi.textContent = "We sent a confirmation link to your email. On this trial it comes from SealedScope via an @brevosend.com address. Open it (check spam), then sign in — you can't use SealedScope until your email is verified.";
       if (vn) vn.textContent = "No link after a minute? Resend it below. Wait 60 seconds between resends.";
     } else if (state === "paused") {
-      if (vi) vi.textContent = "Verify your email to continue. No confirmation email has been sent yet — verified email delivery is not active on this demo, so account creation is paused and no account was created. We also can't check yet whether this email is already registered.";
+      if (vi) vi.textContent = "No confirmation email has been sent yet — verified email delivery is not active on this demo, so account creation is paused and no account was created. We also can't check yet whether this email is already registered.";
       if (vn) vn.textContent = (gateMessage || "") + " Already registered? Sign in instead.";
     } else if (state === "unknown") {
-      if (vi) vi.textContent = "Verify your email to continue. SealedScope could not verify the auth settings, so no confirmation email was sent and no account was created. Check your connection and try Create account again.";
+      if (vi) vi.textContent = "SealedScope could not verify the auth settings, so no confirmation email was sent and no account was created. Check your connection and try Create account again.";
       if (vn) vn.textContent = (gateMessage || "") + " Already registered? Sign in instead.";
     } else {
       if (vi) vi.textContent = "If a confirmation link was sent to your email, open it (check spam), then sign in — you can't use SealedScope until your email is verified. On this trial it comes from SealedScope via an @brevosend.com address.";
@@ -5477,7 +5477,7 @@
       renderAuth();
       say(authUrlError
         ? "Sign-in failed: " + authUrlError + " — try email, Google, or connect wallet again."
-        : "Ready — sign in with email, Google, or connect wallet.");
+        : "");
     }
   });
 })();

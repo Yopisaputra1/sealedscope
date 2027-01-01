@@ -194,3 +194,17 @@ below the header and scrolls itself when taller than the viewport;
 empty leaderboard is one compact card with steps side by side;
 a lone project card fills a readable column. Screenshot QA
 desktop+mobile all POVs still required before claiming clean.
+
+## v11 mobile public P0 (2027-01-02)
+Direct mobile test fixes: detail reserves CTA height + safe-area
+under every tab (sticky Sign in to submit never covers text;
+Chat/Submit tabs drop the sticky bar — their panel CTA is the one
+CTA); signed-out public pages reserve bottom-nav + safe-area under
+the footer; one mobile nav only (bottom bar on signed-out public
+pages, hamburger signed-in/detail/auth); branded 404.html redirects
+typed deep links (/opportunities → #/projects, aliases in pages.js);
+Scope targets are stacked In/Out cards on mobile; mint mode strip
+wraps inside page padding instead of clipping. Dedupe: Ready login
+status, Verify intro, repeated testnet disclaimer (mode bar states
+it once). Screenshot QA desktop+mobile all POVs still required
+before claiming clean.

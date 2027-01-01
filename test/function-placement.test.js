@@ -140,7 +140,7 @@ ok(sbJs.includes('error.code === "user_already_exists"') &&
    sbJs.includes("data.user.identities.length === 0") &&
    sbJs.includes("That email already has an account"),
    "registered email detected via error + empty identities, routed to sign in");
-ok(html.includes("If a confirmation link was sent to your email") &&
+ok(html.includes('id="sbVerifyIntro">Check spam if it is missing') &&
    !html.includes('id="sbVerifyIntro">We sent'),
    "verify page default copy never claims an email was sent");
 ok(sbJs.includes('paintVerify("sent")') && sbJs.includes('paintVerify("neutral")') &&

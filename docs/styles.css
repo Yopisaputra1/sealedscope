@@ -2045,3 +2045,72 @@ body[data-page="auditor"] .wallet-status{display:none}
   .lb-empty{padding:16px}
   .project-row{padding-block:12px}
 }
+
+
+/* v11 mobile public P0 (2027-01-02 direct test): sticky CTA never
+   covers detail text, bottom nav never covers the footer, one
+   mobile nav (bottom bar on public pages, hamburger elsewhere),
+   Scope targets as stacked In/Out cards, mint mode strip wraps
+   instead of clipping. */
+@media(max-width:899px){
+  /* CTA bar is ~66px tall + 10px offset: reserve CTA + safe-area
+     under every tab so the last lines scroll clear of it. */
+  .project-detail{padding-bottom:calc(112px + env(safe-area-inset-bottom))}
+  body[data-detail="1"] .wrap{
+    padding-bottom:calc(112px + env(safe-area-inset-bottom))}
+  html:has(body[data-detail="1"]){
+    scroll-padding-bottom:calc(112px + env(safe-area-inset-bottom))}
+  .project-mobile-cta{background:rgba(20,25,34,.98)}
+  /* Chat/Submit tabs carry their own panel CTA — the sticky bar
+     there is a duplicate, so it leaves and padding shrinks. */
+  .project-detail[data-active-tab="chat"] .project-mobile-cta,
+  .project-detail[data-active-tab="submit"] .project-mobile-cta{display:none}
+  .project-detail[data-active-tab="chat"],
+  .project-detail[data-active-tab="submit"]{
+    padding-bottom:calc(28px + env(safe-area-inset-bottom))}
+}
+@media(max-width:640px){
+  /* Bottom nav (~52px + 10px offset + safe-area) clears the footer
+     on every public page; footer links stay tappable above it. */
+  body[data-auth="signed-out"][data-page="home"] .wrap,
+  body[data-auth="signed-out"][data-page="projects"] .wrap,
+  body[data-auth="signed-out"][data-page="how"] .wrap,
+  body[data-auth="signed-out"][data-page="leaderboard"] .wrap,
+  body[data-auth="signed-out"][data-page="receipt"] .wrap{
+    padding-bottom:calc(140px + env(safe-area-inset-bottom))}
+  body[data-auth="signed-out"] footer{
+    padding-bottom:calc(20px + env(safe-area-inset-bottom))}
+  footer .footer-links a{display:inline-flex;align-items:center;
+    min-height:44px}
+  html{scroll-padding-bottom:calc(140px + env(safe-area-inset-bottom))}
+  /* One mobile nav: where the bottom bar shows (signed-out public
+     discovery, not detail), the hamburger + duplicate page-nav go.
+     Signed-in / detail / auth keep the hamburger (no bottom bar). */
+  body[data-auth="signed-out"]:not([data-detail="1"])[data-page="home"] .nav-toggle,
+  body[data-auth="signed-out"]:not([data-detail="1"])[data-page="projects"] .nav-toggle,
+  body[data-auth="signed-out"]:not([data-detail="1"])[data-page="how"] .nav-toggle,
+  body[data-auth="signed-out"]:not([data-detail="1"])[data-page="leaderboard"] .nav-toggle,
+  body[data-auth="signed-out"]:not([data-detail="1"])[data-page="receipt"] .nav-toggle,
+  body[data-auth="signed-out"]:not([data-detail="1"])[data-page="home"] .page-nav,
+  body[data-auth="signed-out"]:not([data-detail="1"])[data-page="projects"] .page-nav,
+  body[data-auth="signed-out"]:not([data-detail="1"])[data-page="how"] .page-nav,
+  body[data-auth="signed-out"]:not([data-detail="1"])[data-page="leaderboard"] .page-nav,
+  body[data-auth="signed-out"]:not([data-detail="1"])[data-page="receipt"] .page-nav{
+    display:none!important}
+  /* Mint mode strip: full-bleed but never clipped — wraps inside
+     the page padding, no negative-margin overflow. */
+  .mode-bar{margin-inline:calc(var(--pad-page) * -1);
+    padding:7px var(--pad-page);font-size:13px;line-height:1.5;
+    white-space:normal;overflow-wrap:break-word;text-wrap:balance}
+  body{overflow-x:clip}
+  /* Scope: stacked In/Out cards, not a squeezed 3-col table. */
+  .scope-table{border:0;gap:10px;overflow:visible}
+  .scope-row{grid-template-columns:minmax(0,1fr) auto;gap:6px 10px;
+    padding:14px;border:1px solid var(--line);border-radius:12px;
+    background:var(--color-surface)}
+  .scope-row.scope-in{border-left:3px solid var(--accent)}
+  .scope-row.scope-out{border-left:3px solid var(--line-2);opacity:.85}
+  .scope-row .scope-target{grid-column:1/-1;font-weight:650;
+    overflow-wrap:anywhere}
+  .scope-row .badge{justify-self:end}
+}

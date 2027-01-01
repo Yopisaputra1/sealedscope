@@ -136,6 +136,11 @@
     var h = String(hash || "");
     if (!h || h === "#" || h === "#/") return "home";
     var m = /^#\/([a-z]+)/.exec(h);
+    // Friendly aliases land on the real page (deep links typed as
+    // /opportunities arrive here via 404.html as #/opportunities).
+    var ALIAS = { opportunities: "projects", programs: "projects",
+      board: "leaderboard" };
+    if (m && ALIAS[m[1]]) return ALIAS[m[1]];
     // Unknown routes are a real 404, never a silent Home render.
     return m && PAGES[m[1]] ? m[1] : "notfound";
   }

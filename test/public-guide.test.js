@@ -35,7 +35,7 @@ ok("home: xray cut (duplicate)", !home.includes('id="tiXray"'));
 ok("home: split panels hunter/triager", home.includes("split-hunter") &&
    home.includes("split-triager"));
 ok("home: honest limits one note", home.includes("Honest limits") &&
-   home.includes("mock token — no real money, not audited") &&
+   html.includes("mock cUSDT · no real funds · not audited") &&
    home.includes("not end-to-end encrypted"));
 // Duplicates removed from Home.
 for (const gone of ["What is SealedScope?", "All features", "What stays public?",

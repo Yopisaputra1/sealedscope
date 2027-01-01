@@ -80,8 +80,8 @@ ok(css.includes(".profile-avatar:hover{border-color:var(--accent)"),
 // Cache-bust so Yopi's phone actually gets the fix.
 for (const f of ["ux-batch.js", "wallet.js"])
   ok(html.includes(f + "?v=20270101-ownermobile"), "cache-bust " + f);
-ok(html.includes("pages.js?v=20270101-immunefilogin"), "cache-bust pages.js immunefi-login");
-ok(html.includes("styles.css?v=20270101-qcpublic"), "cache-bust styles.css immunefi-login");
+ok(html.includes("pages.js?v=20270102-mobilep0"), "cache-bust pages.js immunefi-login");
+ok(html.includes("styles.css?v=20270102-mobilep0"), "cache-bust styles.css immunefi-login");
 
 for (const f of ["index.html", "styles.css", "pages.js", "ux-batch.js", "wallet.js"])
   ok(read("frontend/" + f) === read("docs/" + f), "mirror " + f);
