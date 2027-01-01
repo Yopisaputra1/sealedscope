@@ -78,3 +78,17 @@ rebind to the semantic layer so older rules inherit the system.
 - States uniform: hover surface, focus ring teal, disabled 45%,
   skeleton/empty/error flat. Canva is for deck/brand, not dashboard.
 - Screenshot desktop+mobile QA before any "done" claim.
+
+## v3 modern shell (2027-01-01)
+
+References: Linear (density, hairlines, CmdK), Vercel Geist (dark
+neutral, one accent), Stripe (status dots, tables, toasts), Raycast
+(command palette), Immunefi/Cantina (program rows, detail rail),
+Figma (tokens). One accent only: teal. Radius 14, hairline borders,
+sticky glass topbar, landing bento with real product UI (vault proof,
+caps ladder, receipt verifier), dual CTA, filter chips with counts,
+table/card toggle, detail sticky rail, skeleton/empty/toast/drawer,
+mobile bottom nav + filter bottom sheet + submit wizard progress.
+Logo: one clean teal aperture ring + dot — professional, no clutter.
+Health breakdown: a component the query never loaded reads
+"not loaded", never a fake 0 next to a healthy total.

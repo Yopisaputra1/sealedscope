@@ -28,23 +28,33 @@
     var t = Date.parse(pr.updated_at || pr.created_at || "");
     var age = isNaN(t) ? null : Math.max(0, ((now || Date.now()) - t) / DAY);
     var freshPts = age === null ? 0 : age <= 30 ? 5 : age <= 90 ? 3 : 1;
+    // A field the query never loaded (undefined) is unknown, not a
+    // zero: it leaves the denominator instead of faking a component 0
+    // next to a healthy total (screenshot QA: Health 70, parts 0).
+    function chk(label, value, points, max) {
+      return { label: label, known: value !== undefined,
+        points: value === undefined ? 0 : points, max: max };
+    }
     var checks = [
-      { label: "Submissions open", points: pr.status === "active" && pr.submissions_open !== false ? 20 : 0, max: 20 },
-      { label: "Vault deployed", points: pr.vault_address ? 20 : 0, max: 20 },
-      { label: "Scope published", points: str(pr.scope) ? 10 : 0, max: 10 },
-      { label: "Out-of-scope published", points: str(pr.out_of_scope) ? 5 : 0, max: 5 },
-      { label: "Safe harbor published", points: str(pr.safe_harbor) ? 10 : 0, max: 10 },
-      { label: "Disclosure policy published", points: str(pr.disclosure_policy) ? 5 : 0, max: 5 },
-      { label: "Auditor disclosed", points: pr.auditor_address ? 10 : 0, max: 10 },
-      { label: "Triage SLA", points: slaPts, max: 10 },
-      { label: "Tier caps valid (locked ceilings)", points: capsOk ? 5 : 0, max: 5 },
-      { label: "Recently updated", points: freshPts, max: 5 }
+      chk("Submissions open", pr.status, pr.status === "active" && pr.submissions_open !== false ? 20 : 0, 20),
+      chk("Vault deployed", pr.vault_address, pr.vault_address ? 20 : 0, 20),
+      chk("Scope published", pr.scope, str(pr.scope) ? 10 : 0, 10),
+      chk("Out-of-scope published", pr.out_of_scope, str(pr.out_of_scope) ? 5 : 0, 5),
+      chk("Safe harbor published", pr.safe_harbor, str(pr.safe_harbor) ? 10 : 0, 10),
+      chk("Disclosure policy published", pr.disclosure_policy, str(pr.disclosure_policy) ? 5 : 0, 5),
+      chk("Auditor disclosed", pr.auditor_address, pr.auditor_address ? 10 : 0, 10),
+      chk("Triage SLA", pr.sla_days, slaPts, 10),
+      chk("Tier caps valid (locked ceilings)", pr.tier_caps, capsOk ? 5 : 0, 5),
+      chk("Recently updated", pr.updated_at || pr.created_at, freshPts, 5)
     ];
+    // Score stays /100 over every component; unknown ones simply
+    // read "not loaded" in the breakdown instead of a fake 0, and
+    // the known parts always sum to the headline score.
     var score = checks.reduce(function (n, c) { return n + c.points; }, 0);
     return { score: score, max: 100, checks: checks,
       band: score >= 80 ? "Strong" : score >= 60 ? "Good"
         : score >= 40 ? "Fair" : "Setup needed",
-      missing: checks.filter(function (c) { return c.points < c.max; })
+      missing: checks.filter(function (c) { return c.known && c.points < c.max; })
         .map(function (c) { return c.label; }) };
   }
 

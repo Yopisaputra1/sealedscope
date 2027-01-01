@@ -1416,13 +1416,13 @@
     // no second identical heading inside the detail card.
     if(window.SealedScopePages?.setHeading)
       window.SealedScopePages.setHeading(pr.name,
-        "Scope, caps and rules are public — reports and amounts stay sealed.",
+        "Testnet program · sealed payout · blind triage",
         pr.name+" — SealedScope");
     if(document.body) document.body.dataset.detail="1";
     const head=el("div","project-detail-head");
     const titleWrap=el("div");
     titleWrap.append(
-      el("p","project-meta",(pr.status||"active")+" · /"+(pr.slug||"project")+
+      el("p","project-meta","/"+(pr.slug||"project")+
         (isPriv(pr)?" · private, invite-only":"")+
         (pr.status==="active"&&!subsOpen(pr)?" · submissions paused":"")));
     head.append(projectAvatar(pr,"large"),titleWrap);
@@ -1456,6 +1456,7 @@
     layout.append(main,aside); d.appendChild(layout);
     const badgeRow=el("div","badge-row");
     (window.SealedScopeDashboard?window.SealedScopeDashboard.projectBadges(pr):[])
+      .filter(b=>b!=="Open"&&b!=="Sealed payout")
       .forEach(b=>badgeRow.appendChild(el("span","badge",b)));
     // Project detail tabs (Immunefi/Cantina pattern): Scope / Rewards /
     // Rules / Chat / Submit. Presentation only — RLS/server still gate
@@ -1510,8 +1511,11 @@
           "Weighted from public facts only — submissions, vault, scope, safe harbor, auditor, SLA, caps, freshness. No report counts, no amounts."+
           (h.missing.length?" Missing: "+h.missing.join(", ")+".":"")));
         const ul=el("ul","health-list");
-        h.checks.forEach(c=>ul.appendChild(el("li",c.points===c.max?"ok":"miss",
-          (c.points===c.max?"✓ ":"— ")+c.label+" ("+c.points+"/"+c.max+")")));
+        h.checks.forEach(c=>{
+          const li=el("li",c.known===false?"miss":c.points===c.max?"ok":"miss");
+          li.append(el("span",null,(c.points===c.max&&c.known!==false?"✓ ":"— ")+c.label),
+            el("b",null,c.known===false?"not loaded":c.points+"/"+c.max));
+          ul.appendChild(li);});
         box.appendChild(ul); panels.information.appendChild(box);
       }
     }
@@ -1988,7 +1992,7 @@
         nameLine.appendChild(el("b",null,(isWatching(pr)?"★ ":"")+pr.name));
         if(!subsOpen(pr)) nameLine.appendChild(el("span","badge",pr.status==="active"?"Paused":(pr.status||"—")));
         const chipLine=el("span","project-row-chips");
-        (D?D.projectBadges(pr):[]).filter(b=>b!=="Sealed payout").slice(0,3)
+        (D?D.projectBadges(pr):[]).filter(b=>b!=="Sealed payout"&&b!=="Open").slice(0,3)
           .forEach(b=>chipLine.appendChild(el("span","badge",b)));
         {const F=window.SealedScopeFeatures;
          if(F&&F.healthScore){const hs=F.healthScore(pr);
@@ -2023,7 +2027,7 @@
         el("span","project-card-desc",pr.description||"Private bug-bounty project with sealed reports and blind triage."),
         el("span","project-card-scope",pr.scope?"Scope: "+pr.scope:"Scope published on the project page"));
       const badges=el("span","badge-row");
-      (D?D.projectBadges(pr):[]).forEach(b=>badges.appendChild(el("span","badge",b)));
+      (D?D.projectBadges(pr):[]).filter(b=>b!=="Open"&&b!=="Sealed payout").forEach(b=>badges.appendChild(el("span","badge",b)));
       if(badges.childNodes.length) main.appendChild(badges);
       const started=fmtDate(pr.created_at), updated=fmtDate(pr.updated_at);
       if(started||updated) main.appendChild(el("span","project-card-dates",
@@ -2191,8 +2195,7 @@
       const row = el("div", "rank-empty-row");
       const cta = el("a", "dash-cta empty-cta", "Browse opportunities");
       cta.href = "#/projects";
-      row.append(el("span", null, "—"),
-        el("span", null, "No ranked Hunters yet — first valid report takes #1."),
+      row.append(el("span", null, "No ranked Hunters yet — first valid report takes #1. Points only, amounts stay sealed."),
         cta);
       list.appendChild(row);
       return;
