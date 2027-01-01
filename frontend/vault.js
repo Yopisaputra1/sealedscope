@@ -281,6 +281,13 @@
     if (triager.toLowerCase() !== w.address.toLowerCase()) {
       throw new Error("This wallet is not the vault Triager wallet (" + triager + "). Switch to the Triager wallet set at deploy.");
     }
+    var existing = await vault.getReport(reportId);
+    if (Number(existing[7]) === 2 || Number(existing[7]) === 3) {
+      return { tx: null, tier: t, alreadyApproved: true };
+    }
+    if (Number(existing[7]) !== 1) {
+      throw new Error("Report is " + STATUS[Number(existing[7])] + " on-chain, not Submitted — nothing to approve.");
+    }
     if (onStep) onStep("Encrypting approved tier with Zama FHE (blind — the ask stays sealed)…");
     var enc = await encrypt([{ value: BigInt(t), type: "euint8" }], vaultAddress, w.address);
     var r = await waitTx("Approve blind (tier " + t + ")",
@@ -291,6 +298,11 @@
   async function rejectOnchain(vaultAddress, reportId, onStep) {
     var w = await signer();
     var vault = vaultContract(vaultAddress, w.signer);
+    var existing = await vault.getReport(reportId);
+    if (Number(existing[7]) === 4) return { tx: null, alreadyRejected: true };
+    if (Number(existing[7]) !== 1) {
+      throw new Error("Report is " + STATUS[Number(existing[7])] + " on-chain, not Submitted — nothing to reject.");
+    }
     var r = await waitTx("Reject report", vault.reject(reportId), onStep);
     return { tx: r.tx.hash };
   }

@@ -593,43 +593,48 @@
     } finally { profileDisconnectBtn.disabled = false; }
   };
 
-  // Decision history fallback for the pre-migration path only. After
-  // migration-duplicate-intel.sql, report_decisions is RPC-written
-  // (sync_report_decision / triage_report) and direct INSERT is revoked,
-  // so a Triager cannot forge audit rows through the API.
-  async function logDecision(reportId, decision, tier, reason) {
-    try {
-      await sb.from("report_decisions").insert({
-        report_id: reportId, decided_by: me.id, decision,
-        tier: tier === null || tier === undefined || tier === "" ? null : +tier,
-        reason: (reason || "").slice(0, 1000),
-      });
-    } catch (e) { /* migration may not have run yet */ }
+  // Approve/reject/claim web sync goes through the server-side tx
+  // verifier Edge Function. There is deliberately NO client fallback:
+  // if verification is unavailable or the tx does not check out, web
+  // status does not move and no reputation points are minted. The
+  // on-chain tx remains the truth and sync can be retried safely
+  // (the verifier + apply RPC are idempotent per report/action/tx).
+  async function verifyVaultTransition(action, txHash, reason) {
+    const expected = ["submitted", "triaging", "needs_info", "approved",
+      "retesting", "resolved"].includes(activeReportRow?.status)
+      ? activeReportRow.status : null;
+    for (let attempt = 0; attempt < 12; attempt++) {
+      const { data, error } = await sb.functions.invoke(
+        "verify-vault-transition", {
+          body: {
+            report_id: activeReportRow.id, action,
+            tx_hash: txHash || null, reason: reason || "",
+            expected_status: expected,
+          },
+        });
+      if (!error && data?.ok) return { ok: true, via: "verified", data };
+      let code = data?.code || "", message = data?.error || error?.message || "";
+      if (error?.context && typeof error.context.json === "function") {
+        try {
+          const body = await error.context.clone().json();
+          code = body?.code || code;
+          message = body?.error || message;
+        } catch (e) { /* non-JSON error body */ }
+      }
+      if (code === "pending_confirmation" || code === "tx_not_found") {
+        ocSay("Tx sent — waiting for server-side verification on BSC testnet…");
+        await new Promise(r => setTimeout(r, 3000));
+        continue;
+      }
+      return { ok: false, error: new Error(
+        message || "tx verification failed — web status was not changed") };
+    }
+    return { ok: false, error: new Error(
+      "tx verification still pending — press the same button again to retry sync; no second on-chain action is needed") };
   }
-  // Approve/reject web sync. Preferred path is the atomic RPC: assigned
-  // Triager only, CAS on the status the Triager saw, written reason, and
-  // the decision log in the same transaction. Pre-migration fallback is
-  // the old CAS direct update + best-effort log, clearly labelled.
-  async function syncDecision(status, tier, reason) {
-    const expected = ["submitted", "triaging", "needs_info"]
-      .includes(activeReportRow?.status) ? activeReportRow.status : null;
-    const rpc = await sb.rpc("sync_report_decision", {
-      p_report_id: activeReportRow.id, p_status: status,
-      p_tier: status === "approved" ? +tier : 0,
-      p_reason: reason, p_expected_status: expected,
-    });
-    if (!rpc.error) return { ok: true, via: "rpc" };
-    if (!/function|schema cache|Could not find/i.test(rpc.error.message || ""))
-      return { ok: false, error: rpc.error };
-    const upd = await sb.from("reports")
-      .update({ status, approved_tier: status === "approved" ? +tier : 0 })
-      .eq("id", activeReportRow.id)
-      .in("status", ["submitted", "triaging", "needs_info"])
-      .select("id");
-    if (upd.error || !upd.data?.length)
-      return { ok: false, error: upd.error || new Error("stale report") };
-    await logDecision(activeReportRow.id, status, tier, reason);
-    return { ok: true, via: "pre-migration" };
+  async function syncDecision(status, txHash, reason) {
+    return verifyVaultTransition(
+      status === "approved" ? "approve" : "reject", txHash, reason);
   }
   const disputeBtn = $("sbFileDispute");
   if (disputeBtn) disputeBtn.onclick = async () => {
@@ -2355,7 +2360,7 @@
     const ref = V()?.parseSealedRef(activeReportRow?.sealed_ask_ref);
     if (!ref) return;
     const tier = $("sbTierSelect").value;
-    if (tier === "") { ocSay("Pick the approved tier above first (blind — ask stays sealed)."); return; }
+    if (tier === "" || tier === "0") { ocSay("Pick a paying tier (Low–Critical) above first — tier 0 pays nothing, use Reject on-chain for an invalid report."); return; }
     if (($("sbDecisionReason")?.value.trim() || "").length < 3) {
       ocSay("Write the decision reason first — every tier needs a written, audit-logged reason (impact/proof, never the ask).");
       return;
@@ -2363,14 +2368,12 @@
     ocA.disabled = true;
     try {
       const r = await V().approveOnchain(ref.vault, ref.reportId, tier, ocSay);
-      await audit(activeReportRow.project_id, "approve", r.tx, null);
-      const syncA = await syncDecision("approved", tier,
+      const syncA = await syncDecision("approved", r.tx,
         $("sbDecisionReason")?.value.trim() || "");
       ocSay(!syncA.ok
         ? "Approved blind on-chain at tier " + tier + ", but web status did not move (" +
-          (syncA.error?.message || "another action won the race") + ") — refresh; the vault is the truth."
-        : "Approved blind on-chain at tier " + tier + " ✓ Claim = min(ask, cap). Hunter can claim now." +
-          (syncA.via === "pre-migration" ? " (web sync pre-migration path)" : ""));
+          (syncA.error?.message || "verification pending") + ") — press Approve again to retry verification only; the vault is the truth."
+        : "Approved blind on-chain ✓ Tx verified server-side; web status and reputation now count it. Claim = min(ask, cap). Hunter can claim now.");
       await loadReports(); renderOnchainPanel();
     } catch (e) { ocSay("Approve failed: " + V().friendlyError(e)); }
     finally { ocA.disabled = false; }
@@ -2383,13 +2386,11 @@
     ocRej.disabled = true;
     try {
       const r = await V().rejectOnchain(ref.vault, ref.reportId, ocSay);
-      await audit(activeReportRow.project_id, "reject", r.tx, null);
-      const syncR = await syncDecision("rejected", 0, reason);
+      const syncR = await syncDecision("rejected", r.tx, reason);
       ocSay(!syncR.ok
         ? "Rejected on-chain, but web status did not move (" +
-          (syncR.error?.message || "another action won the race") + ") — refresh; the vault is the truth."
-        : "Rejected on-chain ✓ Write the reason in the report chat." +
-          (syncR.via === "pre-migration" ? " (web sync pre-migration path)" : ""));
+          (syncR.error?.message || "verification pending") + ") — press Reject again to retry verification only; the vault is the truth."
+        : "Rejected on-chain ✓ Tx verified server-side. Write the reason in the report chat.");
       await loadReports(); renderOnchainPanel();
     } catch (e) { ocSay("Reject failed: " + V().friendlyError(e)); }
     finally { ocRej.disabled = false; }
@@ -2400,17 +2401,17 @@
     ocC.disabled = true;
     try {
       const r = await V().claimOnchain(ref.vault, ref.reportId, ocSay);
-      if (r.tx) await audit(activeReportRow.project_id, "claim", r.tx, null);
-      // Sync web status (hunter cannot UPDATE reports directly).
-      // mark_report_claimed is idempotent: already-claimed retries
-      // succeed, so this also repairs a previously failed sync.
-      const sync = await sb.rpc("mark_report_claimed", { p_report_id: activeReportRow.id });
-      if (sync.error) {
+      // Sync web status only through server-side tx verification.
+      // Already-claimed retries send no tx hash; the verifier locates
+      // the PayoutClaimed event itself. Idempotent: no second payout,
+      // no duplicate points.
+      const sync = await verifyVaultTransition("claim", r.tx, "");
+      if (!sync.ok) {
         ocSay("Claimed on-chain, but web status sync failed (" + sync.error.message + ") — press Claim again to retry the sync; no second payout can happen.");
       } else {
         ocSay(r.alreadyClaimed
-          ? "Already claimed on-chain ✓ Web status synced — payout was sent exactly once, no second claim."
-          : "Claimed ✓ Payout sent encrypted to your wallet (min(ask, cap)). Receipt handle is on-chain for you/auditor.");
+          ? "Already claimed on-chain ✓ Claim tx verified server-side; web status synced — payout was sent exactly once, no second claim."
+          : "Claimed ✓ Tx verified server-side. Payout sent encrypted to your wallet (min(ask, cap)). Receipt handle is on-chain for you/auditor.");
       }
       await loadReports(); await ocRefresh();
       await loadMyProfile();

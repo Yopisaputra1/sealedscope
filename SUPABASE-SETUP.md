@@ -226,8 +226,8 @@ project — nobody creates an account in someone else's name.
 8c. **Role profiles**: after sign-in, **My profile** shows each role its
    own view. Hunter: pseudonym, self-declared wallet (not
    signature-verified yet, deliberately not unique), bio, and reputation
-   **points** (10 per valid report + 5 per tier level), valid count,
-   highest tier and accepted ratio — never money; ask/claim amounts are
+   **points** (flat 10 per chain-verified valid report), valid count
+   and accepted ratio — never money; ask/claim amounts are
    stored nowhere and shown nowhere. Project Owner: its projects with scope,
    tier caps, vault, fund events (count + last tx; amount stays
    encrypted), assigned Triagers and auditor disclosure. Triager: assigned
@@ -317,6 +317,31 @@ project — nobody creates an account in someone else's name.
     recipient, no sensitive content). Redeploy
     `chat-email-notifications` after running it so new email kinds
     render correctly. Verify with `node scripts/e2e-check.js`.
+
+13. **Server-side tx verification**: deploy the Edge Function first,
+    then run `supabase/migration-tx-verification.sql` once (also appended
+    to `schema.sql`), then ship the matching frontend. Order matters —
+    the frontend deliberately has no client-trusted fallback.
+
+    ```bash
+    supabase functions deploy verify-vault-transition
+    # optional: BSC_TESTNET_RPC_URLS=<comma-separated chain-97 RPCs>
+    # every configured endpoint must agree on receipt/code/report
+    ```
+
+    Approve/reject/claim web sync now goes through
+    `verify-vault-transition`: signed-in caller, assigned-Triager/report-
+    owner authorization, BSC testnet chain 97, canonical receipt with
+    3 confirmations, exact vault event, submit-tx binding
+    (researcher/report hash), current on-chain status, cUSDCMock token,
+    caps/role separation, and locked-template runtime bytecode hash.
+    Only then does the service-role apply RPC move web status and record
+    `chain_tx_verifications`. Reputation points count verified
+    approve/claim rows only; the old `sync_report_decision()` /
+    `mark_report_claimed()` RPCs fail closed. The encrypted tier is
+    never stored from the UI. Until this migration + function are live,
+    do not ship the matching frontend or approve/claim sync will
+    honestly fail instead of moving web status.
 
 ## Security (honest limits)
 

@@ -42,18 +42,20 @@ ok(/function claim\(uint256 id\)[\s\S]*?if \(r\.status != Status\.Approved\) rev
 // UI retry is idempotent, never a second tx, sync still runs.
 ok(/Number\(rep\[7\]\) === 3\) return \{ tx: null, alreadyClaimed: true \}/.test(vaultJs),
    "claimOnchain already-claimed returns success");
-ok(/if \(r\.tx\) await audit\(/.test(app), "no duplicate audit row on claim retry");
+ok(!app.includes('sb.rpc("mark_report_claimed"') &&
+   app.includes('"verify-vault-transition"'),
+   "claim sync only via server tx verifier");
 ok(/press Claim again to retry the sync; no second payout/.test(app),
    "claim sync failure message survives (not overwritten)");
 ok(!/sync\.error\) ocSay\([^\n]*\);\n\s+ocSay\("Claimed/.test(app),
    "sync error not overwritten by success message");
 
-// Approve/reject web sync is atomic RPC + CAS, divergence surfaced;
-// pre-migration fallback remains CAS on open states.
-ok(app.includes('sb.rpc("sync_report_decision"') &&
-   app.includes("p_expected_status: expected") &&
-   (app.match(/\.in\("status", \["submitted", "triaging", "needs_info"\]\)/g) || []).length === 1,
-   "approve+reject sync RPC CAS with fallback on open states");
+// Approve/reject web sync is server-verified tx + CAS, divergence
+// surfaced; there is no client-trusted fallback.
+ok(app.includes('"verify-vault-transition"') &&
+   app.includes("expected_status: expected") &&
+   !app.includes('sb.rpc("sync_report_decision"'),
+   "approve+reject sync via tx verifier, no trusted fallback");
 ok(/web status did not move/.test(app) && /vault is the truth/.test(app),
    "sync race/divergence surfaced to Triager");
 

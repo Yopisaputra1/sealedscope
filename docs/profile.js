@@ -17,12 +17,13 @@
     return (t === null || t === undefined || TIER_LABELS[t] === undefined)
       ? "—" : TIER_LABELS[t] + " (tier " + t + ")";
   }
-  // Mirror of the SQL in my_profile(): 10 per valid report + 5 per tier
-  // (valid = approved/claimed/retesting/resolved; duplicate adds 2 in SQL).
-  function reputationPoints(validTiers) {
-    return (validTiers || []).reduce(function (sum, t) {
-      return sum + 10 + 5 * (Number(t) || 0);
-    }, 0);
+  // Mirror of the SQL in my_profile(): flat 10 per chain-verified
+  // valid report. Tier is encrypted/unverifiable and never multiplies
+  // points; duplicate-of-verified adds 2 in SQL (capped per original).
+  function reputationPoints(verifiedValid) {
+    var count = Array.isArray(verifiedValid)
+      ? verifiedValid.length : Number(verifiedValid) || 0;
+    return Math.max(0, count) * 10;
   }
   function acceptedRatio(valid, rejected) {
     var decided = (Number(valid) || 0) + (Number(rejected) || 0);

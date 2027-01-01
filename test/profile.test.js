@@ -17,11 +17,11 @@ t("tier labels", () => {
   assert.strictEqual(P.tierLabel(null), "—");
   assert.strictEqual(P.tierLabel(9), "—");
 });
-t("reputation points = 10/valid + 5/tier, never money", () => {
+t("reputation points = flat 10/verified valid, never money/tier", () => {
   assert.strictEqual(P.reputationPoints([]), 0);
-  assert.strictEqual(P.reputationPoints([2]), 20);       // proof report: tier 2
-  assert.strictEqual(P.reputationPoints([1, 4]), 15 + 30);
-  assert.strictEqual(P.reputationPoints([null]), 10);
+  assert.strictEqual(P.reputationPoints([2]), 10);
+  assert.strictEqual(P.reputationPoints([1, 4]), 20);
+  assert.strictEqual(P.reputationPoints(3), 30);
 });
 t("accepted ratio", () => {
   assert.strictEqual(P.acceptedRatio(0, 0), null);

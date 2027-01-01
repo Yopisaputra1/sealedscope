@@ -129,9 +129,9 @@ for (const [name, sql] of [["migration", mig], ["schema", schema]]) {
      sql.includes("n_hour >= 6") && sql.includes("n_day >= 20"),
      `${name}: email alerts for submit/status with global recipient caps`);
 }
-ok(app.includes('sb.rpc("sync_report_decision"') &&
-   app.includes("pre-migration path"),
-   "frontend syncs approve/reject via RPC with labelled fallback");
+ok(app.includes('"verify-vault-transition"') &&
+   !app.includes('sb.rpc("sync_report_decision"'),
+   "frontend syncs approve/reject via server tx verifier only");
 const edge = fs.readFileSync(path.join(__dirname,
   "../supabase/functions/chat-email-notifications/index.ts"), "utf8");
 ok(edge.includes("report_submitted") && edge.includes("status_changed") &&

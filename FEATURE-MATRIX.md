@@ -38,7 +38,7 @@ counts ✅ when the workflow behind it actually runs.
 | Needs-info round trip | ✅ | ✅ SLA clock pauses, reply resumes |
 | Dispute / appeal | 🟡 | ✅ once, second reviewer, overturn re-decides |
 | Payout / claim history | ✅ amounts shown | ✅ ready vs collected; 🚫 amounts sealed, receipt decrypt only |
-| Reputation points / accepted ratio | ✅ | ✅ flat points, anti-Sybil caps |
+| Reputation points / accepted ratio | ✅ | ✅ flat points only for chain-verified approve/claim, duplicate cap 3/original; web-only status earns 0 — needs tx-verification migration + Edge Function live |
 | KYC / tax forms | ✅ | ❌ testnet trial; needed before mainnet money |
 | Notifications + email digest | ✅ | ✅ bell page + activity email; 🟡 no digest scheduling/opt-out UI depth |
 
@@ -90,7 +90,7 @@ counts ✅ when the workflow behind it actually runs.
 | Notifications page | ✅ | ✅ |
 | Profile page | ✅ | ✅ |
 | Audit log append-only | ✅ | ✅ report_decisions + role_audit; 🟡 no external hash-chain anchor |
-| On-chain payout verification in web sync | ✅ | ❌ known gap: approve/claim sync does not yet verify tx |
+| On-chain payout verification in web sync | ✅ | 🟡 built, not live: Edge Function verifies chain 97 receipt/event, submit binding, vault template bytecode, token/caps/roles, actor, 3 confirmations; old client-trusted sync RPCs fail closed; points count verified rows only — needs `migration-tx-verification.sql` + deploy `verify-vault-transition` before frontend |
 | Rate limits / anti-spam quotas | ✅ | ✅ submit/chat/email caps |
 | Mainnet real-money payout | ✅ | ❌ BSC testnet mock only — the honest big gap |
 | Mobile usable | ✅ | 🟡 responsive, no native app |
@@ -99,7 +99,7 @@ counts ✅ when the workflow behind it actually runs.
 ## Next safe steps (in order)
 
 1. Run `supabase/migration-report-timeline.sql` live.
-2. Verify approve/claim tx on-chain in web sync (close the known gap).
+2. Deploy `verify-vault-transition`, run `supabase/migration-tx-verification.sql` live, then ship matching frontend (order matters: frontend has no client-trusted fallback).
 3. Run `supabase/migration-pause-private.sql` live (pause switch + private/invite-only built, not yet live).
 4. Bulk triage actions + saved views.
 5. Internal Triager notes lane (RLS-separated from Hunter thread).
