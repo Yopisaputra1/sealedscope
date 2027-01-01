@@ -7,3 +7,7 @@ cache/
 *.key
 target/
 .e2e/
+ss-*.png
+*.log
+.DS_Store
+coverage/

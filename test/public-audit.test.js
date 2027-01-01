@@ -50,18 +50,21 @@ ok(sb.includes('sayAuth("in", "Enter your email above first, then tap Forgot pas
    sb.includes("emailEl.focus()"),
    "forgot-password empty email gives in-form feedback");
 
-// One term (Sign in), no duplicate CTA.
+// One term (Sign in); header CTA solid mint on every public page
+// (login included), aside CTA hidden on mobile where the sticky
+// bar is the one CTA.
 ok(!sb.includes('"Login to submit"') && sb.includes('"Sign in to submit"') &&
    html.includes("Sign-in only") && !html.includes("Login only") &&
-   css.includes('body[data-page="login"] #sbDashSignIn{display:none}') &&
+   css.includes("background:var(--accent)!important;color:var(--accent-ink)!important") &&
+   css.includes('body[data-page="login"] #sbDashSignIn{display:inline-flex}') &&
    css.includes(".project-aside .aside-cta{display:none}"),
-   "Sign in term consistent, duplicate CTAs hidden");
+   "Sign in term consistent, header CTA solid, aside CTA hidden mobile");
 // Yopi's mandated email button label stays.
 ok(html.includes('id="sbSignIn">Login with email</button>'),
    "email button label unchanged");
 
-// Onboarding pick-a-role preview removed everywhere (Yopi
-// screenshot: it sat on the signed-in Owner page).
+// Onboarding pick-a-role preview removed everywhere (it sat
+// on the signed-in Owner page).
 ok(!ux.toLowerCase().includes("onboarding") &&
    !css.toLowerCase().includes(".onboarding"),
    "no onboarding preview code or CSS left");

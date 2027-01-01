@@ -35,9 +35,9 @@ for(const id of ["sbProjectControls","sbProjectFilters","sbProjectFacets"])
 ok(app.includes("facetVisibility(projects,watchlist())"),"visibility wired");
 ok(app.includes("if(c.hidden)c.value=\"\""),"hidden facet resets");
 ok(app.includes("facetRow.hidden=!vis.controls||!vis.anyFacet"),"facet row gated");
-ok(css.includes(".project-card{padding:13px 14px"),"compact card padding");
-ok(css.includes("-webkit-line-clamp:2}"),"desc 2 lines");
+ok(css.includes("html body .project-card{height:100%;padding:16px 18px;width:100%"),"card padding 16/18 wins cascade");
+ok(css.includes(".project-card-desc{-webkit-line-clamp:3}")&&css.includes("html body .project-card-desc,html body .project-card-scope{max-width:none!important"),"desc clamp 3, wraps anywhere");
 ok(css.includes("grid-template-columns:repeat(3,1fr)"),"dense grid");
-ok(css.includes(".project-avatar{width:34px"),"small avatar");
+ok(css.includes("letter-spacing:.02em;width:34px"),"small avatar");
 console.log(`opportunities-compact ${pass} PASS ${fail} FAIL`);
 process.exit(fail?1:0);

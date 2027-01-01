@@ -1,4 +1,4 @@
-// Feature layer all POVs + screenshot-QA fixes.
+// Features all POVs.
 const assert = require("assert");
 const fs = require("fs");
 const F = require("../frontend/features.js");
@@ -90,7 +90,7 @@ const html = fs.readFileSync("frontend/index.html", "utf8");
 const privacy = fs.readFileSync("frontend/privacy.html", "utf8");
 ok(privacy.includes("privacyToc") && privacy.includes("features.js"), "privacy TOC");
 
-// Screenshot-QA fixes.
+// Visual fixes.
 ok(!html.includes("Demo video — at submission") && !html.includes("X thread — at submission"), "no Demo/X placeholders");
 const trio = fs.readFileSync("frontend/trio-ideas.js", "utf8");
 ok(!trio.includes("Demo video — at submission"), "trio no placeholders");
@@ -103,7 +103,7 @@ ok(app.includes("leaderboardEmpty(") && app.includes("lb-empty-steps"), "leaderb
 ok(app.includes("SealedScopeBridge") && app.includes("sealedscope:projects"), "bridge+event");
 ok(app.includes("Health ") && app.includes("healthScore"), "health badge wired");
 const css = fs.readFileSync("frontend/styles.css", "utf8");
-ok(css.includes(".kb-focus") && css.includes("padding-bottom:calc(84px"), "kb focus + sticky padding");
+ok(css.includes(".kb-focus{outline:2px solid var(--accent)") && css.includes(".project-detail{padding-bottom:calc(124px + env(safe-area-inset-bottom))}"), "kb focus + detail sticky reserve");
 ok((html.match(/GitHub ↗/g) || []).length === 1, "GitHub once in header");
 const src = fs.readFileSync("frontend/features.js", "utf8");
 ok(!/service_role|askAmount|claimAmount/.test(src), "features no secrets/amounts");

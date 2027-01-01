@@ -18,9 +18,10 @@ for (const id of ["real-app", "auditor-panel", "home-summary", "project-director
   ok(tag.test(html), `#${id} default-hidden`);
 }
 // 3. CSS gates #real-app off every non-login/role page (incl. Projects).
-ok(/:not\(\[data-route="login"\]\):not\(\[data-route="signup"\]\):not\(\[data-route="verify"\]\):not\(\[data-route="program"\]\)[^{]*#real-app\{display:none!important\}/.test(css),
+ok(/:not\(\[data-route="login"\]\):not\(\[data-route="signup"\]\):not\(\[data-route="verify"\]\):not\(\[data-route="program"\]\):not\(\[data-route="admin"\]\):not\(\[data-route="researcher"\]\) #real-app,/.test(css) &&
+   css.includes("#sbSubmitHome{display:none}"),
    "CSS hides #real-app outside login/role pages");
-ok(/:not\(\[data-route="projects"\]\) #project-directory\{display:none!important\}/.test(css),
+ok(css.includes('html[data-route]:not([data-route="projects"]) #project-directory,'),
    "CSS hides #project-directory outside Projects");
 // 4. Header Sign in lives in the header, not in Projects/nav.
 ok(html.indexOf('id="sbDashSignIn"') < html.indexOf('class="page-nav"'),

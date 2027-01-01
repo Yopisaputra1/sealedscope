@@ -1,14 +1,15 @@
 {
   "name": "sealedscope",
   "version": "1.0.0",
-  "description": "Confidential bug-bounty escrow with Zama FHE on BSC testnet",
+  "description": "Confidential bug-bounty payouts with Zama FHE on BSC testnet",
   "main": "index.js",
   "scripts": {
     "compile": "hardhat compile",
     "test": "hardhat test",
     "test:rust": "cargo test --manifest-path tools/payout-model/Cargo.toml",
     "deploy:testnet": "hardhat run scripts/deploy.js --network bscTestnet",
-    "verify": "node scripts/verify.js"
+    "verify": "node scripts/verify.js",
+    "test:node": "node scripts/run-node-tests.js"
   },
   "keywords": [],
   "author": "",

@@ -179,7 +179,7 @@ P.setAuth("program");
 ok(P.resolvePage("notifications") === "notifications", "notifications opens signed in (Owner)");
 P.setAuth(null);
 ok(sbJs.includes('count: "exact", head: true') && css.includes('.notif-bell') &&
-   css.includes('#sbDashRole{display:none!important}'),
+   css.includes('#sbDashRole{display:none}'),
    "exact unread count; bell styled and mobile top bar does not overflow");
 
 
@@ -276,7 +276,7 @@ ok(walletJs.includes("addrEl.hidden = !connected") &&
    html.includes('id="walletDisconnect" hidden>Disconnect'),
    "connected wallet shows short address + Disconnect in top bar");
 
-// Platform layer: status pills, structured inbox rows, feed filters.
+// Platform components: status pills, structured inbox rows, feed filters.
 ok(sbJs.includes("function statusPill") && sbJs.includes("pill pill-") &&
    sbJs.includes("function reportRow"), "status pill + structured report rows");
 ok(html.includes('id="sbProjectFilters"') && html.includes('data-project-filter="vault"') &&
@@ -285,6 +285,8 @@ ok(html.includes('id="sbProjectFilters"') && html.includes('data-project-filter=
 ok(!sbJs.includes("tier-chips") && sbJs.includes("rank-badge") &&
    sbJs.includes("empty-state"), "tier chips, leaderboard ranks, empty states");
 ok(css.includes(".pill-good") && css.includes(".row-main") &&
-   css.includes("max-width:1120px"), "platform CSS layer present");
+   css.includes("--shell-max:1360px") &&
+   css.includes("html body .wrap{width:min(var(--shell-max),100%);"),
+   "platform components on 1360 shell");
 
 console.log(`function-placement.test.js: ${n}/${n} PASS`);

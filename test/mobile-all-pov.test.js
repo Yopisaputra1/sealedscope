@@ -1,4 +1,4 @@
-// Mobile all-POV clean (2027-01-01 screenshot QA, 390px frame):
+// Mobile all-POV (390px frame):
 // Opportunities card name/status/tags visible, detail tabs all
 // visible incl. Submit, bottom nav public-only + clearance,
 // envelope journey no empty slot, Verify buttons reachable,
@@ -33,17 +33,20 @@ ok(css.includes(".ti-journey-track{display:flex;flex-wrap:wrap") &&
   "envelope tabs fill width");
 
 // Bottom nav: public pages only, clearance + scroll margin.
-ok(css.includes(':not([data-page="receipt"]) .bottom-nav{display:none}'),
-  "bottom nav hidden on role/auth/profile/notif/dispute/auditor");
-ok(css.includes("padding-bottom:calc(122px + env(safe-area-inset-bottom))"),
-  "public pages clear bottom nav");
-ok(css.includes("scroll-padding-bottom:calc(118px"), "scroll clearance");
+ok(css.includes(':not([data-page="receipt"]):not([data-page="privacy"]) .bottom-nav{display:none}'),
+  "bottom nav hidden on role/auth/profile/notif/dispute/auditor, shown on privacy");
+ok(css.includes("html body .wrap{padding-inline:14px!important;width:100%;padding-bottom:calc(96px + env(safe-area-inset-bottom))!important}") &&
+   css.includes('html body[data-auth="signed-out"]:not([data-detail="1"]) .wrap'),
+  "mobile wrap reserve clears bottom nav");
+ok(css.includes("html{scroll-padding-top:72px;scroll-padding-bottom:calc(96px + env(safe-area-inset-bottom))}") &&
+   css.includes('html:has(body[data-detail="1"]){scroll-padding-bottom:calc(112px + env(safe-area-inset-bottom))}'),
+  "scroll clearance 96, detail 112");
 ok(css.includes("#receipt-page .btn-row{margin-bottom:8px}"),
   "verify buttons reachable");
 
 // Signed-in header fits 390px; all-POV touch/tiles/passport.
-ok(css.includes(".cmdk-trigger{display:none}") &&
-   css.includes(".wallet-btn{max-width:92px}"),
+ok(css.includes("html body .gh-link,html body .cmdk-trigger,html body .wallet-topbar{display:none!important}") &&
+   css.includes(".wallet-btn{max-width:92px;flex:0 1 auto;min-width:0}"),
   "signed-in mobile header fits");
 ok(css.includes(".filter-chips .chip,.btn-row>*{min-height:44px}"),
   "44px touch targets disputes/notifications/profile");

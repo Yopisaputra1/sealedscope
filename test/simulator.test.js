@@ -59,7 +59,7 @@ ok(pages.includes("auth.known && !auth.demo && !!auth.role"), "pages: real login
 ok(sb.includes("sim.hidden = !loggedIn"), "supabase gate hides simulator signed out");
 ok(sb.includes("Simulator stays locked in demo fallback"), "demo fallback does not unlock");
 ok(sb.includes("SealedScopeSimulatorReset"), "logout resets simulator state");
-ok(css.includes('#simulator[hidden]{display:none!important}'), "hidden simulator never paints");
+ok(css.includes('#simulator[hidden]{display:none}'), "hidden simulator never paints");
 ok(css.includes(':not([data-route="how"]) #simulator-locked'), "locked card only on How");
 
 // Role controls are exclusive in the DOM wiring.

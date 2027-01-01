@@ -83,6 +83,6 @@ ok(/Auditor workflow/.test(html)&&/Who: Project Owner/.test(html)&&/Auditors nev
 ok(/renderWorkflow\(\)/.test(app)&&/workflowDetailBox/.test(app),'workflow render wiring');
 ok(/row-workflow/.test(app)&&/projectWorkflowLine\(pr/.test(app),'row+project workflow lines');
 ok(/second reviewer resolves/.test(feat)&&/no fixed mediation deadline/.test(feat),'dispute workflow line');
-ok(/\.workflow-buckets/.test(css)&&/@media\(max-width:760px\)\{\.workflow-buckets/.test(css),'workflow css mobile');
+ok(css.includes('.workflow-buckets{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))')&&css.includes('html body .workflow-buckets,html body .lb-empty-steps{grid-template-columns:1fr!important}'),'workflow buckets 3col desktop, stacked mobile');
 ok(!/Next: " \+ TI\(\)\.nextAction/.test(app),'short next label deduped');
 console.log('workflow: '+n+' PASS');

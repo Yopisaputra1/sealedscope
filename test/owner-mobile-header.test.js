@@ -1,4 +1,4 @@
-// Owner mobile header clean (2027-01-01 Yopi phone screenshot):
+// Owner mobile header:
 // hamburger + CmdK + Connect wallet + bell + avatar stacked over
 // the logo, onboarding pick-a-role on the signed-in Owner page,
 // public bottom nav inside the app, neon XY avatar.
@@ -15,7 +15,7 @@ const ok = (c, m) => { if (!c) { console.log("FAIL", m); process.exitCode = 1; }
 // Mobile (hamburger breakpoint): CmdK + topbar wallet + GitHub out
 // of the header, brand never covered, bell/avatar reachable.
 ok(css.includes("@media(max-width:899px){"), "mobile header breakpoint");
-ok(css.includes(".cmdk-trigger{display:none!important}"), "CmdK hidden mobile");
+ok(css.includes(".cmdk-trigger{display:none}"), "CmdK hidden mobile");
 ok(css.includes(".wallet-topbar{display:none!important}"),
   "topbar Connect wallet hidden mobile");
 ok(css.includes(".gh-link{display:none!important}"), "GitHub hidden mobile");
@@ -63,7 +63,7 @@ ok(!css.includes(".onboarding"), "no onboarding CSS");
 ok(pages.includes('doc.body.dataset.auth') &&
    pages.includes('"signed-in"') && pages.includes('"signed-out"'),
   "pages.js stamps body auth state");
-ok(css.includes('body[data-auth="signed-in"] .bottom-nav{display:none!important}'),
+ok(css.includes('body[data-auth="signed-in"] .bottom-nav{display:none}'),
   "bottom nav hidden signed-in");
 ok(css.includes('body[data-auth="signed-in"] .wrap{'),
   "no bottom-nav clearance padding signed-in");
@@ -79,9 +79,9 @@ ok(css.includes(".profile-avatar:hover{border-color:var(--accent)"),
 
 // Cache-bust so Yopi's phone actually gets the fix.
 for (const f of ["ux-batch.js", "wallet.js"])
-  ok(html.includes(f + "?v=20270101-ownermobile"), "cache-bust " + f);
-ok(html.includes("pages.js?v=20270102-screenshotv12"), "cache-bust pages.js immunefi-login");
-ok(html.includes("styles.css?v=20270102-shellv18"), "cache-bust styles.css immunefi-login");
+  ok(html.includes(f + "?v=20270102-clean"), "cache-bust " + f);
+ok(html.includes("pages.js?v=20270102-clean"), "cache-bust pages.js clean");
+ok(html.includes("styles.css?v=20270102-clean"), "cache-bust styles.css clean");
 
 for (const f of ["index.html", "styles.css", "pages.js", "ux-batch.js", "wallet.js"])
   ok(read("frontend/" + f) === read("docs/" + f), "mirror " + f);
