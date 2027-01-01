@@ -141,7 +141,7 @@ document.documentElement.dataset.route=(!h||h==="#"||h==="#/")?"home":(m&&ok[m[1
       <div class="box"><h4>Before submitting</h4><p>Open the project and check in-scope, out-of-scope, safe harbor, disclosure rules, SLA, tier caps and the disclosed Auditor. If it is not listed as in scope, do not test it.</p></div>
       </div>
     </details>
-    <div class="feed-toolbar" id="sbProjectControls">
+    <div class="feed-toolbar" id="sbProjectControls" hidden>
       <input id="sbProjectSearch" type="text" placeholder="Search by name or scope…" aria-label="Search projects">
       <select id="sbProjectSort" aria-label="Sort projects">
         <option value="cap">Highest top cap</option>
@@ -154,14 +154,14 @@ document.documentElement.dataset.route=(!h||h==="#"||h==="#/")?"home":(m&&ok[m[1
         <button type="button" class="chip" id="sbViewTable" aria-pressed="false">Table</button>
       </div>
     </div>
-    <div class="filter-chips" id="sbProjectFilters" role="group" aria-label="Filter projects">
+    <div class="filter-chips" id="sbProjectFilters" hidden role="group" aria-label="Filter projects">
       <button type="button" class="chip on" data-project-filter="all" aria-pressed="true">All projects</button>
       <button type="button" class="chip" data-project-filter="active" aria-pressed="false">Open for reports</button>
       <button type="button" class="chip" data-project-filter="vault" aria-pressed="false">Vault deployed</button>
       <button type="button" class="chip" data-project-filter="watching" aria-pressed="false">★ Watching</button>
       <button type="button" class="chip" id="sbProjectClear" hidden>Clear filters</button>
     </div>
-    <div class="feed-toolbar project-facets" id="sbProjectFacets" aria-label="More project filters">
+    <div class="feed-toolbar project-facets" id="sbProjectFacets" hidden aria-label="More project filters">
       <select id="sbFilterSubmissions" aria-label="Submissions filter">
         <option value="">Submissions: any</option><option value="open">Open</option><option value="paused">Paused</option>
       </select>

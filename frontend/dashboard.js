@@ -426,6 +426,47 @@
     });
     return rows;
   }
+  // Which discovery controls earn their place (Immunefi-dense, not
+  // a wall of "any" selects): a facet/chip shows only with >1
+  // project AND real variation it can actually split. Uniform
+  // lists keep just search (+ sort/view) and useful chips.
+  function facetVisibility(projects, watchSet) {
+    var rows = projects || [], n = rows.length;
+    var none = { controls: false, anyFacet: false,
+      facets: { submissions: false, vault: false, safeHarbor: false,
+        minCap: false, maxSla: false },
+      chips: { all: false, active: false, vault: false, watching: false } };
+    if (n <= 1) return none;
+    var both = function (fn) {
+      var yes = rows.filter(fn).length;
+      return yes > 0 && yes < n;
+    };
+    var splits = function (thresholds, pass) {
+      return thresholds.some(function (t) {
+        var yes = rows.filter(function (pr) { return pass(pr, t); }).length;
+        return yes > 0 && yes < n;
+      });
+    };
+    var counts = projectFilterCounts(rows, watchSet);
+    var chips = {
+      active: counts.active > 0 && counts.active < n,
+      vault: counts.vault > 0 && counts.vault < n,
+      watching: counts.watching > 0 && counts.watching < n
+    };
+    chips.all = chips.active || chips.vault || chips.watching;
+    var facets = {
+      submissions: both(submissionsOpen),
+      vault: both(function (pr) { return !!pr.vault_address; }),
+      safeHarbor: both(function (pr) {
+        return !!String(pr.safe_harbor || "").trim(); }),
+      minCap: splits([100, 500, 2000, 10000], function (pr, t) {
+        return projectMaxCap(pr) >= t; }),
+      maxSla: splits([3, 7, 14], function (pr, t) {
+        return Number(pr.sla_days) > 0 && Number(pr.sla_days) <= t; })
+    };
+    return { controls: true, chips: chips, facets: facets,
+      anyFacet: Object.keys(facets).some(function (k) { return facets[k]; }) };
+  }
   // Readiness/health from public facts only (vault, submissions,
   // safe harbor, auditor, SLA). Never report counts or amounts.
   function projectHealth(pr) {
@@ -634,7 +675,7 @@
     projectFilterCounts: projectFilterCounts, projectBadges: projectBadges,
     submissionsOpen: submissionsOpen, isPrivate: isPrivate,
     leaderboardFilter: leaderboardFilter, scorePercent: scorePercent,
-    filterProjects: filterProjects, projectHealth: projectHealth, scopeTargets: scopeTargets,
+    filterProjects: filterProjects, facetVisibility: facetVisibility, projectHealth: projectHealth, scopeTargets: scopeTargets,
     SUBMIT_CHECKLIST: SUBMIT_CHECKLIST, checklistProgress: checklistProgress,
     sortLeaderboard: sortLeaderboard,
     hunterBadges: hunterBadges,

@@ -956,3 +956,36 @@ body[data-workspace-role="auditor"]{--ws-accent:#c4b5fd}
 .ti-trust-pending .ti-trust-dot{color:var(--warn);border-color:var(--warn)}
 @media(max-width:640px){.ti-trust-track{flex-wrap:wrap}.ti-trust-node{flex:1 1 30%}}
 #proof-bar{border-color:rgba(46,230,168,.35);background:linear-gradient(90deg,var(--accent-soft),var(--card));border-radius:999px;margin-bottom:20px}
+
+/* ---------- compact Opportunities (Immunefi-dense) ---------- */
+.project-facets{flex-wrap:wrap;gap:8px;margin-top:10px}
+.project-facets select{flex:1 1 150px;min-width:0;padding:8px 10px;font-size:13.5px}
+.project-feed{gap:10px;margin:12px 0}
+@media(min-width:640px){.project-feed{grid-template-columns:1fr 1fr}}
+@media(min-width:1020px){.project-feed{grid-template-columns:repeat(3,1fr)}}
+.project-card{padding:13px 14px;gap:7px;border-radius:13px;min-height:0}
+.project-card-main{gap:6px}
+.project-card-head{gap:9px}
+.project-avatar{width:34px;height:34px;font-size:13px}
+.project-card-who b{font-size:15px;line-height:1.25}
+.project-card-who small{font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.project-status{font-size:10px;padding:3px 7px}
+.project-card-desc{font-size:13.5px;line-height:1.45;-webkit-line-clamp:2}
+.project-card-scope{font-size:12.5px;line-height:1.4;-webkit-line-clamp:1}
+.badge-row{gap:5px}
+.badge{font-size:10.5px;padding:2px 7px}
+.project-card-dates{font-size:11.5px}
+.tier-chips{gap:5px}
+.tier-chip{font-size:11px;padding:2px 7px}
+.project-card-foot{padding-top:8px;gap:7px;font-size:12.5px}
+.project-card-foot .watch-btn{padding:5px 11px;font-size:12.5px}
+.project-card-foot .project-open{padding:5px 2px;font-size:13px}
+.filter-chips{gap:6px;margin:10px 0 2px}
+.chip{padding:6px 12px;font-size:13px}
+.feed-toolbar{gap:8px;margin-top:12px}
+@media(max-width:640px){
+  .project-card{padding:12px}
+  .project-card-foot .watch-btn{flex:0 0 auto;padding:7px 12px}
+  .project-card-head{flex-wrap:nowrap}
+  .project-facets select{flex:1 1 46%}
+}

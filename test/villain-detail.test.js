@@ -36,7 +36,7 @@ ok(css.includes(".pill,.badge,.tier-chip,.project-status{white-space:nowrap}"),"
 ok(D.scopeTargets("Vault contract; oracle feed must not be manipulated by anyone at all.","").length===1,"scope prose intact");
 ok(D.scopeTargets("https://a.example; https://b.example","").length===2,"scope target list splits");
 // filters hidden with <=1 project; leaderboard controls hidden empty
-ok(sb.includes("c.hidden=projects.length<=1"),"filter chrome hidden 1 project");
+ok(sb.includes("facetVisibility(projects,watchlist())")&&sb.includes("ctl.hidden=!vis.controls"),"filter chrome hidden 1 project");
 ok(sb.includes("controls.hidden = !leaderboardRows.length"),"leaderboard controls hidden empty");
 // CTA login + submit 0/5 lock (prior batch)
 ok(sb.includes("seed.hidden=!!me"),"seed CTA hidden signed-in");

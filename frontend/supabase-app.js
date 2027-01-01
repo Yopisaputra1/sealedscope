@@ -1919,6 +1919,22 @@
     list.textContent="";
     list.classList.toggle("project-table-wrap", projectView==="table");
     const D=window.SealedScopeDashboard;
+    // Dense like Immunefi: facet selects/chips only when they can
+    // split the list; a uniform directory shows search + sort only,
+    // never five "any" selects. Hidden facets reset so a stale
+    // value cannot trap the list empty.
+    const vis=D&&D.facetVisibility?D.facetVisibility(projects,watchlist())
+      :{controls:projects.length>1,anyFacet:true,
+        facets:{submissions:1,vault:1,safeHarbor:1,minCap:1,maxSla:1},
+        chips:{all:1,active:1,vault:1,watching:1}};
+    [["sbFilterSubmissions","submissions"],["sbFilterVault","vault"],
+     ["sbFilterSafeHarbor","safeHarbor"],["sbFilterMinCap","minCap"],
+     ["sbFilterMaxSla","maxSla"]].forEach(([id,k])=>{
+      const c=$(id); if(!c)return;
+      c.hidden=!vis.facets[k]; if(c.hidden)c.value="";});
+    document.querySelectorAll("[data-project-filter]").forEach(chip=>{
+      chip.hidden=!vis.chips[chip.dataset.projectFilter];});
+    if(projectFilter!=="all"&&!vis.chips[projectFilter])projectFilter="all";
     const facets={
       query:q, chip:projectFilter, sort:$("sbProjectSort")?.value||"cap",
       submissions:$("sbFilterSubmissions")?.value||"",
@@ -1928,11 +1944,9 @@
       maxSla:$("sbFilterMaxSla")?.value||""};
     const shown=D&&D.filterProjects ? D.filterProjects(projects,facets,watchlist())
       : projects.slice();
-    // Filters over an empty directory are noise — hide until
-    // there is at least one project to filter.
-    // One project needs no search/filter/sort chrome either.
-    ["sbProjectControls","sbProjectFilters","sbProjectFacets"]
-      .forEach(id=>{const c=$(id); if(c) c.hidden=projects.length<=1;});
+    const ctl=$("sbProjectControls"); if(ctl)ctl.hidden=!vis.controls;
+    const facetRow=$("sbProjectFacets");
+    if(facetRow)facetRow.hidden=!vis.controls||!vis.anyFacet;
     const statsEl=$("sbProjectStats"); if(statsEl) statsEl.hidden=!projects.length;
     const rc=$("sbProjectResultCount");
     if(rc) rc.textContent=projects.length
@@ -1941,6 +1955,8 @@
     const clearBtn=$("sbProjectClear");
     const anyFacet=Object.entries(facets).some(([k,v])=>v && k!=="sort" && !(k==="chip"&&v==="all"));
     if(clearBtn) clearBtn.hidden=!anyFacet;
+    const chipRow=$("sbProjectFilters");
+    if(chipRow)chipRow.hidden=!vis.controls||(!vis.chips.all&&!anyFacet);
     if(!shown.length) list.appendChild(el("p","empty-state",projects.length
       ? "No projects match these filters. Clear the search or pick another filter."
       : "No active projects yet. A Project Owner can list the first project after login."));

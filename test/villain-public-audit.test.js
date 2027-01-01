@@ -67,8 +67,8 @@ ok(sb.includes('"Sign in to chat"') && sb.includes('"Sign in to submit"') &&
 ok(html.includes('id="sbLeaderboardControls" hidden') &&
    sb.includes("controls.hidden = !leaderboardRows.length"),
    "leaderboard controls hidden while board empty");
-ok(sb.includes('"sbProjectControls","sbProjectFilters","sbProjectFacets"') &&
-   sb.includes("c.hidden=projects.length<=1"),
+ok(sb.includes("facetVisibility(projects,watchlist())") &&
+   sb.includes("facetRow.hidden=!vis.controls||!vis.anyFacet"),
    "project filters hidden while directory empty");
 ok(sb.includes('el("div","skeleton")') &&
    html.includes('aria-label="Loading leaderboard"'),
