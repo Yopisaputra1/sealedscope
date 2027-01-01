@@ -68,7 +68,7 @@ ok(html.includes('id="sbLeaderboardControls" hidden') &&
    sb.includes("controls.hidden = !leaderboardRows.length"),
    "leaderboard controls hidden while board empty");
 ok(sb.includes('"sbProjectControls","sbProjectFilters","sbProjectFacets"') &&
-   sb.includes("c.hidden=!projects.length"),
+   sb.includes("c.hidden=projects.length<=1"),
    "project filters hidden while directory empty");
 ok(sb.includes('el("div","skeleton")') &&
    html.includes('aria-label="Loading leaderboard"'),

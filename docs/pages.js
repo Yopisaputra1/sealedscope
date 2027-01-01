@@ -117,11 +117,13 @@
   }
   function setAuth(role) {
     auth = { known: true, role: role || null, demo: false };
+    if (global.document) global.document.documentElement.dataset.auth = "known";
     if (role) intendedRole = null;
     return apply(routeFromHash(global.location && global.location.hash));
   }
   function setDemo() {
     auth = { known: true, role: null, demo: true };
+    if (global.document) global.document.documentElement.dataset.auth = "known";
     return apply(routeFromHash(global.location && global.location.hash));
   }
   function routeFromHash(hash) {

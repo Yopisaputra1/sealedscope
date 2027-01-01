@@ -438,14 +438,25 @@
     ];
     var done = checks.filter(function (c) { return c.ok; }).length;
     return { done: done, total: checks.length, checks: checks,
-      label: done >= 4 ? "Ready" : done >= 2 ? "Partial" : "Setup" };
+      label: done >= 4 ? "Ready" : done >= 2 ? "Partially ready" : "Setup needed" };
   }
   // Scope as a target table (Immunefi pattern): owner scope text is
   // free-form, so split lines/commas into rows and classify each
   // target. Presentation only — the published text stays the rule.
   function scopeTargets(scopeText, outText) {
     function rows(text, kind) {
-      return String(text || "").split(/[\n;]+/)
+      // Split lines only; semicolons inside prose must not shatter
+      // one scope sentence into fake targets. A semicolon list is
+      // split only when every segment looks like a target.
+      var lines = String(text || "").split(/\n+/);
+      var parts = [];
+      lines.forEach(function (line) {
+        var segs = line.split(/;+/).map(function (s) { return s.trim(); }).filter(Boolean);
+        var targetLike = segs.length > 1 && segs.every(function (s) {
+          return s.length <= 80 && !/[.!?]$/.test(s); });
+        parts = parts.concat(targetLike ? segs : [line]);
+      });
+      return parts
         .map(function (t) { return t.replace(/^[-*•\s]+/, "").trim(); })
         .filter(Boolean).slice(0, 50).map(function (t) {
           var type = /^https?:\/\//i.test(t) ? "URL"

@@ -12,7 +12,7 @@
   var ONBOARDING = {
     program: { label: "Project Owner", steps: [
       { title: "Create account, verify email", body: "Pick Project Owner on Create account. An already-approved Project Owner approves you before listing opens.", cta: "Create account", href: "#/signup" },
-      { title: "Write scope + caps first", body: "Scope, out-of-scope, safe harbor, SLA and tier caps are your public promise. Caps lock when the vault is bound — no bait-and-switch later.", cta: "See live projects", href: "#/projects" },
+      { title: "Write scope + caps first", body: "Scope, out-of-scope, safe harbor, SLA and tier caps are your public promise. Caps lock when the vault is bound — no bait-and-switch later.", cta: "See open projects", href: "#/projects" },
       { title: "Deploy + fund your vault", body: "Your own wallet deploys the locked template on BSC testnet and funds it. No server key ever signs for you.", cta: "How it works", href: "#/how" },
       { title: "Approve + assign Triagers", body: "You choose who triages each project. You never approve reports and never see an ask — that separation is the product.", cta: "Who sees what", href: "#/how" },
     ]},
@@ -262,7 +262,8 @@
       mount.appendChild(el("h3", null, "Start here — pick your role"));
       var roles = el("div", "login-roles onboarding-roles");
       roles.setAttribute("role", "group");
-      roles.setAttribute("aria-label", "Onboarding role");
+      roles.setAttribute("aria-label", "Preview onboarding for a role (preview only, does not switch your account role)");
+      mount.appendChild(el("p", "hint small", "Preview onboarding for:"));
       Object.keys(ONBOARDING).forEach(function (key) {
         var b = el("button", "login-role" + (key === role ? " on" : ""),
           ONBOARDING[key].label + (done(key) ? " ✓" : ""));

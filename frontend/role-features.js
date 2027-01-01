@@ -158,7 +158,7 @@
         var t = ownerTiles(reports, projects, Date.now());
         var grid = document.getElementById("sbCommandTiles");
         grid.textContent = "";
-        grid.append(tile("Programs live", t.live + " / " + t.projects),
+        grid.append(tile("Programs open (testnet)", t.live + " / " + t.projects),
           tile("Vaults deployed", t.vaults),
           tile("Open reports", t.open),
           tile("SLA overdue", t.overdue, t.overdue ? "bad" : "good"),

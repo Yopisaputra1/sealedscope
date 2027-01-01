@@ -17,7 +17,7 @@ ok(D.filterProjects(projects,{query:"withdraw"}).length===1,"scope search");
 // health public facts only
 const h=D.projectHealth(projects[0]);
 ok(h.done===5&&h.label==="Ready","health ready");
-ok(D.projectHealth(projects[1]).label==="Setup","health setup");
+ok(D.projectHealth(projects[1]).label==="Setup needed","health setup");
 ok(!JSON.stringify(h).match(/amount|ask|claim|report_count/i),"health no amounts/counts");
 // scope target table
 const t=D.scopeTargets(projects[0].scope,projects[0].out_of_scope);

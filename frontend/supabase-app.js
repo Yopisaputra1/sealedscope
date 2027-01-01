@@ -1229,7 +1229,7 @@
 
   // Public directory: RLS exposes only ACTIVE projects' public fields to
   // anon. Reports/chat/ask have no anon grant and stay private.
-  const capsText = c => Array.isArray(c) ? c.map(fmtNum).join(" / ") : "0 / 100 / 500 / 2,000 / 10,000";
+  const capsText = c => (Array.isArray(c) ? c : [0,100,500,2000,10000]).map((n,i)=>["Reject","Low","Medium","High","Critical"][i]+" "+fmtNum(n)).join(" / ");
   // Raw caps for the edit form input — thousands separators would
   // break the comma-split parser, so display and input stay apart.
   const capsInputText = c => Array.isArray(c) ? c.join(",") : "0,100,500,2000,10000";
@@ -1729,6 +1729,19 @@
       const key=decodeURIComponent(m[1]);
       const pr=projects.find(x=>x.slug===key||String(x.id)===key);
       if(pr) showProjectDetail(pr);
+      else if(projects.length) { // unknown slug = real 404, not silent feed
+        const d=$("sbProjectDetail"), feed=$("sbProjectFeed");
+        if(d&&feed){ feed.hidden=true; d.hidden=false; d.textContent="";
+          const box=el("div","empty-state");
+          box.append(el("h3",null,"404 — project not found."),
+            el("p",null,"No open project matches /"+key+". It may be private, paused or removed."));
+          const back=el("a","dash-cta empty-cta","All opportunities"); back.href="#/projects";
+          box.appendChild(back); d.appendChild(box);
+          if(window.SealedScopePages?.setHeading)
+            window.SealedScopePages.setHeading("404 — project not found.","","Project not found — SealedScope");
+          window.scrollTo(0,0);
+        }
+      }
     } else if((location.hash||"")==="#/projects") hideProjectDetail();
   }
   window.addEventListener("hashchange",syncProjectRoute);
@@ -1914,8 +1927,10 @@
       : projects.slice();
     // Filters over an empty directory are noise — hide until
     // there is at least one project to filter.
-    ["sbProjectControls","sbProjectFilters","sbProjectFacets","sbProjectStats"]
-      .forEach(id=>{const c=$(id); if(c) c.hidden=!projects.length;});
+    // One project needs no search/filter/sort chrome either.
+    ["sbProjectControls","sbProjectFilters","sbProjectFacets"]
+      .forEach(id=>{const c=$(id); if(c) c.hidden=projects.length<=1;});
+    const statsEl=$("sbProjectStats"); if(statsEl) statsEl.hidden=!projects.length;
     const rc=$("sbProjectResultCount");
     if(rc) rc.textContent=projects.length
       ? "Showing "+shown.length+" of "+projects.length+" open project"+(projects.length===1?"":"s")
@@ -4277,33 +4292,34 @@
       sayAuth("in", "Forgot password failed: " + ((e && e.message) || "network error — check your connection and try again."));
     } finally { forgotBtn.removeAttribute("aria-disabled"); }
   };
+  const sayVerify = t => { const v=$("sbVerifyStatus"); if(v) v.textContent=t; say(t); };
   const resendBtn = $("sbResend");
   if (resendBtn) resendBtn.onclick = async () => {
     const email = ($("sbVerifyEmail")?.value || $("sbEmail").value).trim();
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-      say("Enter your email above first, then tap Resend confirmation email again.");
+      sayVerify("Enter your email above first, then tap Resend confirmation email again.");
       $("sbVerifyEmail")?.focus();
       return;
     }
     resendBtn.disabled = true;
     const required = await loadAuthSettings(true).finally(() => { resendBtn.disabled = false; });
     if (required !== true) {
-      say(required === false
+      sayVerify(required === false
         ? "Email verification is required, but verified email delivery isn't active on this demo yet — there is no confirmation email to resend. Existing accounts can still sign in."
         : "Email verification is required, but SealedScope could not verify the auth settings — check your connection and try Resend again.");
       return;
     }
     resendBtn.disabled = true;
     try {
-      say("Resending confirmation email…");
+      sayVerify("Resending confirmation email…");
       const { error } = await sb.auth.resend(
         { type: "signup", email, options: { emailRedirectTo: emailRedirect() } });
       // The API answers success even for confirmed/unknown emails
       // (anti-enumeration), so never promise delivery.
-      say(error ? friendlyAuthError(error)
+      sayVerify(error ? friendlyAuthError(error)
         : "If that email has an unconfirmed account, a new confirmation link is on its way — check inbox/spam, it returns here to sign in. Already confirmed? Just sign in. Wait 60 seconds before resending.");
     } catch (e) {
-      say("Resend failed: " + ((e && e.message) || "network error — check your connection and try again."));
+      sayVerify("Resend failed: " + ((e && e.message) || "network error — check your connection and try again."));
     } finally { resendBtn.disabled = false; }
   };
   // Enter submits the form you are actually on (no <form> element).
@@ -4493,6 +4509,12 @@
     renderSavedViews();
   };
 
+  // Send stays disabled until there is text (all chat boxes).
+  [["sbProjectChatInput","sbProjectChatSend"],["sbChatInput","sbSend"]].forEach(([inp,btn])=>{
+    const i=$(inp), b=$(btn); if(!i||!b) return;
+    const sync=()=>{ b.disabled=!i.value.trim(); };
+    i.addEventListener("input",sync); sync();
+  });
   const projectChatSendBtn = $("sbProjectChatSend");
   if (projectChatSendBtn) projectChatSendBtn.onclick = async () => {
     if (!me || !activeProjectChat) return;
@@ -4515,6 +4537,7 @@
       return;
     }
     input.value = "";
+    projectChatSendBtn.disabled = true;
     projectChatSay("");
     const thread = $("sbProjectThread");
     if (thread && thread.textContent.startsWith("No messages yet")) thread.textContent = "";
@@ -4529,6 +4552,7 @@
     const body = $("sbChatInput").value.trim();
     if (!body || !activeReport) return;
     $("sbChatInput").value = "";
+    $("sbSend").disabled = true;
     const { error } = await sb.from("messages")
       .insert({ report_id: activeReport, sender_id: me.id, body });
     if (error) say("Message failed: " + error.message);

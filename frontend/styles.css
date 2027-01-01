@@ -845,3 +845,8 @@ html[data-route]:not([data-route="notfound"]) #notfound-page{display:none!import
 .rf-check{margin:4px 0;font-weight:600}
 .public-seed{margin:10px 0}
 @media(max-width:640px){.rf-row{flex-wrap:wrap}.rf-row-title{flex-basis:100%}}
+
+/* detail pass vs Immunefi: no reload flash of public nav/Sign in
+   before auth resolves; pills never wrap mid-label. */
+html[data-auth="pending"] .page-nav,html[data-auth="pending"] .header-signin{visibility:hidden}
+.pill,.badge,.tier-chip,.project-status{white-space:nowrap}
