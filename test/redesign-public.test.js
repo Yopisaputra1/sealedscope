@@ -16,7 +16,7 @@ const count=(h,s)=>h.split(s).length-1;
 const home=html.slice(html.indexOf('id="home-summary"'),html.indexOf('id="leaderboard-page"'));
 // split hero + envelope + xray, no caps/audience/lens duplicates
 ok(home.includes('class="split-hero"')&&home.includes("split-hunter")&&home.includes("split-triager"),"split hero");
-ok(home.includes('id="tiJourney"')&&home.includes('id="tiXray"'),"envelope+xray mounts");
+ok(home.includes('id="tiJourney"')&&!home.includes('id="tiXray"'),"envelope only, xray cut");
 ok(!home.includes("caps-strip")&&!home.includes("tiLens")&&!home.includes("box audience"),"home dup gone");
 ok(count(home,'class="cta-primary"')===1&&count(home,'href="#/signup"')===1,"one CTA pair");
 // proof theatre once, home only

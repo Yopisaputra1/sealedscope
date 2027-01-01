@@ -80,7 +80,7 @@ ok(sb.includes("function emptyCta(") &&
 // Watch on the project card, separate from the open button.
 ok(sb.includes('el("article","project-card")') &&
    sb.includes('"project-card-main"') &&
-   sb.includes('isWatching(pr)?"★ Watching":"☆ Watch"') &&
+   sb.includes('isWatching(pr)?"Watching":"Watch"') &&
    css.includes(".project-card-foot .watch-btn"),
    "Watch toggle on card, not nested in the open button");
 
@@ -123,7 +123,7 @@ ok(!home.includes("Who does what") &&
    (home.match(/box feature/g) || []).length <= 10,
    "home feature wall cut");
 ok(home.includes("Hunter sees") && home.includes("Triager sees") && home.includes('id="tiJourney"') &&
-   home.includes('id="tiXray"') && home.includes("Browse opportunities"),
+   !home.includes('id="tiXray"') && home.includes("Browse opportunities"),
    "home split hero + journey + xray + CTA, no wall");
 
 // frontend == docs for every touched file.

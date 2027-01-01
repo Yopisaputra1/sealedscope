@@ -455,7 +455,7 @@
         save(SAVED_KEY, all); renderSavedSearch();
       };
       var alertBtn = el("button", "chip" + (s.alert ? " on" : ""),
-        s.alert ? "🔔 Alert on" : "Alert off");
+        s.alert ? "Alert on" : "Alert off");
       alertBtn.type = "button";
       alertBtn.setAttribute("aria-pressed", s.alert ? "true" : "false");
       alertBtn.onclick = function () {
@@ -479,7 +479,7 @@
       banner.hidden = !pending.length;
       banner.textContent = "";
       if (pending.length) {
-        banner.appendChild(el("b", null, "🔔 New matches: " + pending.map(function (s) {
+        banner.appendChild(el("b", null, "New matches: " + pending.map(function (s) {
           return s.name + " (" + s.pendingIds.length + ")";
         }).join(", ") + " — tap the saved search to see them."));
         var dismiss = el("button", "chip", "Dismiss");

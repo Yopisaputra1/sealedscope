@@ -69,9 +69,9 @@
     var v = Math.max(0, Math.min(100, Number(pct) || 0));
     return { pct: v,
       side: v < 40 ? "hunter" : v > 60 ? "triager" : "sealed",
-      ask: v < 40 ? "400 (own, sealed on-chain)" : "🔒 sealed",
-      tier: v > 60 ? "blind tier (own decision)" : "🔒 sealed",
-      payout: "🔒 min(ask, cap) — contract only",
+      ask: v < 40 ? "400 (own, sealed on-chain)" : "sealed",
+      tier: v > 60 ? "blind tier (own decision)" : "sealed",
+      payout: "min(ask, cap) — contract only",
       report: "impact + proof (assigned Triager reads)" };
   }
 
@@ -513,8 +513,13 @@
         b.type = "button";
         b.setAttribute("role", "tab");
         b.setAttribute("aria-selected", i === active ? "true" : "false");
-        b.append(el("span", "ti-journey-icon",
-            i === active ? "✉️" : step.state === "done" ? "✓" : "🔒"),
+        var icon = el("span", "ti-journey-icon");
+        icon.innerHTML = i === active
+          ? '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="18" height="12" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><path d="m4 8 8 6 8-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>'
+          : step.state === "done"
+          ? '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 13 4 4L19 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>'
+          : '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10" width="14" height="10" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3" fill="none" stroke="currentColor" stroke-width="2"/></svg>';
+        b.append(icon,
           el("b", null, step.label), el("span", "ti-who", step.who));
         b.onclick = function () { active = i; draw(); };
         track.appendChild(b);
@@ -611,7 +616,7 @@
       lens.fields.forEach(function (f) {
         var li = el("li", "ti-field ti-vis-" + f.visibility);
         li.append(el("span", null, f.name),
-          el("b", null, f.visibility === "sealed" ? "🔒 sealed" : f.visibility));
+          el("b", null, f.visibility === "sealed" ? "sealed" : f.visibility));
         ul.appendChild(li);
       });
       mount.append(ul, el("p", "hint small", lens.never));
@@ -660,7 +665,7 @@
         mount.appendChild(lab);
       } else {
         mount.appendChild(el("p", "hint small",
-          "🔒 Ask sealed in this lens — bars are public caps only, nothing is sized by the ask."));
+          "Ask sealed in this lens — bars are public caps only, nothing is sized by the ask."));
       }
       sim.rows.forEach(function (r) {
         var line = el("div", "ti-sim-row");
@@ -675,7 +680,7 @@
           track.appendChild(pay);
         }
         line.append(track, el("b", null,
-          sim.sealed ? "🔒 sealed" : "pays " + fmtNum(r.payout)));
+          sim.sealed ? "sealed" : "pays " + fmtNum(r.payout)));
         mount.appendChild(line);
       });
       mount.appendChild(el("p", "hint small",
@@ -891,7 +896,7 @@
       card.type = "button";
       card.append(el("b", null, c.title),
         el("span", "hint small", c.project + " · " + c.status.replace("_", " ") +
-          (c.ageDays !== null ? " · " + c.ageDays + "d old" : "") + " · 🔒 ask sealed"),
+          (c.ageDays !== null ? " · " + c.ageDays + "d old" : "") + " · ask sealed"),
         el("span", "rf-clock rf-" + c.clock.tone, c.clock.text));
       card.onclick = function () { if (openReportFn) openReportFn(c.id); };
       queue.appendChild(card);
@@ -963,8 +968,7 @@
 
   function init() {
     renderJourney(doc.getElementById("tiJourney"), null);
-    renderXray(doc.getElementById("tiXray"));
-    renderSimulator(doc.getElementById("tiSimulator"));
+    // Clean cut: X-ray + public simulator mounts removed (duplicates).
     // How example health/trust panels removed (concept repeated, QA).
     wireSubmitTools();
     wirePassport();

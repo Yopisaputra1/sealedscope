@@ -145,7 +145,7 @@ ok(new Set(accents).size === 4, "workspace colours distinct per role");
 
 // Mounts + script wired in index; hooks in supabase-app; CSS present.
 const html = fs.readFileSync("frontend/index.html", "utf8");
-for (const id of ["tiJourney", "tiXray", "tiSimulator",
+for (const id of ["tiJourney",
                   "tiCoach", "tiRadar",
                   "tiCommitment", "tiDashboard", "tiPassport"])
   ok(html.includes('id="' + id + '"'), "mount " + id);

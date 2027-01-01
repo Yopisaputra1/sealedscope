@@ -92,3 +92,13 @@ mobile bottom nav + filter bottom sheet + submit wizard progress.
 Logo: one clean teal aperture ring + dot — professional, no clutter.
 Health breakdown: a component the query never loaded reads
 "not loaded", never a fake 0 next to a healthy total.
+
+## v4 Clean / eye-comfort (2027-01-01)
+Yopi: clean, unnecessary things are not built. Cut decorative
+duplicates (Home bento, privacy X-ray, public simulator mount —
+gated simulator only), keep real utility. Soft slate background
+(not pure black), desaturated teal #63b8a6 (no neon halation/glow),
+text 15px+ with higher contrast, custom sealed-envelope-in-scope
+SVG logo + matching project avatars, SVG icons instead of emoji,
+sticky footer, wide Verify form, two-column auth with next-steps.
+Screenshot QA desktop+mobile still required before claiming clean.

@@ -18,11 +18,10 @@ ok(modern.includes("filter-sheet") && css.includes(".filter-sheet{position:fixed
    "mobile filter sheet drawer");
 
 // Landing bento, dual CTA, clean logo, one teal accent, radius 14.
-ok(html.includes('class="bento"') && html.includes("bento-vault") &&
-   html.includes("Tier caps"), "bento real UI");
+ok(!html.includes('class="bento"') && !html.includes("tiXray"), "clean: decorative bento/xray cut");
 ok(html.includes("Browse opportunities") &&
    html.includes("Create account — Hunter or Owner"), "dual CTA");
-ok(!html.includes("#a3e635") && html.includes('stroke="#2dd4bf"'), "clean teal logo, no lime");
+ok(!html.includes("#a3e635") && !html.includes("#2dd4bf") && html.includes("#63b8a6"), "desat teal logo, no lime/neon");
 ok(css.includes("--radius-md:14px") && css.includes("--color-action-2:#2dd4bf"),
    "radius14 one accent");
 ok(css.includes("backdrop-filter:blur(14px)"), "glass app shell");

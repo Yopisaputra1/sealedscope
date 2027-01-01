@@ -31,7 +31,7 @@ ok("home: split hero, caps not duplicated", home.includes('class="split-hero"') 
    !home.includes("caps-strip"));
 ok("home: proof theatre once", count(html, "proof-theatre") === 1);
 ok("home: interactive journey mount", home.includes('id="tiJourney"'));
-ok("home: privacy xray mount", home.includes('id="tiXray"'));
+ok("home: xray cut (duplicate)", !home.includes('id="tiXray"'));
 ok("home: split panels hunter/triager", home.includes("split-hunter") &&
    home.includes("split-triager"));
 ok("home: honest limits one note", home.includes("Honest limits") &&
@@ -47,7 +47,7 @@ ok("home: proof links not repeated (proof-bar only)",
 ok("home: onboarding wizard not duplicated on Home",
    !pages.includes('"onboarding-section": ["how"'));
 // How: simulator + visible example panels + trimmed FAQ.
-ok("how: payout simulator mount", how.includes('id="tiSimulator"'));
+ok("how: public simulator cut, gated only", !how.includes('id="tiSimulator"'));
 ok("how: example health/trust duplicates gone (concept once, QA)",
    !how.includes('id="tiExampleProject"') &&
    !how.includes('id="tiTrustExample"'));

@@ -1275,7 +1275,16 @@
     frag.append(left, right);
     return frag;
   }
-  function projectAvatar(pr, cls) { const a=el("span","project-avatar"+(cls?" "+cls:""),initials(pr.name)); a.setAttribute("aria-hidden","true"); return a; }
+  function projectAvatar(pr, cls) {
+    const a=el("span","project-avatar"+(cls?" "+cls:""));
+    a.setAttribute("aria-hidden","true");
+    let hash=0; const name=String(pr&&pr.name||"");
+    for(let i=0;i<name.length;i++) hash=(hash*31+name.charCodeAt(i))>>>0;
+    const hue=[168,205,230,262,18,150][hash%6];
+    a.style.background="hsl("+hue+" 28% 24%)";
+    a.innerHTML='<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M10 16v-3a3 3 0 0 1 3-3h3M32 10h3a3 3 0 0 1 3 3v3M38 32v3a3 3 0 0 1-3 3h-3M16 38h-3a3 3 0 0 1-3-3v-3" fill="none" stroke="hsl('+hue+' 45% 78%)" stroke-width="2.6" stroke-linecap="round"/><rect x="14" y="17" width="20" height="14" rx="2.5" fill="none" stroke="#e8eef5" stroke-width="2.6"/><path d="M15.5 19.5 24 26l8.5-6.5" fill="none" stroke="hsl('+hue+' 45% 72%)" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><circle cx="24" cy="26" r="2.2" fill="hsl('+hue+' 45% 72%)"/></svg>';
+    return a;
+  }
   function projectChatSay(t) {
     const el = $("sbProjectChatStatus"); if (el) el.textContent = t || "";
   }
@@ -1426,23 +1435,15 @@
         (isPriv(pr)?" · private, invite-only":"")+
         (pr.status==="active"&&!subsOpen(pr)?" · submissions paused":"")));
     head.append(projectAvatar(pr,"large"),titleWrap);
-    {
-      const F=window.SealedScopeFeatures;
-      const facts=el("div","detail-head-facts");
-      if(F&&F.healthScore){const hs=F.healthScore(pr);
-        facts.appendChild(el("span","badge health-badge",
-          "Health "+hs.score+"/100 · "+hs.band));}
-      head.appendChild(facts);
-    }
     d.append(back,head);
-    const watchBtn=el("button","chip watch-btn",isWatching(pr)?"★ Watching — tap to unwatch":"☆ Watch this project");
+    const watchBtn=el("button","chip watch-btn",isWatching(pr)?"Watching — tap to unwatch":"Watch this project");
     watchBtn.setAttribute("aria-pressed",isWatching(pr)?"true":"false");
     watchBtn.type="button";
     const watchMsg=el("p","hint small",watchNoteText);
     watchBtn.onclick=async()=>{watchBtn.disabled=true;
       const on=await toggleWatch(pr);
       watchBtn.disabled=false;
-      if(on!==null){watchBtn.textContent=on?"★ Watching — tap to unwatch":"☆ Watch this project";
+      if(on!==null){watchBtn.textContent=on?"Watching — tap to unwatch":"Watch this project";
         watchBtn.setAttribute("aria-pressed",on?"true":"false");}
       watchMsg.textContent=watchNoteText;};
     d.append(watchBtn,watchMsg);
@@ -1510,13 +1511,20 @@
         box.append(bar,el("p","hint small",
           "Weighted from public facts only — submissions, vault, scope, safe harbor, auditor, SLA, caps, freshness. No report counts, no amounts."+
           (h.missing.length?" Missing: "+h.missing.join(", ")+".":"")));
-        const ul=el("ul","health-list");
-        h.checks.forEach(c=>{
-          const li=el("li",c.known===false?"miss":c.points===c.max?"ok":"miss");
-          li.append(el("span",null,(c.points===c.max&&c.known!==false?"✓ ":"— ")+c.label),
-            el("b",null,c.known===false?"not loaded":c.points+"/"+c.max));
-          ul.appendChild(li);});
-        box.appendChild(ul); panels.information.appendChild(box);
+        const missing=h.checks.filter(c=>c.known===false||c.points<c.max);
+        const passed=h.checks.length-missing.length;
+        box.appendChild(el("p","hint small",passed+" of "+h.checks.length+
+          " public checks present"+(missing.length?" — missing below.":".")));
+        if(missing.length){
+          const ul=el("ul","health-list");
+          missing.forEach(c=>{
+            const li=el("li","miss");
+            li.append(el("span",null,c.label),
+              el("b",null,c.known===false?"not loaded":c.points+"/"+c.max));
+            ul.appendChild(li);});
+          box.appendChild(ul);
+        }
+        panels.information.appendChild(box);
       }
     }
     // Scope: target table (in/out) + published text as the rule.
@@ -1902,7 +1910,7 @@
      ["Network","BSC testnet"]]
      .forEach(([k,v])=>{const f=el("div","stat");f.append(el("b",null,v),el("span",null,k));box.appendChild(f);});
     const counts=D?D.projectFilterCounts(projects,watchlist()):{};
-    const labels={all:"All projects",active:"Open for reports",vault:"Vault deployed",watching:"★ Watching"};
+    const labels={all:"All projects",active:"Open for reports",vault:"Vault deployed",watching:"Watching"};
     document.querySelectorAll("[data-project-filter]").forEach(chip=>{
       const f=chip.dataset.projectFilter;
       chip.textContent="";
@@ -1989,7 +1997,7 @@
         const health=D&&D.projectHealth?D.projectHealth(pr):null;
         const who=el("span","project-row-who");
         const nameLine=el("span","project-row-name");
-        nameLine.appendChild(el("b",null,(isWatching(pr)?"★ ":"")+pr.name));
+        nameLine.appendChild(el("b",null,pr.name+(isWatching(pr)?" · watching":"")));
         if(!subsOpen(pr)) nameLine.appendChild(el("span","badge",pr.status==="active"?"Paused":(pr.status||"—")));
         const chipLine=el("span","project-row-chips");
         (D?D.projectBadges(pr):[]).filter(b=>b!=="Sealed payout"&&b!=="Open").slice(0,3)
@@ -2036,7 +2044,7 @@
       const foot=el("span","project-card-foot");
       const health=D&&D.projectHealth?D.projectHealth(pr):null;
       const watchBtn=el("button","chip watch-btn",
-        isWatching(pr)?"★ Watching":"☆ Watch");
+        isWatching(pr)?"Watching":"Watch");
       watchBtn.type="button";
       watchBtn.setAttribute("aria-pressed",isWatching(pr)?"true":"false");
       watchBtn.setAttribute("aria-label",
@@ -2046,7 +2054,7 @@
         const on=await toggleWatch(pr);
         watchBtn.disabled=false;
         if(on!==null){
-          watchBtn.textContent=on?"★ Watching":"☆ Watch";
+          watchBtn.textContent=on?"Watching":"Watch";
           watchBtn.setAttribute("aria-pressed",on?"true":"false");
         }
       };
@@ -3302,7 +3310,7 @@
       const next = TI() ? TI().nextAction(r, me.role) : "";
       const dupFlag = (me.role === "admin" || me.role === "program") && TI() &&
         TI().possibleDuplicates(r, reports).length
-        ? " · ⚠ possible duplicate" : "";
+        ? " · possible duplicate" : "";
       b.appendChild(reportRow(r.title,
         `${r.projects?.name ? r.projects.name + " · " : ""}submitted ${fmtDate(r.created_at)} · ${ageD}d old${asg}${dup}${dupFlag}` +
         (next ? " · Next: " + next : ""),
@@ -3863,12 +3871,12 @@
       quality.items.map(i => (i.ok ? "✓ " : "○ ") + i.label).join(" · ");
     prev.append(h, cols, q);
     warnings.forEach(w => {
-      const p = document.createElement("p"); p.className = "warn"; p.textContent = "⚠ " + w;
+      const p = document.createElement("p"); p.className = "warn"; p.textContent = "" + w;
       prev.appendChild(p);
     });
     if (ownSimilar.length) {
       const p = document.createElement("p"); p.className = "warn";
-      p.textContent = "⚠ Similar to your own earlier report (“" + ownSimilar[0].report.title +
+      p.textContent = "Similar to your own earlier report (“" + ownSimilar[0].report.title +
         "”, " + ownSimilar[0].score + "/100). If it is the same root cause, update that thread instead of submitting again.";
       prev.appendChild(p);
     }

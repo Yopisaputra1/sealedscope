@@ -16,7 +16,7 @@
 <meta name="twitter:description" content="Private bug-bounty payouts on BSC testnet: sealed ask, blind triage, payout = min(ask, cap).">
 <meta name="twitter:image" content="https://yopisaputra1.github.io/sealedscope/logo.svg">
 <link rel="icon" href="logo.svg" type="image/svg+xml">
-<link rel="stylesheet" href="styles.css?v=20270101-modern">
+<link rel="stylesheet" href="styles.css?v=20270101-clean">
 <script>/* Stamp the hash route before first paint: page blocks are
    CSS-gated on it, so Sign in never renders inside Projects (or any
    wrong page) while deferred scripts / CDNs are still loading. */
@@ -28,7 +28,7 @@ document.documentElement.dataset.route=(!h||h==="#"||h==="#/")?"home":(m&&ok[m[1
 <body>
 <main class="wrap">
 <header class="topbar">
-<div class="topbar-row"><a class="brand" id="brandHome" href="#/home" aria-label="SealedScope home"><svg class="brand-mark" viewBox="0 0 48 48" aria-hidden="true"><rect width="48" height="48" rx="12" fill="#0b0f14"/><circle cx="24" cy="24" r="13" fill="none" stroke="#2dd4bf" stroke-width="4"/><circle cx="24" cy="24" r="4.5" fill="#2dd4bf"/></svg><span class="logo">Sealed<b>Scope</b></span></a><button type="button" class="nav-toggle" id="navToggle" aria-expanded="false" aria-controls="pageNav" aria-label="Open navigation"><span aria-hidden="true">☰</span></button><span class="topbar-actions"><a class="gh-link" href="https://github.com/Yopisaputra1/sealedscope">GitHub ↗</a><span class="wallet-topbar" id="walletTopbar" hidden title="BSC testnet (97) — connecting only shares your address, no transaction, no signature"><span class="wallet-status" id="walletStatus" role="status">Not connected. Connecting only shares your address — no transaction, no signature.</span><b class="wallet-addr" id="walletAddress" hidden>Not connected</b><span id="walletNetwork" hidden>BNB Smart Chain Testnet (97)</span><button type="button" class="wallet-btn" id="walletConnect">Connect wallet (testnet)</button><button type="button" class="wallet-btn" id="walletSwitch" hidden>Switch network</button><button type="button" class="wallet-btn" id="walletDisconnect" hidden>Disconnect</button></span><button type="button" class="notif-bell" id="sbNotifBell" hidden aria-label="Notifications" title="Notifications"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 16.5v-5.7c0-3.1-1.7-5.5-4.5-6.3V4a1.5 1.5 0 0 0-3 0v.5C7.7 5.3 6 7.7 6 10.8v5.7L4.2 19a.8.8 0 0 0 .7 1.2h14.2a.8.8 0 0 0 .7-1.2L18 16.5Zm-8.2 4.2a2.3 2.3 0 0 0 4.4 0H9.8Z"/></svg><span class="notif-count" id="sbNotifCount" hidden>0</span></button><span class="profile-menu-wrap" id="sbProfileMenuWrap" hidden><button type="button" class="profile-avatar" id="sbAvatarBtn" aria-haspopup="menu" aria-expanded="false" aria-controls="sbProfileMenu" aria-label="Profile menu" title="Profile"><span id="sbAvatarInitials" aria-hidden="true">?</span></button><span class="profile-menu" id="sbProfileMenu" role="menu" hidden><span class="profile-menu-head"><b id="sbProfileMenuName">Signed-in user</b><span id="sbProfileMenuRole"></span></span><button type="button" role="menuitem" id="sbProfileMenuPage">Open my page</button><button type="button" role="menuitem" id="sbProfileMenuProfile">My profile</button><button type="button" role="menuitem" id="sbProfileMenuEdit">Edit profile</button><button type="button" role="menuitem" id="sbProfileMenuSignOut">Sign out</button></span></span><a class="header-signin" id="sbDashSignIn" href="#/login">Sign in</a></span></div>
+<div class="topbar-row"><a class="brand" id="brandHome" href="#/home" aria-label="SealedScope home"><svg class="brand-mark" viewBox="0 0 48 48" aria-hidden="true"><rect width="48" height="48" rx="11" fill="#1b2432"/><path d="M10 16v-3a3 3 0 0 1 3-3h3M32 10h3a3 3 0 0 1 3 3v3M38 32v3a3 3 0 0 1-3 3h-3M16 38h-3a3 3 0 0 1-3-3v-3" fill="none" stroke="#8fa3ba" stroke-width="2.4" stroke-linecap="round"/><rect x="14" y="17" width="20" height="14" rx="2.5" fill="none" stroke="#e8eef5" stroke-width="2.4"/><path d="M15.5 19.5 24 26l8.5-6.5" fill="none" stroke="#63b8a6" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="24" cy="26" r="2.2" fill="#63b8a6"/></svg><span class="logo">Sealed<b>Scope</b></span></a><button type="button" class="nav-toggle" id="navToggle" aria-expanded="false" aria-controls="pageNav" aria-label="Open navigation"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button><span class="topbar-actions"><a class="gh-link" href="https://github.com/Yopisaputra1/sealedscope">GitHub ↗</a><span class="wallet-topbar" id="walletTopbar" hidden title="BSC testnet (97) — connecting only shares your address, no transaction, no signature"><span class="wallet-status" id="walletStatus" role="status">Not connected. Connecting only shares your address — no transaction, no signature.</span><b class="wallet-addr" id="walletAddress" hidden>Not connected</b><span id="walletNetwork" hidden>BNB Smart Chain Testnet (97)</span><button type="button" class="wallet-btn" id="walletConnect">Connect wallet (testnet)</button><button type="button" class="wallet-btn" id="walletSwitch" hidden>Switch network</button><button type="button" class="wallet-btn" id="walletDisconnect" hidden>Disconnect</button></span><button type="button" class="notif-bell" id="sbNotifBell" hidden aria-label="Notifications" title="Notifications"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 16.5v-5.7c0-3.1-1.7-5.5-4.5-6.3V4a1.5 1.5 0 0 0-3 0v.5C7.7 5.3 6 7.7 6 10.8v5.7L4.2 19a.8.8 0 0 0 .7 1.2h14.2a.8.8 0 0 0 .7-1.2L18 16.5Zm-8.2 4.2a2.3 2.3 0 0 0 4.4 0H9.8Z"/></svg><span class="notif-count" id="sbNotifCount" hidden>0</span></button><span class="profile-menu-wrap" id="sbProfileMenuWrap" hidden><button type="button" class="profile-avatar" id="sbAvatarBtn" aria-haspopup="menu" aria-expanded="false" aria-controls="sbProfileMenu" aria-label="Profile menu" title="Profile"><span id="sbAvatarInitials" aria-hidden="true">?</span></button><span class="profile-menu" id="sbProfileMenu" role="menu" hidden><span class="profile-menu-head"><b id="sbProfileMenuName">Signed-in user</b><span id="sbProfileMenuRole"></span></span><button type="button" role="menuitem" id="sbProfileMenuPage">Open my page</button><button type="button" role="menuitem" id="sbProfileMenuProfile">My profile</button><button type="button" role="menuitem" id="sbProfileMenuEdit">Edit profile</button><button type="button" role="menuitem" id="sbProfileMenuSignOut">Sign out</button></span></span><a class="header-signin" id="sbDashSignIn" href="#/login">Sign in</a></span></div>
 <nav class="page-nav" id="pageNav" aria-label="Pages">
   <a href="#/home" data-nav-page="home">Home</a>
   <a href="#/projects" data-nav-page="projects">Opportunities</a>
@@ -72,19 +72,11 @@ document.documentElement.dataset.route=(!h||h==="#"||h==="#/")?"home":(m&&ok[m[1
     <a class="cta-secondary" href="#/signup">Create account — Hunter or Owner</a>
     <span class="hint small">No account needed to look around — mock token — no real money, not audited.</span>
   </div>
-  <div class="bento" aria-label="SealedScope at a glance">
-    <a class="bento-card bento-vault" href="#/projects/sealedscope-example"><span class="bento-tag"><span class="status-dot"></span>Vault · BSC testnet</span><b>500 funded → 400 claimed once</b><span class="bento-row"><span>Sealed ask</span><b>••••</b></span><span class="bento-row"><span>Blind tier</span><b>••••</b></span><span class="bento-row"><span>Payout</span><b>min(ask, cap)</b></span></a>
-    <a class="bento-card" href="#/projects"><span class="bento-tag">Opportunities</span><b>Scope, caps, SLA — public</b><span class="hint small">Reports and amounts stay sealed.</span></a>
-    <a class="bento-card" href="#/receipt"><span class="bento-tag">Verify receipt</span><b>Auditor checks binding</b><span class="hint small">No wallet. Amount never opens.</span></a>
-    <a class="bento-card" href="#/how"><span class="bento-tag">Blind triage</span><b>Tier without the ask</b><span class="hint small">Written reason, one appeal, second reviewer.</span></a>
-    <div class="bento-card bento-caps"><span class="bento-tag">Tier caps · mock cUSDT</span><span class="bento-row"><span>Low</span><b>≤ 100</b></span><span class="bento-row"><span>Medium</span><b>≤ 500</b></span><span class="bento-row"><span>High</span><b>≤ 2,000</b></span><span class="bento-row"><span>Critical</span><b>≤ 10,000</b></span></div>
-  </div>
   <div class="split-hero" aria-label="Hunter versus Triager — neither sees the other's number">
-    <div class="split-panel split-hunter"><span class="split-tag">Hunter sees</span><b>Ask 400</b><span>own sealed ask + severity</span><span class="split-sealed">tier 🔒 sealed</span></div>
+    <div class="split-panel split-hunter"><span class="split-tag">Hunter sees</span><b>Ask 400</b><span>own sealed ask + severity</span><span class="split-sealed"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10" width="14" height="10" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3" fill="none" stroke="currentColor" stroke-width="2"/></svg> tier sealed</span></div>
     <div class="box ti-home split-envelope" id="tiJourney" aria-label="Sealed envelope journey — tap each hand-off"></div>
-    <div class="split-panel split-triager"><span class="split-tag">Triager sees</span><b>Blind tier</b><span>impact + proof only</span><span class="split-sealed">ask 🔒 sealed</span></div>
+    <div class="split-panel split-triager"><span class="split-tag">Triager sees</span><b>Blind tier</b><span>impact + proof only</span><span class="split-sealed"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10" width="14" height="10" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3" fill="none" stroke="currentColor" stroke-width="2"/></svg> ask sealed</span></div>
   </div>
-  <div class="box xray" id="tiXray" aria-label="Privacy X-ray — slide between Hunter and Triager view"></div>
   <p class="note home-limits"><b>Honest limits:</b> amounts are private, metadata (addresses, timing, status) is public. Report text and chat are access-controlled plaintext, not end-to-end encrypted — never put amounts or secrets there. Before you create an account: decide scope/caps/SLA (teams) or read the project rules first (Hunters).</p>
 </section>
 
@@ -106,7 +98,7 @@ document.documentElement.dataset.route=(!h||h==="#"||h==="#/")?"home":(m&&ok[m[1
 </section>
 
 <section id="how-page" style="display:none" aria-label="How SealedScope works and frequently asked questions">
-  <div class="box" id="tiSimulator" aria-label="Sealed payout simulator"></div>
+  <p class="hint">The payout simulator unlocks after sign-in below — each role sees different numbers, exactly like the vault. No wallet, no transaction.</p>
   <h3>FAQ</h3>
   <input id="sbFaqSearch" type="text" placeholder="Search answers… (ask, tier, dispute, money)" aria-label="Search FAQ">
   <p class="hint small" id="sbFaqStatus" role="status"></p>
@@ -140,7 +132,7 @@ document.documentElement.dataset.route=(!h||h==="#"||h==="#/")?"home":(m&&ok[m[1
       <button type="button" class="chip on" data-project-filter="all" aria-pressed="true">All projects</button>
       <button type="button" class="chip" data-project-filter="active" aria-pressed="false">Open for reports</button>
       <button type="button" class="chip" data-project-filter="vault" aria-pressed="false">Vault deployed</button>
-      <button type="button" class="chip" data-project-filter="watching" aria-pressed="false">★ Watching</button>
+      <button type="button" class="chip" data-project-filter="watching" aria-pressed="false">Watching</button>
       <button type="button" class="chip" id="sbProjectClear" hidden>Clear filters</button>
     </div>
     <div class="feed-toolbar project-facets" id="sbProjectFacets" hidden aria-label="More project filters">
@@ -247,7 +239,17 @@ document.documentElement.dataset.route=(!h||h==="#"||h==="#/")?"home":(m&&ok[m[1
   <h2 id="sbAppTitle" hidden>Sign in</h2>
   <p class="hint small" id="sbStatus" role="status">Checking session…</p>
   <p class="hint small" id="sbGateNote">Already registered? Sign in — no role pick again. New here? Create account, pick your role, verify your email.</p>
-  <div id="sbAuthForm">
+  <aside class="auth-aside" aria-label="What happens next">
+      <h3>What happens next</h3>
+      <ul>
+        <li><b>Hunter</b> — verify email, then submit sealed reports from a project page.</li>
+        <li><b>Triager</b> — request only; a Project Owner approves and assigns you per project.</li>
+        <li><b>Project Owner</b> — approved by an existing Owner, then create and fund a vault.</li>
+        <li><b>Auditor</b> — no account; wallet-only receipt decrypt, disclosed before submit.</li>
+      </ul>
+      <p>Testnet demo, mock cUSDT, not audited. Amounts stay sealed; report text and chat are access-controlled plaintext.</p>
+    </aside>
+    <div id="sbAuthForm">
     <div id="sbSignInForm">
       <label for="sbEmail">Email</label>
       <input id="sbEmail" type="email" autocomplete="email" placeholder="you@example.com">
@@ -675,13 +677,13 @@ document.documentElement.dataset.route=(!h||h==="#"||h==="#/")?"home":(m&&ok[m[1
 <section class="card login-card" id="receipt-page" style="display:none" aria-label="Public receipt verifier">
   <p class="hint">Verify a payout receipt binding from public chain data — <b>no wallet, no signature, no account</b>. The amount never opens here; only the Hunter and the disclosed Auditor wallet can decrypt it.</p>
   <label for="rcVault">Vault address</label>
-  <input id="rcVault" type="text" placeholder="0x…">
+  <input id="rcVault" class="hash-input" type="text" placeholder="0x…" autocomplete="off" spellcheck="false">
   <label for="rcReport">On-chain report ID (optional)</label>
   <input id="rcReport" type="number" min="0" placeholder="0">
   <label for="rcAuditor">Expected auditor wallet (optional)</label>
-  <input id="rcAuditor" type="text" placeholder="0x…">
+  <input id="rcAuditor" class="hash-input" type="text" placeholder="0x…" autocomplete="off" spellcheck="false">
   <label for="rcTx">Claim tx hash (optional)</label>
-  <input id="rcTx" type="text" placeholder="0x… (64 hex)">
+  <input id="rcTx" class="hash-input" type="text" placeholder="0x… (64 hex)" autocomplete="off" spellcheck="false">
   <div class="btn-row"><button type="button" id="rcVerify">Verify binding</button><button type="button" class="retry" id="rcCopyLink">Copy share link</button></div>
   <p class="hint small" id="rcStatus" role="status"></p>
   <div id="rcResult" aria-live="polite"></div>
@@ -844,7 +846,7 @@ document.documentElement.dataset.route=(!h||h==="#"||h==="#/")?"home":(m&&ok[m[1
     </ul></div>
   </div>
 
-  <p class="note">⚠️ <b>Honest limits.</b> Amounts are private, metadata is not: wallet addresses, timing, status and report hash are public. Report title/summary and chat in the web app are stored as <b>plaintext</b> in the Supabase database, protected by row-level security — <b>not</b> end-to-end encrypted. Only the on-chain severity/ask/tier/claim handles are FHE-sealed, so never paste an ask amount or secrets into a report or chat. This is a BSC <b>testnet</b> demo with a <b>mock cUSDT</b> (contract cUSDCMock), not audited, no real funds. Auditor FHE ACL grants are permanent and cannot be revoked; the auditor is set by the Project Owner and must be disclosed before submit, so submitting is consent to that auditor decrypting the receipt/entitlement only; changing the auditor later does not revoke grants already given.</p>
+  <p class="note"><b>Honest limits.</b> Amounts are private, metadata is not: wallet addresses, timing, status and report hash are public. Report title/summary and chat in the web app are stored as <b>plaintext</b> in the Supabase database, protected by row-level security — <b>not</b> end-to-end encrypted. Only the on-chain severity/ask/tier/claim handles are FHE-sealed, so never paste an ask amount or secrets into a report or chat. This is a BSC <b>testnet</b> demo with a <b>mock cUSDT</b> (contract cUSDCMock), not audited, no real funds. Auditor FHE ACL grants are permanent and cannot be revoked; the auditor is set by the Project Owner and must be disclosed before submit, so submitting is consent to that auditor decrypting the receipt/entitlement only; changing the auditor later does not revoke grants already given.</p>
 </details>
 
 <details class="fold card-fold" id="proof-section" style="display:none">

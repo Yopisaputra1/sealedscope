@@ -178,7 +178,7 @@
       ? "Sealed ask — you cannot see it"
       : "Your sealed ask vs public caps"));
     if (v.sealed) mount.appendChild(el("p", "hint small",
-      "🔒 The ask and severity are FHE-sealed. Bars below are public caps only — nothing here is sized by the ask."));
+      "The ask and severity are FHE-sealed. Bars below are public caps only — nothing here is sized by the ask."));
     else mount.appendChild(el("p", "hint small",
       "Only you see your ask (" + fmtNum(v.ask) + "). Payout per tier = min(ask, cap), claimed once."));
     v.rows.slice(1).forEach(function (r) {
@@ -195,7 +195,7 @@
       }
       row.appendChild(bar);
       row.appendChild(el("b", "sealed-pay",
-        v.sealed ? "🔒 sealed" : "pays " + fmtNum(r.payout)));
+        v.sealed ? "sealed" : "pays " + fmtNum(r.payout)));
       mount.appendChild(row);
     });
   };
