@@ -243,6 +243,16 @@ document.documentElement.dataset.route=(m&&ok[m[1]])?m[1]:"home";})();</script>
   <div id="sbApp" hidden>
     <p class="hint"><b id="sbWho"></b></p>
     <p class="hint small" id="sbPendingNote" hidden></p>
+    <section id="sbOwnerTools" class="dashboard" aria-label="Project Owner tools" hidden>
+      <h3>Project Owner tools</h3>
+      <p class="hint small" id="sbOwnerToolsStatus">Create a project, deploy and fund its vault, approve Triagers, then assign them per project. You never approve reports or see asks — that separation is the product.</p>
+      <div class="btn-row">
+        <button type="button" id="sbOwnerGoCreate">1 · Create project</button>
+        <button type="button" id="sbOwnerGoVault">2 · Deploy &amp; fund vault</button>
+        <button type="button" id="sbOwnerGoTriagers">3 · Approve Triagers</button>
+        <button type="button" id="sbOwnerGoAssign">4 · Assign Triagers</button>
+      </div>
+    </section>
     <section id="sbDashboard" class="dashboard" aria-label="My dashboard">
       <h3>My dashboard</h3>
       <p class="hint small">Your submission history, projects and triage deadlines (submitted date + project SLA). Amounts stay sealed — never shown here.</p>
@@ -312,7 +322,7 @@ document.documentElement.dataset.route=(m&&ok[m[1]])?m[1]:"home";})();</script>
     </details>
     <p class="hint small" id="sbProgramNote" hidden>Project Owner view: you fund the vault and set caps/scope. You cannot approve reports, change caps after deploy, or decrypt asks/tiers — that separation is the product. The assigned Triager assigns the tier blind, with a written reason.</p>
     <div id="sbProgramProjects" hidden>
-      <h3>My projects</h3>
+      <h3>My projects — create, deploy vault, fund</h3>
       <p class="hint small">Create projects, set them Active, then <b>Deploy vault</b> — your wallet deploys the locked template on BSC testnet and the address saves itself. Mock token, no real funds. <b>Before you fund:</b> the vault has no withdraw/refund — testnet funds you put in cannot be taken back out, so fund only mock amounts you are happy to leave locked.</p>
       <div id="sbMyProjects" class="sb-reports"></div>
       <label for="sbProjName">Project name</label>
@@ -355,8 +365,8 @@ document.documentElement.dataset.route=(m&&ok[m[1]])?m[1]:"home";})();</script>
       <button type="button" class="btn-block" id="sbAssignBtn">Assign Triager</button>
       <div id="sbProjectAdmins" class="sb-reports"></div>
     </div>
-    <details class="fold" id="sbProgramAdmins" hidden>
-      <summary>Triagers</summary>
+    <details class="fold" id="sbProgramAdmins" open hidden>
+      <summary>Approve / revoke Triagers</summary>
       <p class="hint small">Requests expire in 14 days. Decisions are audit-logged; revoke applies immediately.</p>
       <div id="sbPendingAdmins" class="sb-reports"></div>
       <div id="sbCurrentAdmins" class="sb-reports"></div>

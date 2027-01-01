@@ -255,6 +255,12 @@
     $("sbNewReport").hidden = !(me && me.role === "researcher");
     const hh = $("sbHunterSubmitHint"); if (hh) hh.hidden = !(me && me.role === "researcher");
     $("sbStaffTools").hidden = !(me && me.role === "admin");
+    const ot = $("sbOwnerTools");
+    if (ot) ot.hidden = !(me && me.role === "program");
+    const ots = $("sbOwnerToolsStatus");
+    if (ots && me && me.role === "program") ots.textContent = me.role_status === "approved"
+      ? "Create a project, deploy and fund its vault, approve Triagers, then assign them per project. You never approve reports or see asks — that separation is the product."
+      : "Your Project Owner approval is still pending, so create/deploy/assign tools stay locked below. Once approved they appear here — no need to sign up again.";
     const pn = $("sbProgramNote");
     if (pn) pn.hidden = !(me && me.role === "program");
     const pp = $("sbProgramProjects");
@@ -264,8 +270,7 @@
       me.role_status === "approved");
     const pend = $("sbPendingNote");
     if (pend) {
-      const isPending = !!(me && me.role_status === "pending" &&
-        me.requested_role && me.requested_role !== me.role);
+      const isPending = !!(me && me.role_status === "pending" && me.requested_role);
       pend.hidden = !isPending;
       if (isPending) pend.textContent =
         `⏳ ${roleLabel[me.requested_role] || me.requested_role} role requested — pending ${me.requested_role === "admin" ? "Project Owner" : "SealedScope owner"} approval. ` +
@@ -2199,6 +2204,17 @@
    }
   }
 
+  // Owner tools quick-jump: scroll to the real panel (open fold first).
+  [["sbOwnerGoCreate", "sbProjName"], ["sbOwnerGoVault", "sbMyProjects"],
+   ["sbOwnerGoTriagers", "sbProgramAdmins"], ["sbOwnerGoAssign", "sbAssignProject"]].forEach(([btn, target]) => {
+    const b = $(btn); if (!b) return;
+    b.onclick = () => {
+      const t = $(target); if (!t) return;
+      if (t.tagName === "DETAILS") t.open = true;
+      t.scrollIntoView({ behavior: "smooth", block: "start" });
+      if (t.focus) t.focus({ preventScroll: true });
+    };
+  });
   const refreshAdmins = $("sbRefreshAdmins");
   if (refreshAdmins) refreshAdmins.onclick = () => loadAdmins();
   $("sbSignIn").onclick = () => auth("in");

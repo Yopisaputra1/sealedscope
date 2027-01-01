@@ -205,5 +205,13 @@ ok(html.includes("reputation is points-only") &&
    "matrix reputation points-only");
 ok(html.includes("Before you fund:</b> the vault has no withdraw/refund"),
    "Owner warned testnet funds cannot be withdrawn before funding");
+// Owner page must look different: tools panel first, unfolded Triagers.
+ok(P.SUB_PAGES.sbOwnerTools.join() === "program", "owner tools panel is Project-Owner-only");
+ok(P.ORDER.program.sbOwnerTools === 0 && P.ORDER.program.sbDashboard > P.ORDER.program.sbProgramProjects,
+   "owner tools first, generic dashboard below owner panels");
+ok(html.includes('id="sbOwnerTools"') && html.indexOf('id="sbOwnerTools"') < html.indexOf('id="sbDashboard"'),
+   "owner tools panel above dashboard in DOM");
+ok(/<details class="fold" id="sbProgramAdmins" open hidden>/.test(html), "triager approval unfolded by default");
+ok(html.includes("Approve / revoke Triagers") && html.includes("Deploy &amp; fund vault"), "owner tool labels explicit");
 
 console.log(`function-placement.test.js: ${n}/${n} PASS`);

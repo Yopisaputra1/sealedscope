@@ -42,7 +42,7 @@
   var ORDER = {
     researcher: { sbReportsBlock: 1, sbAttachments: 2, sbOnchain: 3, sbRetestTools: 4, sbDispute: 5 },
     admin:      { sbReportsBlock: 1, sbStaffTools: 2, sbOnchain: 3, sbRetestTools: 4, sbAttachments: 5 },
-    program:    { sbProgramProjects: 1, sbReportsBlock: 2, sbProgramAdmins: 3, sbOnchain: 4, sbRetestTools: 5, sbAttachments: 6 }
+    program:    { sbOwnerTools: 0, sbProgramProjects: 1, sbProgramAdmins: 2, sbReportsBlock: 3, sbRetestTools: 4, sbAttachments: 5, sbDashboard: 8 }
   };
   var ORDER_TAIL = { sbDashboard: 0, sbChatBlock: 50, sbNotifications: 90, sbProfile: 91 };
   // Which top-level blocks belong to which page.
@@ -68,6 +68,7 @@
   // Sub-panels inside the real app, per role page. Reports + chat are
   // shared by the three signed-in roles; tools stay role-gated as before.
   var SUB_PAGES = {
+    "sbOwnerTools": ["program"],
     "sbProgramNote": ["program"],
     "sbProgramProjects": ["program"],
     "sbProgramAdmins": ["program"],
