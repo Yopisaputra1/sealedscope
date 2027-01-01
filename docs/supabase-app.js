@@ -532,16 +532,16 @@
         detail.appendChild(profileLine([
           [p.name, true], [` · ${p.status} · /${p.slug}\nScope: ${p.scope || "—"}\n`, false],
           ["Tier caps ", false], [capsText(p.tier_caps), true],
-          [" · Vault ", false], [p.vault_address || "not deployed yet", true],
+          [" · Vault ", false], [p.vault_address ? shortAddr(p.vault_address) : "not deployed yet", true],
           [`\nFund: ${p.fund_events || 0} fund event(s)` +
             (p.last_fund_tx ? `, last tx ${p.last_fund_tx}` : "") +
             " (amount encrypted on-chain)\nAdmins: " +
             ((p.admins || []).map(a => personLabel(a, "Triager")).join(", ") || "none assigned") +
             "\nDisclosure: auditor ", false],
           [p.auditor_disclosed
-            ? p.auditor_address + " (receipt-only, permanent ACL, disclosed pre-submit)"
+            ? shortAddr(p.auditor_address) + " (receipt-only, permanent ACL, disclosed pre-submit)"
             : "none set", true],
-          [" · Triager ", false], [p.triager_address || "not set", true],
+          [" · Triager ", false], [p.triager_address ? shortAddr(p.triager_address) : "not set", true],
         ]));
       });
     } else if (me.role === "admin") {
@@ -728,6 +728,13 @@
     } catch (e) {
       sayFn("Copy failed — select the text and copy it manually.");
     }
+  }
+  // Long 0x addresses wrap into a 3-line block on mobile. Show
+  // 0x1234…abcd everywhere; the full value stays one Copy tap away
+  // (detail resources) or in the BscScan link (Owner rows).
+  function shortAddr(a) {
+    const s = String(a || "");
+    return s.length > 13 ? s.slice(0, 6) + "…" + s.slice(-4) : s;
   }
   function clearMfaSetup() {
     pendingMfaFactorId = null;
@@ -1107,7 +1114,7 @@
       return;
     }
     out.appendChild(profileLine([
-      ["Auditor ", false], [data.wallet, true],
+      ["Auditor ", false], [shortAddr(data.wallet), true],
       [`\nGrant scope: ${data.grant_scope} · ACL permanent: ${data.acl_permanent ? "yes" : "no"}\n${data.consent}`, false]]));
     const projects = data.projects || [];
     if (!projects.length)
@@ -1115,7 +1122,7 @@
     projects.forEach(p =>
       out.appendChild(profileLine([
         [p.name, true],
-        [` · ${p.status} · /${p.slug} · caps ${capsText(p.tier_caps)} · vault ${p.vault_address || "not deployed yet"}`, false]])));
+        [` · ${p.status} · /${p.slug} · caps ${capsText(p.tier_caps)} · vault ${p.vault_address ? shortAddr(p.vault_address) : "not deployed yet"}`, false]])));
   };
 
   // Project Owner manages Triagers. The RPCs re-check on the server that the
@@ -1255,6 +1262,20 @@
       create.href="#/signup"; row.appendChild(create);
     }
     box.appendChild(row);
+    return box;
+  }
+  // Leaderboard empty is a next-step card, not a void: how ranking
+  // works (real rules) + the two actions that can change it.
+  function leaderboardEmpty(text) {
+    const box=emptyCta(text);
+    box.classList.add("lb-empty");
+    const steps=el("ol","lb-empty-steps");
+    [["Submit in scope","Pick an open project, read its rules, seal severity + ask."],
+     ["Valid report = 10 pts","Duplicate of a known root cause = 2 pts (max 3)."],
+     ["Rank is reputation only","Ask, tier and payout stay sealed."]]
+     .forEach(([t,b])=>{ const li=el("li");
+       li.append(el("b",null,t),el("span",null,b)); steps.appendChild(li); });
+    box.insertBefore(steps,box.querySelector(".empty-cta-row"));
     return box;
   }
   // Status pill: one glanceable lifecycle state per row, like every
@@ -1561,10 +1582,32 @@
      .forEach(sec=>{if(sec)panels.information.appendChild(sec);});
     {
       const res=el("div","project-facts");
-      [["Vault",pr.vault_address?pr.vault_address+" (BSC testnet)":"Not deployed yet"],
-       ["Auditor",pr.auditor_address?pr.auditor_address+" — receipt-only decrypt":"No auditor disclosed"],
-         ["Network","BSC testnet · mock token · not audited"]]
-       .forEach(([k,v])=>{const f=el("div","project-fact");f.append(el("span",null,k),el("b",null,v));res.appendChild(f);});
+      // Address facts: truncated mono + Copy (full address on the
+      // clipboard / BscScan link), never a wrapped 42-char block.
+      const addrFact=(label,addr,note,empty)=>{
+        const f=el("div","project-fact");
+        f.appendChild(el("span",null,label));
+        if(!addr){ f.appendChild(el("b",null,empty)); return f; }
+        const row=el("div","addr-row");
+        const b=el("b","addr-trunc",shortAddr(addr));
+        b.title=addr; b.setAttribute("aria-label",label+" address "+addr);
+        const copy=el("button","chip addr-copy","Copy");
+        copy.type="button";
+        copy.setAttribute("aria-label","Copy full "+label.toLowerCase()+" address");
+        copy.onclick=()=>copyText(addr,"Copied.",msg=>{
+          copy.textContent=/failed/i.test(msg)?"Copy failed":"Copied";
+          setTimeout(()=>{copy.textContent="Copy";},1600);
+        });
+        row.append(b,copy); f.append(row,el("small","addr-note",note));
+        return f;
+      };
+      res.append(
+        addrFact("Vault",pr.vault_address,"BSC testnet","Not deployed yet"),
+        addrFact("Auditor",pr.auditor_address,"Receipt-only decrypt","No auditor disclosed"));
+      { const f=el("div","project-fact");
+        f.append(el("span",null,"Network"),
+          el("b",null,"BSC testnet · mock token · not audited"));
+        res.appendChild(f); }
       panels.information.append(el("h3",null,"Program resources"),res);
       if(pr.vault_address){
         const a=el("a",null,"Vault on BscScan ↗");
@@ -2110,7 +2153,7 @@
         const controls = $("sbLeaderboardControls");
         if (controls) controls.hidden = true;
         list.textContent = "";
-        list.appendChild(emptyCta(
+        list.appendChild(leaderboardEmpty(
           "No ranked Hunters yet — the leaderboard opens with the first valid report."));
       } else {
         listError(list, "Leaderboard could not load.", loadLeaderboard);
@@ -2203,12 +2246,8 @@
     }
     list.textContent = "";
     if (!leaderboardRows.length) {
-      const row = el("div", "rank-empty-row");
-      const cta = el("a", "dash-cta empty-cta", "Browse opportunities");
-      cta.href = "#/projects";
-      row.append(el("span", null, "No ranked Hunters yet — first valid report takes #1. Points only, amounts stay sealed."),
-        cta);
-      list.appendChild(row);
+      list.appendChild(leaderboardEmpty(
+        "No ranked Hunters yet — first valid report takes #1."));
       return;
     }
     if (!shown.length) {

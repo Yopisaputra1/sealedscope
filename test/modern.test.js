@@ -31,8 +31,8 @@ ok(html.includes('class="bottom-nav"') && html.includes("data-bottom-page"),
    "mobile bottom nav");
 ok(html.includes('id="submitWizard"') && css.includes(".wizard-fill"),
    "submit wizard");
-ok(css.includes("padding-bottom:calc(150px") &&
-   css.includes(".project-mobile-cta{bottom:calc(82px"), "sticky never covers");
+ok(css.includes('body[data-detail="1"] .bottom-nav{display:none!important}') &&
+   css.includes(".project-detail{padding-bottom:calc(84px"), "detail one bottom bar, sticky never covers");
 
 // Screenshot follow-up: opp mobile card, nav, dedupe, leaderboard.
 ok(css.includes(".project-row-name b{white-space:normal;overflow:visible}"),

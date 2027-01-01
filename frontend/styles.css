@@ -1880,3 +1880,59 @@ body[data-auth="signed-in"] .bottom-nav{display:none!important}
   body[data-auth="signed-in"] .wrap{
     padding-bottom:calc(56px + env(safe-area-inset-bottom))}
 }
+
+/* ===== v7 mobile detail/empty/FAQ clean (2027-01-01) =====
+   Detail Rewards (and every detail tab) stacked two bottom bars:
+   sticky CTA floating 82px up + public bottom nav under it, over
+   150px of detail padding — a tall empty stack on short tabs.
+   Detail is a focused page: one bottom bar only (the CTA, every
+   POV signed-in or out); bottom nav stays on discovery pages.
+   Vault/auditor addresses truncate with a Copy button instead of
+   wrapping 42 chars. Leaderboard empty carries the ranking rules
+   + next actions. FAQ rows are 44px, not tall empty folds. */
+.addr-row{display:flex;align-items:center;gap:8px;min-width:0}
+.addr-trunc{font-family:var(--mono);font-size:15px;white-space:nowrap;
+  overflow:hidden;text-overflow:ellipsis}
+.addr-copy{flex:0 0 auto;min-height:44px;padding:8px 14px;cursor:pointer}
+.addr-note{display:block;margin-top:4px;color:var(--muted);font-size:13px}
+.lb-empty{text-align:left}
+.lb-empty-steps{list-style:none;counter-reset:lb;margin:14px 0 4px;
+  padding:0;display:grid;gap:0}
+.lb-empty-steps li{counter-increment:lb;display:flex;gap:12px;
+  align-items:baseline;padding:10px 0;border-top:1px solid var(--line)}
+.lb-empty-steps li::before{content:counter(lb);flex:0 0 auto;
+  width:26px;height:26px;border-radius:50%;display:inline-flex;
+  align-items:center;justify-content:center;align-self:center;
+  border:1px solid var(--line-2);color:var(--accent);
+  font-weight:800;font-size:13px}
+.lb-empty-steps b{flex:0 0 150px;color:var(--ink)}
+.lb-empty-steps span{color:var(--muted);min-width:0}
+.lb-empty .empty-cta-row{justify-content:flex-start}
+@media(max-width:899px){
+  body[data-detail="1"] .bottom-nav{display:none!important}
+  .project-mobile-cta{bottom:max(10px,env(safe-area-inset-bottom))}
+  .project-detail{padding-bottom:calc(84px + env(safe-area-inset-bottom))}
+  .project-detail[data-active-tab="submit"]{padding-bottom:16px}
+  body[data-detail="1"] .wrap{
+    padding-bottom:calc(24px + env(safe-area-inset-bottom))}
+  .lb-empty-steps b{flex-basis:118px}
+}
+@media(max-width:640px){
+  .project-detail{padding-bottom:calc(84px + env(safe-area-inset-bottom))}
+  .project-detail[data-active-tab="submit"]{padding-bottom:16px}
+  /* FAQ: compact rows, no tall empty folds or dead status line */
+  #how-page{margin-top:14px}
+  #how-page h3{margin:18px 0 8px}
+  #sbFaqSearch{margin-bottom:4px}
+  #sbFaqStatus:empty{display:none}
+  #how-page details.fold{margin-top:0;padding-top:0}
+  #how-page details.fold>summary{min-height:44px;padding:11px 0;
+    align-items:center}
+  #how-page details.fold .note{margin:0 0 14px}
+  #how-page details.fold:last-child{border-bottom:1px solid var(--line)}
+  #leaderboard-page{margin-top:14px}
+  .lb-empty{padding:18px 16px}
+  .lb-empty-steps li{flex-wrap:wrap;gap:4px 12px;padding:9px 0}
+  .lb-empty-steps b{flex:1 1 auto}
+  .lb-empty-steps span{flex:1 1 100%;padding-left:38px}
+}

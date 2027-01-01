@@ -78,8 +78,9 @@ ok(css.includes(".profile-avatar:hover{border-color:var(--accent)"),
   "avatar hover muted accent border");
 
 // Cache-bust so Yopi's phone actually gets the fix.
-for (const f of ["styles.css", "pages.js", "ux-batch.js", "wallet.js"])
+for (const f of ["pages.js", "ux-batch.js", "wallet.js"])
   ok(html.includes(f + "?v=20270101-ownermobile"), "cache-bust " + f);
+ok(html.includes("styles.css?v=20270101-mobilev7"), "cache-bust styles.css v7");
 
 for (const f of ["index.html", "styles.css", "pages.js", "ux-batch.js", "wallet.js"])
   ok(read("frontend/" + f) === read("docs/" + f), "mirror " + f);

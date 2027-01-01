@@ -134,3 +134,15 @@ Bottom nav = signed-out public discovery only
 (body[data-auth="signed-in"] hides it on every page/POV).
 Avatar muted slate #2a3648, ink initials, no neon gradient.
 Screenshot QA desktop+mobile all POVs still required.
+
+## v7 mobile detail/empty/FAQ clean (2027-01-01)
+Detail Rewards stacked sticky CTA (floated 82px) over the public
+bottom nav over 150px padding. Detail is a focused page: one
+bottom bar only — bottom nav hidden while body[data-detail=1]
+(every POV, signed-in or out, all tabs), CTA at safe-area bottom,
+84px clearance, submit tab none. Vault/auditor addresses render
+0x1234…abcd mono + Copy button (full address clipboard/BscScan);
+Owner/Auditor profile lines truncate too. Leaderboard empty is a
+next-step card (ranking rules + Browse/Create), not a void.
+FAQ folds compact 44px rows, empty status line hidden.
+Screenshot QA desktop+mobile all POVs still required.
