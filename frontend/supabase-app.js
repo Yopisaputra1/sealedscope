@@ -497,7 +497,7 @@
         statBox("Vaults deployed", projects.filter(p => p.vault_address).length),
         statBox("Fund events", projects.reduce((n, p) => n + (p.fund_events || 0), 0)));
       if (!projects.length)
-        detail.appendChild(profileLine([["No projects yet — create Project A in My projects below.", false]]));
+        detail.appendChild(profileLine([["No projects yet — create your first project in My projects below.", false]]));
       projects.forEach(p => {
         detail.appendChild(profileLine([
           [p.name, true], [` · ${p.status} · /${p.slug}\nScope: ${p.scope || "—"}\n`, false],
@@ -1385,12 +1385,74 @@
     (window.SealedScopeDashboard?window.SealedScopeDashboard.projectBadges(pr):[])
       .forEach(b=>badgeRow.appendChild(el("span","badge",b)));
     if(badgeRow.childNodes.length) main.appendChild(badgeRow);
-    [detailSection("Scope",pr.scope),detailSection("Out of scope",pr.out_of_scope),
-     detailSection("Safe harbor",pr.safe_harbor),detailSection("Disclosure policy",pr.disclosure_policy),
+    // Project detail tabs (Immunefi/Cantina pattern): Scope / Rewards /
+    // Rules / Chat / Submit. Presentation only — RLS/server still gate
+    // chat + submit; hidden panels never grant access.
+    const TAB_DEFS=[["scope","Scope"],["rewards","Rewards"],["rules","Rules"],
+      ["chat","Chat"],["submit","Submit"]];
+    const tabBar=el("div","project-tabs"); tabBar.setAttribute("role","tablist");
+    tabBar.setAttribute("aria-label","Project sections");
+    const panels={}; const tabBtns={};
+    function activateTab(key,focus){
+      TAB_DEFS.forEach(([k])=>{
+        const on=k===key;
+        panels[k].hidden=!on;
+        tabBtns[k].classList.toggle("on",on);
+        tabBtns[k].setAttribute("aria-selected",on?"true":"false");
+        tabBtns[k].tabIndex=on?0:-1;
+      });
+      if(focus) tabBtns[key].focus();
+    }
+    TAB_DEFS.forEach(([key,label])=>{
+      const b=el("button","project-tab",label); b.type="button";
+      b.setAttribute("role","tab"); b.id="project-tab-"+key;
+      b.setAttribute("aria-controls","project-panel-"+key);
+      b.onclick=()=>activateTab(key);
+      b.onkeydown=e=>{
+        const idx=TAB_DEFS.findIndex(([k])=>k===key);
+        if(e.key==="ArrowRight") activateTab(TAB_DEFS[(idx+1)%TAB_DEFS.length][0],true);
+        if(e.key==="ArrowLeft") activateTab(TAB_DEFS[(idx+TAB_DEFS.length-1)%TAB_DEFS.length][0],true);
+      };
+      tabBtns[key]=b; tabBar.appendChild(b);
+      const panel=el("section","project-tab-panel");
+      panel.id="project-panel-"+key; panel.setAttribute("role","tabpanel");
+      panel.setAttribute("aria-labelledby","project-tab-"+key);
+      panels[key]=panel;
+    });
+    main.appendChild(tabBar);
+    TAB_DEFS.forEach(([k])=>main.appendChild(panels[k]));
+    [detailSection("Scope",pr.scope),detailSection("Out of scope",pr.out_of_scope)]
+     .forEach(sec=>{if(sec)panels.scope.appendChild(sec);});
+    if(!panels.scope.childNodes.length)
+      panels.scope.appendChild(el("p","hint","Scope not disclosed yet — do not test anything until the Project Owner publishes it."));
+    // Rewards: public caps + sealed visual (caps only, never an ask).
+    panels.rewards.append(el("h3",null,"Reward caps (public ceilings)"),
+      el("p","hint","Payout = min(ask, cap), claimed once. The Triager assigns the tier blind; asking above the cap never pays above the cap."));
+    const rewardTable=el("div","tier-table");
+    ["Low","Medium","High","Critical"].forEach((name,i)=>{
+      const cap=Array.isArray(pr.tier_caps)?pr.tier_caps[i+1]:null;
+      if(cap==null) return;
+      const r=el("div","tier-row"); r.append(el("span",null,name),el("b",null,"≤ "+cap+" cUSDCMock"));
+      rewardTable.appendChild(r);
+    });
+    panels.rewards.appendChild(rewardTable);
+    const sealedMount=el("div","sealed-visual");
+    panels.rewards.appendChild(sealedMount);
+    if(window.SealedScopeUx) window.SealedScopeUx.renderSealedVisual(
+      sealedMount,"public",null,Array.isArray(pr.tier_caps)?pr.tier_caps:null);
+    [detailSection("Safe harbor",pr.safe_harbor),detailSection("Disclosure policy",pr.disclosure_policy),
      detailSection("Triage SLA",pr.sla_days?pr.sla_days+" days":null),
      detailSection("Vault address",pr.vault_address?pr.vault_address+" (BSC testnet)":null),
      detailSection("Auditor",pr.auditor_address?pr.auditor_address+" — receipt-only decrypt":"No auditor disclosed")]
-     .forEach(sec=>{if(sec)main.appendChild(sec);});
+     .forEach(sec=>{if(sec)panels.rules.appendChild(sec);});
+    const trustMount=el("div","trust-timeline-wrap");
+    panels.rules.appendChild(trustMount);
+    if(window.SealedScopeUx) window.SealedScopeUx.renderTrustTimeline(trustMount,pr);
+    panels.rules.appendChild(el("h3",null,"Who sees what"));
+    const matrixMount=el("div");
+    panels.rules.appendChild(matrixMount);
+    if(window.SealedScopeUx) window.SealedScopeUx.renderMatrix(matrixMount);
+    activateTab("scope");
     // Sticky summary: public caps + vault + SLA + honest checklist.
     // Caps are public ceilings, never an ask/amount/tier of a report.
     aside.append(el("span","aside-label","Highest reward cap"),
@@ -1431,14 +1493,14 @@
     if(!subsOpen(pr)) asideCta.disabled=true;
     else if(!me) asideCta.onclick=goLogin;
     else if(me.role==="researcher") asideCta.onclick=()=>{
-      const f=$("sbNewReport"); if(f) f.scrollIntoView({block:"start"});
+      activateTab("submit");
       const t=$("sbTitle"); if(t) t.focus({preventScroll:true});
     };
     else asideCta.disabled=true;
     aside.appendChild(asideCta);
     {
       if(me && me.role==="researcher" && !subsOpen(pr)) {
-        main.appendChild(el("p","hint",
+        panels.submit.appendChild(el("p","hint",
           "Submissions are paused by the Project Owner. Existing reports keep triaging and this page/chat stay open — new reports are rejected by the server until submissions resume."));
       } else if(me && me.role==="researcher") {
         // Submit lives on the project page: scope/caps/rules above,
@@ -1449,25 +1511,25 @@
           if(sel){sel.value=pr.id;sel.disabled=true;}
           const pn=$("sbSubmitProjectName"); if(pn)pn.textContent=pr.name;
           form.hidden=false;
-          main.appendChild(form);
+          panels.submit.appendChild(form);
         }
       } else if(!me) {
         const cta=el("button","btn-block","Sign in to submit a sealed report");
         cta.type="button";
         cta.onclick=goLogin;
-        main.append(cta, el("p","hint small",
+        panels.submit.append(cta, el("p","hint small",
           "Submit opens after login + email verification, on this same project page — scope, caps and rules stay in view."));
       } else {
-        main.appendChild(el("p","hint",
+        panels.submit.appendChild(el("p","hint",
           "You are signed in as "+(roleLabel[me.role]||me.role)+
           " — submitting is Hunter-only, so there is no submit form here (role conflict guard)."));
       }
     }
     if(me) {
       const chat=$("sbProjectChat");
-      if(chat){chat.hidden=false;main.appendChild(chat);openProjectChat(pr);}
+      if(chat){chat.hidden=false;panels.chat.appendChild(chat);openProjectChat(pr);}
     } else {
-      main.appendChild(el("p","hint","Sign in to join this project's chat."));
+      panels.chat.appendChild(el("p","hint","Sign in to join this project's chat."));
     }
     const mobileCta=el("div","project-mobile-cta");
     const mBtn=el("button","btn-block",
@@ -1476,8 +1538,7 @@
     mBtn.type="button";
     if(!subsOpen(pr)) mBtn.disabled=true;
     else if(!me) mBtn.onclick=goLogin;
-    else if(me.role==="researcher") mBtn.onclick=()=>{
-      const f=$("sbNewReport"); if(f) f.scrollIntoView({block:"start"});};
+    else if(me.role==="researcher") mBtn.onclick=()=>activateTab("submit");
     else mBtn.disabled=true;
     mobileCta.appendChild(mBtn); d.appendChild(mobileCta);
     d.scrollIntoView({block:"start"});
@@ -1670,7 +1731,7 @@
     if(clearBtn) clearBtn.hidden=!(q||projectFilter!=="all");
     if(!shown.length) list.appendChild(el("p","empty-state",projects.length
       ? "No projects match this filter. Clear the search or pick another filter."
-      : "No active projects yet. A Project Owner can create Project A / Project B after login."));
+      : "No active projects yet. A Project Owner can list the first project after login."));
     shown.forEach(pr=>{
       const card=el("button","project-card"); card.type="button";
       card.setAttribute("aria-label","Open project "+pr.name);
@@ -1964,7 +2025,7 @@
     if (error) { list.textContent = "My projects unavailable — run supabase/migration-multi-project.sql once."; return; }
     myProjects = data; list.textContent = "";
     renderDashboard();
-    if (!data.length) list.textContent = "No projects yet — create Project A below.";
+    if (!data.length) list.textContent = "No projects yet — create your first project below.";
     data.forEach(pr => {
       const row = document.createElement("div"); row.className = "sb-admin-row";
       const label = document.createElement("span");
@@ -2991,7 +3052,7 @@
     researcher: { title: "My dashboard", history: "Submission history",
       projects: "Projects", total: "Submissions",
       hint: "Your submission history, projects and triage deadlines (submitted date + project SLA). Amounts stay sealed — never shown here.",
-      empty: "No submissions yet — open a project in Projects and submit your first sealed report from its page.",
+      empty: "No submissions yet — open a project in Opportunities and submit your first sealed report from its page.",
       emptyProjects: "No projects yet." },
     program: { title: "Incoming reports", history: "Reports to your projects",
       projects: "Your projects", total: "Incoming reports",
@@ -3489,8 +3550,12 @@
       const li = document.createElement("li"); li.textContent = t; ul2.appendChild(li);
     });
     sealed.appendChild(ul2); cols.append(readable, sealed);
+    // Visual quality meter (readable proof only — ask/severity are
+    // never quality inputs), checklist text kept for screen readers.
+    if (window.SealedScopeUx) window.SealedScopeUx.renderQualityMeter(
+      $("sbQualityMeter"), quality);
     const q = document.createElement("p");
-    q.className = quality.ready ? "ok" : "warn";
+    q.className = (quality.ready ? "ok" : "warn") + " sr-only";
     q.textContent = "Report quality " + quality.done + "/" + quality.total + ": " +
       quality.items.map(i => (i.ok ? "✓ " : "○ ") + i.label).join(" · ");
     prev.append(h, cols, q);

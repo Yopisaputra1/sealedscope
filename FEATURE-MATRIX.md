@@ -110,7 +110,7 @@ counts ✅ when the workflow behind it actually runs.
 
 | Idea | State |
 |---|---|
-| Onboarding wizard per role | 🟡 partial: role guide + checklists exist; guided wizard not built |
+| Onboarding wizard per role | ✅ guided wizard per role (Owner/Triager/Hunter/Auditor, device-local done flag, presentation only) + project detail tabs Scope/Rewards/Rules/Chat/Submit, sealed-ask visual (Hunter own ask only), who-sees-what matrix in Rules tab, report quality meter, project trust timeline — built + pushed 2027-01-01 |
 | Project health score | ❌ roadmap (needs funded/SLA/response data first) |
 | Reputation passport | 🟡 partial: leaderboard + hall of fame + opt-in profile; portable passport not built |
 | Duplicate early-warning | ✅ duplicate candidates + fingerprint at submit |
@@ -128,3 +128,9 @@ passport (opt-in, no ask/claim/titles), 4 duplicate early-warning
 6 scope template checklist (safe harbor + caps), 7 receipt verifier
 (own grant only), 8 dispute center (timeline/reason/appeal/audit).
 Keyboard shortcuts and saved-search alerts only after live E2E.
+
+## Audit koreksi existing (2027-01-01, trio)
+- ✅ Reputation copy fixed everywhere: flat 10/valid + 2/duplicate-of-valid, tier never multiplies (stale "highest tier / valid reports and tiers" claims removed). Salsa note "duplicate poin nol" conflicts with the earlier trio verdict (+2 capped); changing it needs a server RPC migration + trio re-verdict, not a copy edit — parked honestly.
+- ✅ Who-sees-what matrix generic (no proof amounts), now also in project Rules tab. Leaderboard kept (Yopi ordered its own page); matrix complements it, not replaces.
+- ✅ Features wall folded, API/webhook/vault pause-refund labelled New/New vaults (not sold as E2E-proven), skeleton/empty/retry states present.
+- 🟡 Parked, needs backend/live proof: Owner approval four-eyes, chat email digest/coalesce, commitment-timestamp duplicate check, public receipt verifier, export audit pack, E2E dummy live chain sync approve/claim/receipt idempotent (wallet asli). Not faked in UI.

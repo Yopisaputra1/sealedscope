@@ -81,7 +81,7 @@ document.documentElement.dataset.route=(m&&ok[m[1]])?m[1]:"home";})();</script>
     <div class="box feature"><h4>Attachments &amp; notifications</h4><p>Private proof files with SHA-256, plus in-app notifications the database creates itself.</p></div>
     <div class="box feature"><h4>Sign in / Create account</h4><p>New here? Create account, pick your role, then verify your email. Already registered? Sign in with email, Google, or connect wallet (signature only) — no role pick again. Edit your profile and connect/disconnect your wallet there. You confirm every transaction yourself.</p></div>
     <div class="box feature"><h4>Simulator &amp; testnet proof</h4><p>After sign-in, replay fund → submit → approve blind → claim as each role — every role sees and does something different. The executed testnet proof is public.</p></div>
-    <div class="box feature"><h4>Role profiles</h4><p>Reputation from valid reports and tiers — points, never money. Amounts appear nowhere.</p></div>
+    <div class="box feature"><h4>Role profiles</h4><p>Reputation is flat points from valid reports (10 each, +2 per duplicate of a valid original) — never tier, never money. Amounts appear nowhere.</p></div>
     <div class="box feature"><h4>Hunter leaderboard</h4><p>Public reputation points from valid reports. Points only — ask and claim amounts never rank anyone.</p></div>
     <div class="box feature"><h4>Hall of fame &amp; watchlist</h4><p>All-time reputation board with opt-in public Hunter profiles (bio/skills only if the Hunter turns it on), plus a watchlist that syncs to your account when signed in.</p></div>
     <div class="box feature"><h4>2FA, API keys &amp; webhooks <span class="simtag">New</span></h4><p>TOTP authenticator setup in your profile, read-only API keys shown once, and signed project webhooks for Project Owners — payloads carry ids/status only, never amounts or report text.</p></div>
@@ -202,6 +202,7 @@ document.documentElement.dataset.route=(m&&ok[m[1]])?m[1]:"home";})();</script>
       <input id="sbAsk" type="number" min="1" step="any" placeholder="e.g. 400">
       <label for="sbReportFiles">Proof attachments (optional, private — uploaded after the report is saved)</label>
       <input id="sbReportFiles" type="file" multiple accept=".png,.jpg,.jpeg,.gif,.webp,.pdf,.txt,.md,.log,.json,.zip">
+      <div class="quality-meter" id="sbQualityMeter" aria-live="polite"></div>
       <div class="sealed-preview" id="sbSubmitPreview" aria-live="polite"></div>
       <p class="hint small" id="sbSubmitQuota" role="status"></p>
       <p class="hint small">One wallet tx seals severity + ask on-chain, then the report is saved here. Payout = min(ask, cap). Submit limits: 3 reports per project per hour, 10 per day, 20 open — quality beats volume. Renaming a duplicate does not hide it: asset, category, root cause and proof are compared, and the first valid report of the same root cause wins.</p>
@@ -223,6 +224,8 @@ document.documentElement.dataset.route=(m&&ok[m[1]])?m[1]:"home";})();</script>
     </section>
   </div>
 </div>
+
+<section class="card" id="onboarding-section" style="display:none" aria-label="Onboarding by role"><div id="onboarding-wizard"></div></section>
 
 <div class="card login-card" id="real-app" style="display:none">
   <h2 id="sbAppTitle">Sign in</h2>
@@ -308,7 +311,7 @@ document.documentElement.dataset.route=(m&&ok[m[1]])?m[1]:"home";})();</script>
         <div id="sbOwnerWorkload" class="sb-reports"></div>
       </div>
     </section>
-    <p class="hint" id="sbHunterSubmitHint" hidden>Found a bug? Open the project in <a href="#/projects">Projects</a> and submit the sealed report from its project page — scope, caps and rules are right there.</p>
+    <p class="hint" id="sbHunterSubmitHint" hidden>Found a bug? Open the project in <a href="#/projects">Opportunities</a> and submit the sealed report from its project page — scope, caps and rules are right there.</p>
     <div id="sbReportsBlock">
     <h3>Reports</h3>
     <label for="sbReportSearch">Search reports</label>
@@ -531,7 +534,7 @@ document.documentElement.dataset.route=(m&&ok[m[1]])?m[1]:"home";})();</script>
       <p class="hint small" id="sbProfileStatus" role="status"></p>
       <div id="sbProfileStats" class="profile-stats"></div>
       <div id="sbProfileDetail" class="sb-reports"></div>
-      <p class="hint small">Ask and claim amounts are never shown here or publicly — reputation is points from valid reports, tier and accepted ratio, never money.</p>
+      <p class="hint small">Ask and claim amounts are never shown here or publicly — reputation is flat points from valid reports (10 each, +2 per duplicate), never tier or money.</p>
       <details class="fold" id="sbMfaBlock">
         <summary>Two-factor authentication (TOTP)</summary>
         <p class="hint small">Add an authenticator app as a second factor for this account. Enrolling shows the QR code and secret once — save them in your authenticator, then enter the 6-digit code to verify. Honest limit: this demo does not yet require the second factor at sign-in (no aal2 gate), so it protects the factor setup, not every session — that gate comes before mainnet.</p>
@@ -701,6 +704,7 @@ document.documentElement.dataset.route=(m&&ok[m[1]])?m[1]:"home";})();</script>
   </div>
   <button type="button" class="reset" id="bReject" hidden>Reject report (Triager only)</button>
 
+  <div class="sealed-visual" id="sealedVisual" aria-live="polite"></div>
   <div class="result" aria-live="polite">
     <div class="row"><span>Status</span><b id="stStatus">Not started</b></div>
     <div class="row"><span>Vault funding</span><b id="stFund">—</b></div>
@@ -751,7 +755,7 @@ document.documentElement.dataset.route=(m&&ok[m[1]])?m[1]:"home";})();</script>
     </ul></div>
     <div class="box"><h3>Duplicates &amp; reputation</h3><ul>
       <li><b>First submit wins:</b> the earliest valid report of the same root cause is paid; later duplicates are marked duplicate with a pointer to the first.</li>
-      <li>Reputation is points, not money: valid reports, highest tier reached, accepted-vs-rejected ratio, and being first.</li>
+      <li>Reputation is flat points, not money and not tier: 10 per valid report, +2 per duplicate of a valid original (max 3). Tier never multiplies points, so nobody can farm reputation by inflating severity.</li>
       <li>Claim amounts are never used to rank hunters — they stay private.</li>
     </ul></div>
   </div>
@@ -794,8 +798,8 @@ document.documentElement.dataset.route=(m&&ok[m[1]])?m[1]:"home";})();</script>
       <tr><th>Role</th><th>Project info</th><th>Report &amp; chat</th><th>Ask / severity</th><th>Tier</th><th>Claim amount</th></tr>
       <tr><td><b>Project Owner</b></td><td>Publishes it, funds vault</td><td>Reports in its projects (web)</td><td>Denied</td><td>Denied — triager approves</td><td>Denied</td></tr>
       <tr><td><b>Triager</b></td><td>Public</td><td>Only reports in projects assigned to them, for triage</td><td>Denied (•••)</td><td>Assigns it, encrypted</td><td>Denied</td></tr>
-      <tr><td><b>Hunter</b></td><td>Public</td><td>Own reports only</td><td>Own severity 2 / ask 400 decrypted</td><td>Sealed — sees status only</td><td>Own entitlement/receipt 400 decrypted</td></tr>
-      <tr><td><b>Auditor</b> (set by Project Owner, disclosed pre-submit)</td><td>Public</td><td>No</td><td>Denied</td><td>Denied</td><td>Entitlement/receipt 400 only</td></tr>
+      <tr><td><b>Hunter</b></td><td>Public</td><td>Own reports only</td><td>Own only</td><td>Sealed — sees status only</td><td>Own receipt only</td></tr>
+      <tr><td><b>Auditor</b> (set by Project Owner, disclosed pre-submit)</td><td>Public</td><td>No</td><td>Denied</td><td>Denied</td><td>Receipt only, if granted</td></tr>
       <tr><td><b>Public</b></td><td>Public</td><td>No</td><td>Sealed</td><td>Sealed</td><td>Sealed — status only</td></tr>
     </table></div>
     <p class="note">Triager access is assignment-scoped: an unassigned Triager cannot read a project's reports or chat. Hunter reputation is points-only — the public leaderboard ranks reputation points from valid reports, never ask or claim amounts.</p>
@@ -825,6 +829,7 @@ document.documentElement.dataset.route=(m&&ok[m[1]])?m[1]:"home";})();</script>
 <script src="pages.js?v=20270101-createfix" defer></script>
 <script src="auditor.js?v=20270101-signinfix" defer></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="ux-batch.js?v=20270101-uxbatch" defer></script>
 <script src="simulator.js?v=20270101-verifyfix" defer></script>
 <script src="app.js?v=20270101-verifyfix" defer></script>
 <script src="profile.js?v=20270101-signinfix" defer></script>

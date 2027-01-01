@@ -63,6 +63,7 @@
     "notifications-page": ["notifications"],
     "profile-page": ["profile"],
     "project-directory": ["projects"],
+    "onboarding-section": ["home", "how", "program", "admin", "researcher", "auditor"],
     "real-app": ["login", "signup", "verify", "program", "admin", "researcher"],
     "auditor-panel": ["auditor"],
     "demo-login": ["researcher"],

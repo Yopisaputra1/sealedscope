@@ -183,6 +183,11 @@ function render() {
       : `As <b>Auditor</b> without disclosure you see public metadata only — no entitlement, no receipt.`,
   };
   $("sees").innerHTML = views[role];
+  // Sealed-ask visual: Hunter sees own ask vs caps; every other role
+  // gets a sealed placeholder with no ask number or ask-sized bar.
+  if (window.SealedScopeUx) window.SealedScopeUx.renderSealedVisual(
+    $("sealedVisual"), role,
+    role === "researcher" ? (askSnapshot ?? +$("ask").value) : null, caps);
   renderDashboard();
   renderChat();
 }
