@@ -64,7 +64,8 @@ ok(mig.includes("revoke all on public.email_outbox from public, anon, authentica
    mig.includes("grant execute on function public.claim_email_outbox(int) to service_role"),
    "outbox + claim are server-side only");
 ok(fn.includes("api.brevo.com/v3/smtp/email") &&
-   fn.includes("does not include the message text") &&
+   fn.includes("does not include report/chat text") &&
+   fn.includes("report_submitted") && fn.includes("status_changed") &&
    !fn.includes("row.body") && !fn.includes("profile.email,"),
    "edge function sends via Brevo without chat text");
 ok(fn.includes("CRON_SECRET") && fn.includes("email delivery not configured"),

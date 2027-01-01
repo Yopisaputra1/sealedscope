@@ -147,3 +147,31 @@ unlocks all role pages locally. Verified: fake-DOM gate harness
   fake UUID (read-only). Migration still must run live in the
   Supabase SQL Editor before lifecycle RPCs answer; UI falls back
   honestly pre-migration.
+
+- 2027-01-01: Duplicate intelligence + submit limits
+  (`frontend/triage-intel.js`, `supabase/migration-duplicate-intel.sql`
+  appended to schema.sql, T22 RLS scenarios, triage-intel 35/35):
+  structured root_cause/CWE, server fingerprint, staff-only
+  possible-duplicate candidates with score/reasons (Hunters cannot
+  call the RPC), Hunter quota 3/project/hour + 10/day + 20 open with
+  advisory-lock counting and server-stamped id/created_at/status,
+  Owner 3 projects/day, written reason required for approve too,
+  evidence immutability extended to root_cause/CWE/fingerprint.
+  Submit preview separates readable vs sealed fields and warns on
+  ask/secret leakage; report list gains next-action, possible-
+  duplicate flags, pagination and amount-free CSV export.
+  Migration NOT run live yet — quotas/RPC are code-ready only until
+  the owner runs it in the Supabase SQL Editor.
+
+- 2027-01-01: QC hardening appended to
+  `supabase/migration-duplicate-intel.sql` + schema (T23 scenarios):
+  lifecycle/dispute/project preset clearing, atomic
+  `sync_report_decision()` RPC and revocation of direct reports
+  UPDATE / report_decisions INSERT, caps/Triager/Auditor lock after
+  vault binding, duplicate-point anti-farming, report-chat rate
+  limit, vault_events tx+action uniqueness, and email routing for
+  report_submitted/status_changed/dispute_filed/attachment_added
+  plus chat with 6/hour + 20/day recipient caps. Frontend approve/
+  reject uses the RPC with a labelled pre-migration fallback; Edge
+  Function copy covers all kinds without sensitive content.
+  Migration NOT run live yet.

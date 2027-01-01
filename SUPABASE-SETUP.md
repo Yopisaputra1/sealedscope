@@ -299,6 +299,25 @@ project — nobody creates an account in someone else's name.
     the webhook exist, emails stay queued in `email_outbox` and
     nothing is sent — in-app notifications still work.
 
+12. Duplicate intelligence + submit limits: run
+    `supabase/migration-duplicate-intel.sql` once (after platform-gaps
+    and triage-lifecycle; also appended to `schema.sql`). Adds
+    root_cause/CWE, a server fingerprint, Hunter quota
+    (3/project/hour, 10/day, 20 open), Project Owner 3 projects/day,
+    a written reason for approve/reject/duplicate/needs-info, and the
+    staff-only `possible_duplicate_reports()` RPC. Similarity flags
+    candidates for a human; it never auto-rejects, renaming a title
+    does not hide a duplicate, and Hunters cannot call the RPC.
+    The same file carries QC hardening: preset-proof inserts, atomic
+    `sync_report_decision()` (direct reports UPDATE and forged
+    decision-log INSERT revoked), caps/Triager/Auditor lock after a
+    vault is bound, duplicate-point anti-farming, report-chat rate
+    limits, vault-event dedupe, and email alerts for
+    submitted/status/dispute/attachment/chat (6/hour + 20/day per
+    recipient, no sensitive content). Redeploy
+    `chat-email-notifications` after running it so new email kinds
+    render correctly. Verify with `node scripts/e2e-check.js`.
+
 ## Security (honest limits)
 
 - Row-level security: a hunter only sees their own reports/chat; a

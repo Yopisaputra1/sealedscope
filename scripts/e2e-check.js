@@ -149,6 +149,29 @@ async function signIn(role) {
   else ok(hunterTriage.status === 400 || hunterTriage.status === 403,
     "hunter cannot triage", `(HTTP ${hunterTriage.status})`);
 
+  // Duplicate intelligence: root-cause columns + staff-only RPC.
+  // Hunter probing the RPC must be denied post-migration (privacy:
+  // hunters never learn another report exists); pre-migration = 404.
+  const intel = await req("GET",
+    "/rest/v1/reports?select=id,root_cause,cwe_id,normalized_asset,report_fingerprint&limit=1",
+    { token: tokens.admin });
+  if (intel.status === 200) ok(true, "duplicate-intel columns readable by Triager");
+  else pend("duplicate-intel columns", `(HTTP ${intel.status} — run migration-duplicate-intel.sql)`);
+  const dupRpc = await req("POST", "/rest/v1/rpc/possible_duplicate_reports",
+    { token: tokens.researcher, body: { p_report_id: fake } });
+  if (dupRpc.status === 404) pend("possible_duplicate_reports rpc", "(HTTP 404 — run migration-duplicate-intel.sql)");
+  else ok(dupRpc.status === 400 || dupRpc.status === 403,
+    "hunter cannot see duplicate candidates", `(HTTP ${dupRpc.status})`);
+
+  const syncRpc = await req("POST", "/rest/v1/rpc/sync_report_decision",
+    { token: tokens.researcher,
+      body: { p_report_id: fake, p_status: "approved", p_tier: 4,
+              p_reason: "probe", p_expected_status: "submitted" } });
+  if (syncRpc.status === 404) pend("sync_report_decision rpc",
+    "(HTTP 404 — run migration-duplicate-intel.sql)");
+  else ok(syncRpc.status === 400 || syncRpc.status === 403,
+    "hunter cannot sync approve decision", `(HTTP ${syncRpc.status})`);
+
   console.log(`\n${pass} PASS, ${fail} FAIL, ${pending} PENDING-MIGRATION`);
   process.exit(fail ? 1 : 0);
 })().catch(e => { console.error("E2E ERROR", e.message); process.exit(1); });

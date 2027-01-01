@@ -354,3 +354,49 @@ rollback;
 --      present (replica identity full).
 -- 21i) claim_email_outbox reclaims status='sending' claimed >10 min
 --      ago; fresh sending EXPECT not reclaimed.
+
+-- T22 duplicate intelligence + submit limits
+-- (migration-duplicate-intel.sql).
+-- 22a) Quota: RESEARCHER 4th report same project within 1h EXPECT
+--      ERROR '3 reports per project per hour'; 11th in a day EXPECT
+--      ERROR; 21st open EXPECT ERROR; parallel inserts EXPECT
+--      advisory lock keeps the cap; backdated created_at / forged id
+--      / status='approved' insert EXPECT server-stamped submitted.
+-- 22b) Fingerprint: renamed title, same asset/category/root cause
+--      EXPECT same normalized_asset and high possible-duplicate
+--      score; unrelated asset/category EXPECT below threshold.
+-- 22c) Privacy: RESEARCHER (even report owner) calling
+--      possible_duplicate_reports EXPECT ERROR; unassigned Triager
+--      and other Project Owner EXPECT ERROR; assigned Triager and
+--      owning Project Owner EXPECT candidates with score/reasons
+--      and NO summary/chat/ask/amount fields; anon EXPECT denied.
+-- 22d) Evidence: update root_cause/cwe_id/fingerprint EXPECT ERROR.
+-- 22e) Decisions: report_decisions approved/rejected/duplicate/
+--      needs_info with empty reason EXPECT ERROR; with reason ok.
+-- 22f) Projects: 4th project same owner within a day EXPECT ERROR.
+
+-- T23 QC hardening (same migration-duplicate-intel.sql).
+-- 23a) Presets: RESEARCHER insert with status='approved',
+--      approved_tier=4, duplicate_of/assigned_to/decided_at set
+--      EXPECT server-stamped submitted, tier null, lifecycle null.
+-- 23b) Direct bypass: assigned Triager UPDATE reports set
+--      status='approved', approved_tier=4 EXPECT permission ERROR;
+--      INSERT report_decisions EXPECT permission ERROR.
+-- 23c) sync_report_decision: unassigned Triager/Owner/Hunter EXPECT
+--      ERROR; assigned Triager wrong expected status EXPECT stale
+--      ERROR; empty reason EXPECT ERROR; tier 0/5 approve EXPECT
+--      ERROR; valid approve/reject EXPECT status+tier+reason moved
+--      and exactly one report_decisions row in same transaction.
+-- 23d) Project lock: insert status='active' with vault preset EXPECT
+--      draft + vault null; after vault bound, update tier_caps /
+--      triager_address / auditor_address EXPECT ERROR.
+-- 23e) Dispute preset status='overturned'/resolved_by EXPECT open.
+-- 23f) vault_events duplicate (tx_hash, action) EXPECT unique ERROR.
+-- 23g) Report chat: 21st message in a minute EXPECT rate-limit ERROR.
+-- 23h) Leaderboard: duplicate of rejected/submitted original earns
+--      0; 4th duplicate of one valid original earns 0.
+-- 23i) Email routing: report insert EXPECT email_outbox
+--      report_submitted for Owner + assigned Triagers (not Hunter);
+--      status change EXPECT status_changed for Hunter; opt-out/no
+--      email EXPECT no row; 7th alert/hour and 21st/day per
+--      recipient EXPECT suppressed; outbox has no body/title/amount.

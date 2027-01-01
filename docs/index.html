@@ -6,7 +6,7 @@
 <title>SealedScope — Private bug-bounty payouts</title>
 <meta name="description" content="Try SealedScope: a private bug-bounty payout demo on BNB Smart Chain testnet with Zama FHE.">
 <link rel="icon" href="logo.svg" type="image/svg+xml">
-<link rel="stylesheet" href="styles.css?v=20270101-projectchat">
+<link rel="stylesheet" href="styles.css?v=20270101-hardening">
 <script>/* Stamp the hash route before first paint: page blocks are
    CSS-gated on it, so Sign in never renders inside Projects (or any
    wrong page) while deferred scripts / CDNs are still loading. */
@@ -17,7 +17,7 @@ document.documentElement.dataset.route=(m&&ok[m[1]])?m[1]:"home";})();</script>
 <body>
 <main class="wrap">
 <header class="topbar">
-<div class="topbar-row"><a class="brand" href="#/home" aria-label="SealedScope home"><svg class="brand-mark" viewBox="0 0 48 48" aria-hidden="true"><defs><linearGradient id="lg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#22d3c5"/><stop offset="1" stop-color="#a3e635"/></linearGradient></defs><rect width="48" height="48" rx="11" fill="#0e1420"/><circle cx="24" cy="24" r="14.5" fill="none" stroke="url(#lg)" stroke-width="4.5"/><path d="M24 9.5 31 21.5M38.5 24 27 31M24 38.5 17 26.5M9.5 24 21 17" stroke="#eef3f8" stroke-width="3.4" stroke-linecap="round"/><circle cx="24" cy="24" r="4" fill="#a3e635"/></svg><span class="logo">Sealed<b>Scope</b></span></a><span class="topbar-actions"><a class="gh-link" href="https://github.com/Yopisaputra1/sealedscope">GitHub ↗</a><button type="button" class="notif-bell" id="sbNotifBell" hidden aria-label="Notifications" title="Notifications"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 16.5v-5.7c0-3.1-1.7-5.5-4.5-6.3V4a1.5 1.5 0 0 0-3 0v.5C7.7 5.3 6 7.7 6 10.8v5.7L4.2 19a.8.8 0 0 0 .7 1.2h14.2a.8.8 0 0 0 .7-1.2L18 16.5Zm-8.2 4.2a2.3 2.3 0 0 0 4.4 0H9.8Z"/></svg><span class="notif-count" id="sbNotifCount" hidden>0</span></button><span class="profile-menu-wrap" id="sbProfileMenuWrap" hidden><button type="button" class="profile-avatar" id="sbAvatarBtn" aria-haspopup="menu" aria-expanded="false" aria-controls="sbProfileMenu" aria-label="Profile menu" title="Profile"><span id="sbAvatarInitials" aria-hidden="true">?</span></button><span class="profile-menu" id="sbProfileMenu" role="menu" hidden><span class="profile-menu-head"><b id="sbProfileMenuName">Signed-in user</b><span id="sbProfileMenuRole"></span></span><button type="button" role="menuitem" id="sbProfileMenuPage">Open my page</button><button type="button" role="menuitem" id="sbProfileMenuEdit">Edit profile</button><button type="button" role="menuitem" id="sbProfileMenuSignOut">Sign out</button></span></span><a class="header-signin" id="sbDashSignIn" href="#/login">Sign in</a><a class="header-signin" id="sbDashRole" href="#/researcher" hidden>Open my page</a></span></div>
+<div class="topbar-row"><a class="brand" href="#/home" aria-label="SealedScope home"><svg class="brand-mark" viewBox="0 0 48 48" aria-hidden="true"><defs><linearGradient id="lg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#22d3c5"/><stop offset="1" stop-color="#a3e635"/></linearGradient></defs><rect width="48" height="48" rx="11" fill="#0e1420"/><circle cx="24" cy="24" r="14.5" fill="none" stroke="url(#lg)" stroke-width="4.5"/><path d="M24 9.5 31 21.5M38.5 24 27 31M24 38.5 17 26.5M9.5 24 21 17" stroke="#eef3f8" stroke-width="3.4" stroke-linecap="round"/><circle cx="24" cy="24" r="4" fill="#a3e635"/></svg><span class="logo">Sealed<b>Scope</b></span></a><span class="topbar-actions"><a class="gh-link" href="https://github.com/Yopisaputra1/sealedscope">GitHub ↗</a><button type="button" class="notif-bell" id="sbNotifBell" hidden aria-label="Notifications" title="Notifications"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 16.5v-5.7c0-3.1-1.7-5.5-4.5-6.3V4a1.5 1.5 0 0 0-3 0v.5C7.7 5.3 6 7.7 6 10.8v5.7L4.2 19a.8.8 0 0 0 .7 1.2h14.2a.8.8 0 0 0 .7-1.2L18 16.5Zm-8.2 4.2a2.3 2.3 0 0 0 4.4 0H9.8Z"/></svg><span class="notif-count" id="sbNotifCount" hidden>0</span></button><span class="profile-menu-wrap" id="sbProfileMenuWrap" hidden><button type="button" class="profile-avatar" id="sbAvatarBtn" aria-haspopup="menu" aria-expanded="false" aria-controls="sbProfileMenu" aria-label="Profile menu" title="Profile"><span id="sbAvatarInitials" aria-hidden="true">?</span></button><span class="profile-menu" id="sbProfileMenu" role="menu" hidden><span class="profile-menu-head"><b id="sbProfileMenuName">Signed-in user</b><span id="sbProfileMenuRole"></span></span><button type="button" role="menuitem" id="sbProfileMenuPage">Open my page</button><button type="button" role="menuitem" id="sbProfileMenuEdit">Edit profile</button><button type="button" role="menuitem" id="sbProfileMenuSignOut">Sign out</button></span></span><a class="header-signin" id="sbDashSignIn" href="#/login">Sign in</a></span></div>
 <nav class="page-nav" aria-label="Pages">
   <a href="#/home" data-nav-page="home">Home</a>
   <a href="#/projects" data-nav-page="projects">Projects</a>
@@ -143,6 +143,10 @@ document.documentElement.dataset.route=(m&&ok[m[1]])?m[1]:"home";})();</script>
       <input id="sbAsset" type="text" maxlength="500" placeholder="e.g. Vault.withdraw() or https://app.example.com/login">
       <label for="sbCategory">Category</label>
       <select id="sbCategory"><option>Access control</option><option>Reentrancy</option><option>Price / oracle</option><option>Accounting / rounding</option><option>Authentication</option><option>Injection</option><option>Logic error</option><option>Denial of service</option><option>Other</option></select>
+      <label for="sbRootCause">Root cause / broken invariant (Triager reads this)</label>
+      <input id="sbRootCause" type="text" maxlength="2000" placeholder="e.g. balance updates after the external call, so withdraw can reenter">
+      <label for="sbCwe">CWE (optional)</label>
+      <input id="sbCwe" type="text" maxlength="12" placeholder="CWE-841">
       <label for="sbSummary">Summary</label>
       <input id="sbSummary" type="text" maxlength="2000" placeholder="What is broken? Never write the ask amount here.">
       <label for="sbImpact">Impact</label>
@@ -155,7 +159,9 @@ document.documentElement.dataset.route=(m&&ok[m[1]])?m[1]:"home";})();</script>
       <input id="sbAsk" type="number" min="1" step="any" placeholder="e.g. 400">
       <label for="sbReportFiles">Proof attachments (optional, private — uploaded after the report is saved)</label>
       <input id="sbReportFiles" type="file" multiple accept=".png,.jpg,.jpeg,.gif,.webp,.pdf,.txt,.md,.log,.json,.zip">
-      <p class="hint small">One wallet tx seals severity + ask on-chain, then the report is saved here. Payout = min(ask, cap).</p>
+      <div class="sealed-preview" id="sbSubmitPreview" aria-live="polite"></div>
+      <p class="hint small" id="sbSubmitQuota" role="status"></p>
+      <p class="hint small">One wallet tx seals severity + ask on-chain, then the report is saved here. Payout = min(ask, cap). Submit limits: 3 reports per project per hour, 10 per day, 20 open — quality beats volume. Renaming a duplicate does not hide it: asset, category, root cause and proof are compared, and the first valid report of the same root cause wins.</p>
       <button type="button" class="btn-block" id="sbCreateReport">Submit sealed report (wallet tx)</button>
       <p class="hint small" id="sbSubmitStatus" role="status"></p>
     </div>
@@ -264,7 +270,7 @@ document.documentElement.dataset.route=(m&&ok[m[1]])?m[1]:"home";})();</script>
       <p class="hint small">Connect fills and saves your wallet address from MetaMask/an injected wallet — address only, no transaction or signature. Disconnect removes the saved address here; your wallet still lists this site until you revoke it in the wallet, and disconnecting does not sign you out.</p>
       <label for="sbBio">Bio</label>
       <input id="sbBio" type="text" maxlength="280" placeholder="Short bio (no amounts, no secrets)">
-      <label class="check-row" for="sbEmailChatNotifications"><input id="sbEmailChatNotifications" type="checkbox" checked><span>Email me about new chat messages (no message text or amounts in the email)</span></label>
+      <label class="check-row" for="sbEmailChatNotifications"><input id="sbEmailChatNotifications" type="checkbox" checked><span>Email me about SealedScope activity — new reports, status changes, disputes, attachments and chat (no report text, chat text or amounts in the email)</span></label>
       <button type="button" class="btn-block" id="sbSaveProfile">Save profile</button>
       <p class="hint small" id="sbProfileStatus" role="status"></p>
       <div id="sbProfileStats" class="profile-stats"></div>
@@ -280,7 +286,9 @@ document.documentElement.dataset.route=(m&&ok[m[1]])?m[1]:"home";})();</script>
     <select id="sbReportFilter"><option value="">All statuses</option><option value="submitted">Submitted</option><option value="triaging">Triaging</option><option value="needs_info">Needs info</option><option value="approved">Approved</option><option value="duplicate">Duplicate</option><option value="rejected">Rejected</option><option value="retesting">Retesting</option><option value="resolved">Resolved</option><option value="claimed">Claimed</option></select>
     <label for="sbQueueFilter">Triage queue</label>
     <select id="sbQueueFilter"><option value="all">All reports (queue order: overdue first)</option><option value="mine">My queue (assigned to me or unassigned)</option><option value="unassigned">Unassigned</option><option value="overdue">SLA overdue</option><option value="needs_info">Waiting on Hunter</option><option value="retesting">Retesting</option></select>
+    <div class="btn-row"><button type="button" class="retry" id="sbExportReports">Export reports CSV (no amounts)</button></div>
     <div id="sbReports" class="sb-reports"></div>
+    <button type="button" class="retry" id="sbReportsMore" hidden>Load more reports</button>
     <div id="sbReportDetail" class="sb-project-detail" hidden></div>
     </div>
     <details class="fold" id="sbAttachments" hidden>
@@ -292,7 +300,7 @@ document.documentElement.dataset.route=(m&&ok[m[1]])?m[1]:"home";})();</script>
       <button type="button" class="btn-block" id="sbUploadAttachment">Upload attachment</button>
       <p class="hint small" id="sbAttachmentStatus" role="status"></p>
     </details>
-    <p class="hint small" id="sbProgramNote" hidden>Project Owner view: your projects, reports and chat. Approving and decrypting asks is not possible from here — the Triager assigns the tier, blind.</p>
+    <p class="hint small" id="sbProgramNote" hidden>Project Owner view: you fund the vault and set caps/scope. You cannot approve reports, change caps after deploy, or decrypt asks/tiers — that separation is the product. The assigned Triager assigns the tier blind, with a written reason.</p>
     <div id="sbProgramProjects" hidden>
       <h3>My projects</h3>
       <p class="hint small">Create projects, set them Active, then <b>Deploy vault</b> — your wallet deploys the locked template on BSC testnet and the address saves itself. Mock token, no real funds.</p>
@@ -319,6 +327,7 @@ document.documentElement.dataset.route=(m&&ok[m[1]])?m[1]:"home";})();</script>
       <input id="sbProjTriager" type="text" placeholder="0x…">
       <label for="sbProjAuditor">Auditor wallet (optional, receipt-only decrypt, disclosed to hunters)</label>
       <input id="sbProjAuditor" type="text" placeholder="0x… (empty = no auditor)">
+      <p class="hint small">New projects start as Draft with no vault. Caps, Triager and Auditor lock once a vault is bound — changing them after that needs a new project version, so Hunters are never bait-and-switched.</p>
       <label for="sbProjVault">Vault address (filled automatically after Deploy vault)</label>
       <input id="sbProjVault" type="text" placeholder="0x…" readonly>
       <label for="sbProjStatus">Status</label>
@@ -343,6 +352,7 @@ document.documentElement.dataset.route=(m&&ok[m[1]])?m[1]:"home";})();</script>
       <div id="sbCurrentAdmins" class="sb-reports"></div>
       <button type="button" class="retry" id="sbRefreshAdmins">Refresh Triager list</button>
     </details>
+    <div class="sealed-preview" id="sbPossibleDuplicates" hidden></div>
     <div id="sbStaffTools" hidden>
       <label for="sbStatusSelect">Staff: set status (approve/claim are on-chain only)</label>
       <select id="sbStatusSelect">
@@ -362,11 +372,11 @@ document.documentElement.dataset.route=(m&&ok[m[1]])?m[1]:"home";})();</script>
       </select>
       <label for="sbDecisionCategory">Decision category</label>
       <select id="sbDecisionCategory"><option value="">—</option><option value="valid">Valid</option><option value="duplicate">Duplicate</option><option value="not-applicable">Not applicable / out of scope</option><option value="needs_info">Needs more info</option><option value="informative">Informative</option></select>
-      <label for="sbDecisionReason">Decision reason (written — required to reject)</label>
+      <label for="sbDecisionReason">Decision reason (written — required for approve, reject, duplicate, needs-info)</label>
       <input id="sbDecisionReason" type="text" maxlength="1000" placeholder="Impact, proof, duplicate of… (never the ask)">
       <button type="button" class="btn-block" id="sbApplyStatus">Apply lifecycle status</button>
       <button type="button" class="btn-block" id="sbAssignMe">Assign to me</button>
-      <p class="hint small">Needs-info, duplicate and reject need a written reason. Approve/claim stay on-chain only; retest/resolved use the retest panel below.</p>
+      <p class="hint small">Hunter ask &amp; severity are sealed — you approve blind by design. Every approve/reject/duplicate/needs-info decision needs a written reason and is audit-logged; caps were locked at deploy and cannot be moved. Approve/claim stay on-chain only; retest/resolved use the retest panel below.</p>
     </div>
     <div id="sbRetestTools" hidden>
       <h3>Fix &amp; retest</h3>
@@ -656,7 +666,8 @@ document.documentElement.dataset.route=(m&&ok[m[1]])?m[1]:"home";})();</script>
 <script src="profile.js?v=20270101-signinfix" defer></script>
 <script src="auth-providers.js?v=20270101-emailverify" defer></script>
 <script src="dashboard.js?v=20270101-signinfix" defer></script>
-<script src="supabase-app.js?v=20270101-projectchat" defer></script>
+<script src="triage-intel.js?v=20270101-hardening" defer></script>
+<script src="supabase-app.js?v=20270101-hardening" defer></script>
 <script src="wallet.js?v=20270101-signinfix" defer></script>
 </body>
 </html>

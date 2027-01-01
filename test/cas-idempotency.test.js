@@ -48,10 +48,14 @@ ok(/press Claim again to retry the sync; no second payout/.test(app),
 ok(!/sync\.error\) ocSay\([^\n]*\);\n\s+ocSay\("Claimed/.test(app),
    "sync error not overwritten by success message");
 
-// Approve/reject web sync is CAS + checked, divergence is surfaced.
-ok((app.match(/\.in\("status", \["submitted", "triaging", "needs_info"\]\)/g) || []).length === 2,
-   "approve+reject sync CAS on open states");
-ok(/another action won the race/.test(app), "sync race surfaced to Triager");
+// Approve/reject web sync is atomic RPC + CAS, divergence surfaced;
+// pre-migration fallback remains CAS on open states.
+ok(app.includes('sb.rpc("sync_report_decision"') &&
+   app.includes("p_expected_status: expected") &&
+   (app.match(/\.in\("status", \["submitted", "triaging", "needs_info"\]\)/g) || []).length === 1,
+   "approve+reject sync RPC CAS with fallback on open states");
+ok(/web status did not move/.test(app) && /vault is the truth/.test(app),
+   "sync race/divergence surfaced to Triager");
 
 // Triage UI sends the status it saw; pre-migration fallback is CAS too.
 ok(/p_expected_status: activeReportRow\?\.status \|\| null/.test(app),

@@ -1,9 +1,10 @@
 // SealedScope chat email notifications (Supabase Edge Function).
 //
 // Drains public.email_outbox (filled by the enqueue_chat_email trigger
-// on chat notifications) and sends via the Brevo transactional API.
-// The email contains NO chat text, NO report title and NO amounts —
-// only "you have a new chat message" plus a link back to the site.
+// on notifications: chat, report submitted, status changed, dispute,
+// attachment) and sends via the Brevo transactional API.
+// The email contains NO chat/report text, NO report title and NO
+// amounts — only the activity kind plus a link back to the site.
 //
 // Secrets (supabase secrets set ...): BREVO_API_KEY (API key, not the
 // SMTP key), EMAIL_FROM (verified Brevo sender), EMAIL_FROM_NAME,
@@ -62,12 +63,19 @@ Deno.serve(async (req) => {
         continue;
       }
       let link = siteUrl + "#/" + (profile.role || "researcher");
-      let where = "a report chat";
+      const activity: Record<string, string> = {
+        message: "a new message in a report chat",
+        project_message: "a new message in a project chat",
+        report_submitted: "a new sealed report in your triage queue",
+        status_changed: "a status change on your report",
+        dispute_filed: "a dispute filed on a report",
+        attachment_added: "a new attachment on a report",
+      };
+      const where = activity[row.kind] || "new activity";
       if (row.kind === "project_message" && row.project_id) {
         const { data: project } = await sb.from("projects")
-          .select("slug,name").eq("id", row.project_id).single();
+          .select("slug").eq("id", row.project_id).single();
         if (project?.slug) link = siteUrl + "#/projects/" + project.slug;
-        where = "a project chat";
       }
       const res = await fetch("https://api.brevo.com/v3/smtp/email", {
         method: "POST",
@@ -79,12 +87,12 @@ Deno.serve(async (req) => {
         body: JSON.stringify({
           sender: { name: fromName, email: fromEmail },
           to: [{ email: profile.email }],
-          subject: "New chat message on SealedScope",
+          subject: "New activity on SealedScope",
           textContent:
-            `You have a new message in ${where} on SealedScope.\n\n` +
+            `You have ${where} on SealedScope.\n\n` +
             `Open it here: ${link}\n\n` +
-            "For privacy this email does not include the message text " +
-            "or any amounts. You can turn chat emails off in your " +
+            "For privacy this email does not include report/chat text " +
+            "or any amounts. You can turn activity emails off in your " +
             "SealedScope profile (Edit profile).",
         }),
       });

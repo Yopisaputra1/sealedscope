@@ -156,3 +156,28 @@ see [SUPABASE-SETUP.md](SUPABASE-SETUP.md), schema in
 [`supabase/tests-rls.sql`](supabase/tests-rls.sql). With empty config in
 `frontend/config.js` the site falls back to the local demo. Ask/severity/
 entitlement are never stored in plaintext — only sealed on-chain references.
+
+### Duplicate intelligence + submit limits
+
+Reports carry a structured root cause/CWE. A similarity score
+(asset + category/CWE + root-cause/proof signals; title capped at
+4/100) flags possible duplicates for the Project Owner/assigned
+Triager only — renaming a report does not hide it, and the score
+never auto-rejects: a human decides whether the root cause is the
+same, first valid report wins, and a still-reproducible bug after a
+resolved fix is a bypass/new report. Server-side quotas (after
+`supabase/migration-duplicate-intel.sql`): Hunter 3 reports per
+project/hour, 10/day, 20 open; Project Owner 3 projects/day; every
+approve/reject/duplicate/needs-info decision needs a written,
+audit-logged reason. The submit form previews "Triager will read"
+vs "Sealed", warns if an ask amount or secret leaks into readable
+text, autosaves a draft without ask/severity, and shows live quota.
+The same migration hardens direct-API paths: report/dispute/project
+inserts cannot preset lifecycle outcomes, approve/reject web sync is
+an atomic assigned-Triager RPC with CAS + written reason + decision
+log (direct `reports` UPDATE and forged `report_decisions` INSERT are
+revoked), caps/Triager/Auditor lock once a vault is bound, duplicate
+points require a valid original (max 3 per original), report chat is
+rate-limited, vault audit events dedupe per tx+action, and email
+alerts cover submitted/status/dispute/attachment/chat with global
+recipient caps — still no report/chat text or amounts in email.

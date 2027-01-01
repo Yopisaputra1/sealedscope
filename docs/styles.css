@@ -412,3 +412,18 @@ html[data-route]:not([data-route="program"]):not([data-route="admin"]):not([data
 #how-page{margin-top:24px}
 
 .project-chat{margin-top:28px;scroll-margin-top:124px}.project-chat .msg{position:relative}.msg-delete{float:right;margin-left:10px;padding:2px 7px;border:1px solid var(--line);border-radius:999px;background:transparent;color:var(--muted);font-size:11px;cursor:pointer}.msg-delete:hover{color:#fda4af;border-color:#f43f5e}
+
+/* ---------- triage intel: sealed preview / duplicate candidates ---------- */
+.sealed-preview{border:1px solid var(--line-2);border-radius:12px;padding:16px;margin:16px 0;background:var(--bg-2);font-size:14.5px;line-height:1.6}
+.sealed-preview h4{margin:0 0 8px;font-size:15px}
+.sealed-preview .cols{display:grid;gap:12px}
+@media(min-width:680px){.sealed-preview .cols{grid-template-columns:1fr 1fr}}
+.sealed-preview .col{border:1px solid var(--line);border-radius:10px;padding:12px;background:var(--card)}
+.sealed-preview .col b{display:block;margin-bottom:6px}
+.sealed-preview ul{margin:6px 0;padding-left:18px;color:var(--muted)}
+.sealed-preview .warn{color:var(--warn);font-weight:650}
+.sealed-preview .ok{color:var(--accent);font-weight:650}
+.dup-candidate{display:flex;gap:10px;align-items:center;justify-content:space-between;border:1px solid var(--line);border-radius:10px;padding:12px;margin:8px 0;background:var(--card);overflow-wrap:anywhere}
+.dup-candidate .acts{display:flex;gap:8px;flex-wrap:wrap;flex-shrink:0}
+.dup-candidate .acts button{padding:8px 12px;font-size:13px}
+.score-pill{font-variant-numeric:tabular-nums;font-weight:800;color:var(--warn)}

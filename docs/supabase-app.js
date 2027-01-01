@@ -58,6 +58,10 @@
   let notifSeq = 0;
   let projects = []; let myProjects = []; let adminsList = []; let editingProject = null;
   let activeReportRow = null; const V = () => window.SealedScopeVault;
+  const TI = () => window.SealedScopeTriageIntel;
+  let reportsShown = 20;
+  const DRAFT_KEY = "sealedscope-submit-draft-v1";
+  const RETURN_KEY = "sealedscope-return-to-v1";
   async function audit(projectId, action, tx, wallet) {
     try { await sb.from('vault_events').insert({ project_id: projectId, actor_id: me.id, action, tx_hash: tx || null, wallet: wallet || null }); } catch (e) { /* audit table may need migration; on-chain tx is the proof */ }
   }
@@ -187,18 +191,11 @@
     if (title) title.textContent = loggedIn ? (roleLabel[me.role] || me.role) + " workspace" : (location.hash === "#/signup" ? "Create account" : location.hash === "#/verify" ? "Verify your email" : "Sign in");
     const gateNote = $("sbGateNote");
     if (gateNote) gateNote.hidden = loggedIn;
-    const dashIn = $("sbDashSignIn"), dashRole = $("sbDashRole");
+    const dashIn = $("sbDashSignIn");
     const notifBell = $("sbNotifBell"); if (notifBell) notifBell.hidden = !loggedIn;
     paintProfileMenu();
     const qf = $("sbQueueFilter"); if (qf) qf.hidden = !(me && me.role === "admin");
     if (dashIn) dashIn.hidden = loggedIn;
-    if (dashRole) {
-      dashRole.hidden = !loggedIn;
-      if (loggedIn) {
-        dashRole.href = "#/" + me.role;
-        dashRole.textContent = "Open my " + (roleLabel[me.role] || me.role) + " page";
-      }
-    }
     // Wallet card and the role simulator unlock after login only.
     // The demo role
     // switcher stays hidden once real login exists, so nobody can confuse
@@ -226,13 +223,17 @@
       const mp = $("sbMyProjects"); if (mp) mp.textContent = "";
       const ps = $("sbProfileStats"); if (ps) ps.textContent = "";
       // Sealed draft (incl. ask amount) must not survive logout.
-      ["sbTitle","sbSummary","sbAsset","sbImpact","sbSteps","sbAsk","sbReportFiles","sbSubmitStatus"].forEach(id => {
+      ["sbTitle","sbSummary","sbAsset","sbImpact","sbSteps","sbRootCause","sbCwe","sbAsk","sbReportFiles","sbSubmitStatus","sbSubmitQuota"].forEach(id => {
         const el = $(id); if (el) { if ("value" in el) el.value = ""; el.textContent = ""; }
       });
       ["sbDashStats", "sbDashHistory", "sbDashProjects", "sbOwnerStats", "sbOwnerProjects", "sbOwnerWorkload"].forEach(id => {
         const el = $(id); if (el) el.textContent = "";
       });
       const pd = $("sbProfileDetail"); if (pd) pd.textContent = "";
+      const dupPanel = $("sbPossibleDuplicates");
+      if (dupPanel) { dupPanel.hidden = true; dupPanel.textContent = ""; }
+      const prev = $("sbSubmitPreview"); if (prev) prev.textContent = "";
+      try { window.localStorage.removeItem(DRAFT_KEY); } catch (e) { /* storage off */ }
       ["sbPassword", "sbUpPassword"].forEach(id => { const el = $(id); if (el) el.value = ""; });
       ["sbPseudonym", "sbProfileWallet", "sbBio"].forEach(id => {
         const el = $(id); if (el) el.value = "";
@@ -347,6 +348,13 @@
       pickedDirty = false;
     }
     renderAuth();
+    try {
+      const back = window.sessionStorage.getItem(RETURN_KEY);
+      if (back && /^#\/projects\/[A-Za-z0-9._~%-]+$/.test(back)) {
+        window.sessionStorage.removeItem(RETURN_KEY);
+        if (location.hash !== back) location.hash = back;
+      }
+    } catch (e) { /* storage off */ }
     await loadProjects();
     await loadReports();
     await loadNotifications();
@@ -515,7 +523,7 @@
       ({ error } = await sb.from("profiles")
         .update({ display_name: pseudonym, wallet_address: wallet || null, bio: bio || null })
         .eq("id", me.id));
-      if (!error) profSay("Profile saved. Email chat preference needs migration-project-chat-email.sql.");
+      if (!error) profSay("Profile saved. Email notification preference needs migration-project-chat-email.sql.");
     }
     if (error) {
       profSay("Save failed: " + error.message +
@@ -579,9 +587,10 @@
     } finally { profileDisconnectBtn.disabled = false; }
   };
 
-  // Decision history: logged when a Triager applies status/tier (web or
-  // on-chain). Best-effort like vault_events — the on-chain tx / report
-  // status remains the source of truth if the migration has not run.
+  // Decision history fallback for the pre-migration path only. After
+  // migration-duplicate-intel.sql, report_decisions is RPC-written
+  // (sync_report_decision / triage_report) and direct INSERT is revoked,
+  // so a Triager cannot forge audit rows through the API.
   async function logDecision(reportId, decision, tier, reason) {
     try {
       await sb.from("report_decisions").insert({
@@ -590,6 +599,31 @@
         reason: (reason || "").slice(0, 1000),
       });
     } catch (e) { /* migration may not have run yet */ }
+  }
+  // Approve/reject web sync. Preferred path is the atomic RPC: assigned
+  // Triager only, CAS on the status the Triager saw, written reason, and
+  // the decision log in the same transaction. Pre-migration fallback is
+  // the old CAS direct update + best-effort log, clearly labelled.
+  async function syncDecision(status, tier, reason) {
+    const expected = ["submitted", "triaging", "needs_info"]
+      .includes(activeReportRow?.status) ? activeReportRow.status : null;
+    const rpc = await sb.rpc("sync_report_decision", {
+      p_report_id: activeReportRow.id, p_status: status,
+      p_tier: status === "approved" ? +tier : 0,
+      p_reason: reason, p_expected_status: expected,
+    });
+    if (!rpc.error) return { ok: true, via: "rpc" };
+    if (!/function|schema cache|Could not find/i.test(rpc.error.message || ""))
+      return { ok: false, error: rpc.error };
+    const upd = await sb.from("reports")
+      .update({ status, approved_tier: status === "approved" ? +tier : 0 })
+      .eq("id", activeReportRow.id)
+      .in("status", ["submitted", "triaging", "needs_info"])
+      .select("id");
+    if (upd.error || !upd.data?.length)
+      return { ok: false, error: upd.error || new Error("stale report") };
+    await logDecision(activeReportRow.id, status, tier, reason);
+    return { ok: true, via: "pre-migration" };
   }
   const disputeBtn = $("sbFileDispute");
   if (disputeBtn) disputeBtn.onclick = async () => {
@@ -878,7 +912,19 @@
           d.appendChild(form);
         }
       } else if(!me) {
-        d.appendChild(el("p","hint","Sign in from the header (top right) as a Hunter to submit a sealed report."));
+        const cta=el("button","btn-block","Sign in to submit a sealed report");
+        cta.type="button";
+        cta.onclick=()=>{
+          try{window.sessionStorage.setItem(RETURN_KEY,
+            "#/projects/"+encodeURIComponent(pr.slug||pr.id));}catch(e){}
+          location.hash="#/login";
+        };
+        d.append(cta, el("p","hint small",
+          "Submit opens after login + email verification, on this same project page — scope, caps and rules stay in view."));
+      } else {
+        d.appendChild(el("p","hint",
+          "You are signed in as "+(roleLabel[me.role]||me.role)+
+          " — submitting is Hunter-only, so there is no submit form here (role conflict guard)."));
       }
     }
     if(me) {
@@ -1138,7 +1184,7 @@
       if (!error) say("Project saved (policy fields need supabase/migration-platform-gaps.sql).");
     }
     if (error) { say("Project save failed: " + error.message); return; }
-    say(editingProject ? "Project saved." : "Project created. Next: set it Active, then Deploy vault from your wallet.");
+    say(editingProject ? "Project saved. Caps/Triager/Auditor lock once a vault is bound." : "Project created as Draft (server-stamped, no preset vault). Next: Deploy vault from your wallet, fund it, assign Triagers, then set Active.");
     editingProject = null; saveBtn.textContent = "Create project";
     await loadMyProjects(); await loadProjects();
   };
@@ -1183,7 +1229,7 @@
       "id,title,summary,status,created_at,updated_at,researcher_id,project_id,sealed_ask_ref," +
         "duplicate_of,assigned_to,decision_category,status_reason,fix_note,retest_count," +
         "first_triaged_at,decided_at,retest_requested_at,resolved_at,status_changed_at," +
-        "projects(name,vault_address,sla_days)",
+        "asset,category,impact,steps,root_cause,cwe_id,projects(name,vault_address,sla_days)",
       "id,title,summary,status,created_at,researcher_id,project_id,sealed_ask_ref,projects(name,vault_address,sla_days)",
       "id,title,summary,status,created_at,researcher_id,project_id,sealed_ask_ref,projects(name,vault_address)",
     ];
@@ -1194,7 +1240,7 @@
           .select(cols).order("created_at", { ascending: false })));
       } catch (e) { error = e; }
       if (!error) break;
-      if (!/duplicate_of|assigned_to|decision_category|status_reason|fix_note|retest|first_triaged|decided_at|resolved_at|status_changed|sla_days|column|schema cache/i
+      if (!/duplicate_of|assigned_to|decision_category|status_reason|fix_note|retest|first_triaged|decided_at|resolved_at|status_changed|sla_days|asset|category|impact|steps|root_cause|cwe_id|column|schema cache/i
           .test(error.message || "")) break;
     }
     if (error) {
@@ -1216,10 +1262,18 @@
     const f = $("sbReportFilter")?.value || "";
     const qf = $("sbQueueFilter")?.value || "all";
     let shown = reports.filter(r => (!f || r.status === f) &&
-      (!q || (r.title + " " + (r.projects?.name || "")).toLowerCase().includes(q)));
+      (!q || (r.title + " " + (r.projects?.name || "") + " " + (r.asset || "") +
+        " " + (r.category || "") + " " + (r.cwe_id || "")).toLowerCase().includes(q)));
     if (D) shown = D.queueSort(D.queueFilter(shown, qf, Date.now(), me.id), Date.now(), me.id);
     if (reports.length && !shown.length)
       list.textContent = "No reports match this queue/filter.";
+    const totalShown = shown.length;
+    shown = shown.slice(0, reportsShown);
+    const moreBtn = $("sbReportsMore");
+    if (moreBtn) {
+      moreBtn.hidden = totalShown <= reportsShown;
+      moreBtn.textContent = "Load more reports (" + shown.length + "/" + totalShown + ")";
+    }
     shown.forEach(r => {
       const b = document.createElement("button");
       b.type = "button";
@@ -1231,14 +1285,21 @@
         (D && D.TRIAGE_OPEN.includes(r.status) ? " · unassigned" : "");
       const dup = r.status === "duplicate" && r.duplicate_of
         ? " · duplicate of " + String(r.duplicate_of).slice(0, 8) + "…" : "";
+      const next = TI() ? TI().nextAction(r, me.role) : "";
+      const dupFlag = (me.role === "admin" || me.role === "program") && TI() &&
+        TI().possibleDuplicates(r, reports).length
+        ? " · ⚠ possible duplicate" : "";
       b.textContent = `${r.projects?.name ? r.projects.name + " · " : ""}${r.title} · ` +
-        `${D ? D.statusLabel(r.status) : r.status} · submitted ${new Date(r.created_at).toLocaleDateString()} · ${ageD}d old${sla}${asg}${dup}`;
+        `${D ? D.statusLabel(r.status) : r.status} · submitted ${new Date(r.created_at).toLocaleDateString()} · ${ageD}d old${sla}${asg}${dup}${dupFlag}` +
+        (next ? " · Next: " + next : "");
       b.onclick = () => openReport(r.id);
       list.appendChild(b);
     });
     renderDashboard();
     renderRetestTools();
     populateDuplicateOptions();
+    renderPossibleDuplicates();
+    renderSubmitIntel();
     applyGate(); // role tools follow profiles.role, refreshed on every load
   }
 
@@ -1645,6 +1706,113 @@
     await loadNotifications();
   };
 
+  function renderPossibleDuplicates() {
+    const panel = $("sbPossibleDuplicates");
+    if (!panel) return;
+    const staff = me && (me.role === "admin" || me.role === "program");
+    if (!staff || !activeReportRow || !TI()) { panel.hidden = true; panel.textContent = ""; return; }
+    const cands = TI().possibleDuplicates(activeReportRow, reports);
+    panel.hidden = false; panel.textContent = "";
+    const h = document.createElement("h4");
+    h.textContent = "Possible duplicates (human decides — score never auto-rejects)";
+    panel.appendChild(h);
+    if (!cands.length) {
+      const p = document.createElement("p"); p.className = "hint small";
+      p.textContent = "No earlier same-project report scores as a possible duplicate. " +
+        "Renaming a title does not hide one: asset, category/CWE, root cause and proof are compared.";
+      panel.appendChild(p); return;
+    }
+    cands.forEach(c => {
+      const row = document.createElement("div"); row.className = "dup-candidate";
+      const label = document.createElement("span");
+      label.textContent = c.score + "/100 " + c.band + " · " + c.report.title +
+        " · " + c.report.status + " · " + new Date(c.report.created_at).toLocaleDateString() +
+        (c.reasons.length ? " · " + c.reasons.join("; ") : "") +
+        (c.resolvedOriginal ? " · resolved original: still reproducible = bypass/new report, not duplicate" : "");
+      const acts = document.createElement("span"); acts.className = "acts";
+      const open = document.createElement("button"); open.type = "button"; open.textContent = "Open original";
+      open.onclick = () => openReport(c.report.id);
+      acts.appendChild(open);
+      if (me.role === "admin" && !c.resolvedOriginal) {
+        const use = document.createElement("button"); use.type = "button";
+        use.textContent = "Use as duplicate original";
+        use.onclick = () => {
+          if ($("sbStatusSelect")) $("sbStatusSelect").value = "duplicate";
+          populateDuplicateOptions();
+          if ($("sbDuplicateOf")) $("sbDuplicateOf").value = c.report.id;
+          if ($("sbDecisionCategory")) $("sbDecisionCategory").value = "duplicate";
+          say("Duplicate original preselected — write the reason, then Apply lifecycle status.");
+        };
+        acts.appendChild(use);
+      }
+      row.append(label, acts); panel.appendChild(row);
+    });
+  }
+
+  function submitFields() {
+    return {
+      title: $("sbTitle")?.value.trim() || "", asset: $("sbAsset")?.value.trim() || "",
+      category: $("sbCategory")?.value || "", rootCause: $("sbRootCause")?.value.trim() || "",
+      cwe: $("sbCwe")?.value.trim() || "", summary: $("sbSummary")?.value.trim() || "",
+      impact: $("sbImpact")?.value.trim() || "", steps: $("sbSteps")?.value.trim() || "",
+    };
+  }
+  function renderSubmitIntel() {
+    const prev = $("sbSubmitPreview"), quotaEl = $("sbSubmitQuota");
+    if (!prev || !me || me.role !== "researcher" || !TI()) return;
+    const f = submitFields();
+    const quality = TI().qualityChecklist(f);
+    const warnings = TI().leakageWarnings(f);
+    const ownSimilar = TI().possibleDuplicates(
+      { id: "__draft__", project_id: $("sbReportProject")?.value || null,
+        title: f.title, asset: f.asset, category: f.category, cwe_id: f.cwe,
+        root_cause: f.rootCause, impact: f.impact, summary: f.summary,
+        steps: f.steps, created_at: new Date().toISOString() },
+      reports.filter(r => r.researcher_id === me.id));
+    prev.textContent = "";
+    const h = document.createElement("h4");
+    h.textContent = "Before you sign — who sees what";
+    const cols = document.createElement("div"); cols.className = "cols";
+    const readable = document.createElement("div"); readable.className = "col";
+    readable.innerHTML = "<b>Triager will read</b>";
+    const ul1 = document.createElement("ul");
+    ["Title, asset, category/CWE", "Root cause, summary, impact, steps/proof",
+     "Attachments and report chat"].forEach(t => {
+      const li = document.createElement("li"); li.textContent = t; ul1.appendChild(li);
+    });
+    readable.appendChild(ul1);
+    const sealed = document.createElement("div"); sealed.className = "col";
+    sealed.innerHTML = "<b>Sealed on-chain</b>";
+    const ul2 = document.createElement("ul");
+    ["Claimed severity", "Ask amount — never write it in readable text",
+     "Approved tier and payout amount"].forEach(t => {
+      const li = document.createElement("li"); li.textContent = t; ul2.appendChild(li);
+    });
+    sealed.appendChild(ul2); cols.append(readable, sealed);
+    const q = document.createElement("p");
+    q.className = quality.ready ? "ok" : "warn";
+    q.textContent = "Report quality " + quality.done + "/" + quality.total + ": " +
+      quality.items.map(i => (i.ok ? "✓ " : "○ ") + i.label).join(" · ");
+    prev.append(h, cols, q);
+    warnings.forEach(w => {
+      const p = document.createElement("p"); p.className = "warn"; p.textContent = "⚠ " + w;
+      prev.appendChild(p);
+    });
+    if (ownSimilar.length) {
+      const p = document.createElement("p"); p.className = "warn";
+      p.textContent = "⚠ Similar to your own earlier report (“" + ownSimilar[0].report.title +
+        "”, " + ownSimilar[0].score + "/100). If it is the same root cause, update that thread instead of submitting again.";
+      prev.appendChild(p);
+    }
+    if (quotaEl) {
+      const quota = TI().submitQuota(reports, $("sbReportProject")?.value || null, Date.now(), me.id);
+      quotaEl.textContent = "Submit quota: " + quota.message +
+        " (server-enforced after migration-duplicate-intel.sql).";
+    }
+    // Draft autosave excludes ask/severity/files; cleared on logout/submit.
+    try { window.localStorage.setItem(DRAFT_KEY, JSON.stringify(f)); } catch (e) { /* storage off */ }
+  }
+
   async function openReport(id) {
     activeReport = id;
     activeReportRow = reports.find(r => r.id === id) || null;
@@ -1662,7 +1830,13 @@
         (activeReportRow.status === "duplicate" && activeReportRow.duplicate_of
           ? " · Duplicate of report " + String(activeReportRow.duplicate_of).slice(0, 8) + "… (first report wins)" : "") +
         (activeReportRow.fix_note ? " · Fix note: " + activeReportRow.fix_note : "") +
-        (activeReportRow.retest_count ? " · Retests: " + activeReportRow.retest_count : "");
+        (activeReportRow.retest_count ? " · Retests: " + activeReportRow.retest_count : "") +
+        (activeReportRow.asset ? " · Asset: " + activeReportRow.asset : "") +
+        (activeReportRow.category ? " · Category: " + activeReportRow.category : "") +
+        (activeReportRow.cwe_id ? " · " + activeReportRow.cwe_id.toUpperCase() : "") +
+        (activeReportRow.root_cause ? " · Root cause: " + activeReportRow.root_cause : "") +
+        (TI() && TI().nextAction(activeReportRow, me.role)
+          ? " · Next: " + TI().nextAction(activeReportRow, me.role) : "");
       det.append(h, body);
     }
     renderOnchainPanel();
@@ -1719,19 +1893,21 @@
     if (!ref) return;
     const tier = $("sbTierSelect").value;
     if (tier === "") { ocSay("Pick the approved tier above first (blind — ask stays sealed)."); return; }
+    if (($("sbDecisionReason")?.value.trim() || "").length < 3) {
+      ocSay("Write the decision reason first — every tier needs a written, audit-logged reason (impact/proof, never the ask).");
+      return;
+    }
     ocA.disabled = true;
     try {
       const r = await V().approveOnchain(ref.vault, ref.reportId, tier, ocSay);
       await audit(activeReportRow.project_id, "approve", r.tx, null);
-      await logDecision(activeReportRow.id, "approved", tier, $("sbDecisionReason")?.value.trim());
-      const syncA = await sb.from("reports")
-        .update({ status: "approved", approved_tier: +tier })
-        .eq("id", activeReportRow.id)
-        .in("status", ["submitted", "triaging", "needs_info"])
-        .select("id");
-      ocSay(syncA.error || !syncA.data?.length
-        ? "Approved blind on-chain at tier " + tier + ", but web status did not move (another action won the race) — refresh; the vault is the truth."
-        : "Approved blind on-chain at tier " + tier + " ✓ Claim = min(ask, cap). Hunter can claim now.");
+      const syncA = await syncDecision("approved", tier,
+        $("sbDecisionReason")?.value.trim() || "");
+      ocSay(!syncA.ok
+        ? "Approved blind on-chain at tier " + tier + ", but web status did not move (" +
+          (syncA.error?.message || "another action won the race") + ") — refresh; the vault is the truth."
+        : "Approved blind on-chain at tier " + tier + " ✓ Claim = min(ask, cap). Hunter can claim now." +
+          (syncA.via === "pre-migration" ? " (web sync pre-migration path)" : ""));
       await loadReports(); renderOnchainPanel();
     } catch (e) { ocSay("Approve failed: " + V().friendlyError(e)); }
     finally { ocA.disabled = false; }
@@ -1745,15 +1921,12 @@
     try {
       const r = await V().rejectOnchain(ref.vault, ref.reportId, ocSay);
       await audit(activeReportRow.project_id, "reject", r.tx, null);
-      await logDecision(activeReportRow.id, "rejected", 0, reason);
-      const syncR = await sb.from("reports")
-        .update({ status: "rejected", approved_tier: 0 })
-        .eq("id", activeReportRow.id)
-        .in("status", ["submitted", "triaging", "needs_info"])
-        .select("id");
-      ocSay(syncR.error || !syncR.data?.length
-        ? "Rejected on-chain, but web status did not move (another action won the race) — refresh; the vault is the truth."
-        : "Rejected on-chain ✓ Write the reason in the report chat.");
+      const syncR = await syncDecision("rejected", 0, reason);
+      ocSay(!syncR.ok
+        ? "Rejected on-chain, but web status did not move (" +
+          (syncR.error?.message || "another action won the race") + ") — refresh; the vault is the truth."
+        : "Rejected on-chain ✓ Write the reason in the report chat." +
+          (syncR.via === "pre-migration" ? " (web sync pre-migration path)" : ""));
       await loadReports(); renderOnchainPanel();
     } catch (e) { ocSay("Reject failed: " + V().friendlyError(e)); }
     finally { ocRej.disabled = false; }
@@ -2100,16 +2273,30 @@
     const category = $("sbCategory")?.value || "";
     const impact = $("sbImpact")?.value.trim() || "";
     const steps = $("sbSteps")?.value.trim() || "";
+    const rootCause = $("sbRootCause")?.value.trim() || "";
+    const cwe = ($("sbCwe")?.value.trim() || "").toLowerCase();
     const summary = [$("sbSummary").value.trim(),
       asset && "Asset: " + asset, category && "Category: " + category,
+      cwe && "CWE: " + cwe.toUpperCase(),
+      rootCause && "Root cause: " + rootCause,
       impact && "Impact: " + impact, steps && "Steps/proof: " + steps]
       .filter(Boolean).join("\n");
     const subSay = t => { const el = $("sbSubmitStatus"); if (el) el.textContent = t; say(t); };
     if (title.length < 3) { subSay("Report title needs at least 3 characters."); return; }
     if (!asset) { subSay("Affected asset is required (contract / URL / function)."); return; }
+    if (rootCause.length < 20) { subSay("Root cause / broken invariant is required (at least 20 characters) — duplicates are judged on it, not the title."); return; }
+    if (cwe && !/^cwe-[0-9]{1,5}$/.test(cwe)) { subSay("CWE must look like CWE-841, or leave it empty."); return; }
+    if (TI()) {
+      const leaks = TI().leakageWarnings({ title, summary, impact, steps, rootCause });
+      if (leaks.length) { subSay(leaks[0]); return; }
+    }
     if (steps.length < 10) { subSay("Steps to reproduce / proof are required (at least 10 characters)."); return; }
     const projectId = $("sbReportProject")?.value;
     if (!projectId) { subSay("Pick a project first — reports are bound to one project."); return; }
+    if (TI()) {
+      const quota = TI().submitQuota(reports, projectId, Date.now(), me.id);
+      if (quota.blocked) { subSay(quota.message); return; }
+    }
     const project = projects.find(pr => pr.id === projectId);
     if (!project) { subSay("Project not found — refresh the directory."); return; }
     if (!project.vault_address) { subSay("This project has no vault yet. The Project Owner must Deploy vault + Fund first — pick another project."); return; }
@@ -2132,8 +2319,14 @@
       // 2) Then the web report, bound to the on-chain id. No plain ask stored.
       let ins = await sb.from("reports")
         .insert({ researcher_id: me.id, project_id: projectId, title, summary,
-                  asset, category, impact, steps, sealed_ask_ref: sealedRef })
+                  asset, category, impact, steps, root_cause: rootCause, cwe_id: cwe,
+                  sealed_ask_ref: sealedRef })
         .select("id").single();
+      if (ins.error && /root_cause|cwe_id/.test(ins.error.message))
+        ins = await sb.from("reports")
+          .insert({ researcher_id: me.id, project_id: projectId, title, summary,
+                    asset, category, impact, steps, sealed_ask_ref: sealedRef })
+          .select("id").single();
       if (ins.error && /asset|category|impact|steps/.test(ins.error.message))
         ins = await sb.from("reports")
           .insert({ researcher_id: me.id, project_id: projectId, title, summary, sealed_ask_ref: sealedRef })
@@ -2154,12 +2347,50 @@
         catch (e) { attachNote += " Attachment " + f.name + " failed: " + e.message; }
       }
       if (files.length && !attachNote) attachNote = " " + files.length + " attachment(s) uploaded ✓";
-      ["sbTitle","sbSummary","sbAsset","sbImpact","sbSteps","sbAsk","sbReportFiles"].forEach(id => { if ($(id)) $(id).value = ""; });
+      ["sbTitle","sbSummary","sbAsset","sbImpact","sbSteps","sbRootCause","sbCwe","sbAsk","sbReportFiles"].forEach(id => { if ($(id)) $(id).value = ""; });
+      try { window.localStorage.removeItem(DRAFT_KEY); } catch (e) { /* storage off */ }
+      renderSubmitIntel();
       subSay("Sealed report submitted on-chain (#" + oc.reportId + ") and saved ✓" + attachNote + " Track it and chat with the Triager on your Hunter page.");
       await loadReports();
       await openReport(data.id);
     } catch (e) { subSay("Submit failed: " + V().friendlyError(e)); }
     finally { btn.disabled = false; }
+  };
+
+  ["sbTitle","sbAsset","sbCategory","sbRootCause","sbCwe","sbSummary","sbImpact","sbSteps","sbReportProject"]
+    .forEach(id => {
+      const el = $(id);
+      if (el) el.addEventListener("input", renderSubmitIntel);
+      if (el) el.addEventListener("change", renderSubmitIntel);
+    });
+  try {
+    const draft = JSON.parse(window.localStorage.getItem(DRAFT_KEY) || "null");
+    if (draft && me === null) {
+      // Restored only into the form; gate keeps it hidden until login,
+      // and logout clears it. Ask/severity are never drafted.
+      const map = { sbTitle: draft.title, sbAsset: draft.asset, sbCategory: draft.category,
+        sbRootCause: draft.rootCause, sbCwe: draft.cwe, sbSummary: draft.summary,
+        sbImpact: draft.impact, sbSteps: draft.steps };
+      Object.keys(map).forEach(id => { if ($(id) && map[id]) $(id).value = map[id]; });
+    }
+  } catch (e) { /* storage off / bad draft */ }
+  const reportsMoreBtn = $("sbReportsMore");
+  if (reportsMoreBtn) reportsMoreBtn.onclick = () => { reportsShown += 20; loadReports(); };
+  ["sbReportSearch","sbReportFilter","sbQueueFilter"].forEach(id => {
+    const el = $(id);
+    if (el) el.addEventListener("input", () => { reportsShown = 20; });
+    if (el) el.addEventListener("change", () => { reportsShown = 20; });
+  });
+  const exportBtn = $("sbExportReports");
+  if (exportBtn) exportBtn.onclick = () => {
+    if (!me || !TI()) return;
+    const blob = new Blob([TI().reportsCsv(reports)], { type: "text/csv" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = "sealedscope-reports.csv";
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+    say("Exported " + reports.length + " report(s) as CSV — metadata only, no amounts.");
   };
 
   const projectChatSendBtn = $("sbProjectChatSend");
