@@ -256,12 +256,15 @@
     if (!copy || !result || copy.dataset.shellGated) return;
     copy.dataset.shellGated = "1";
     copy.disabled = true;
+    copy.textContent = "Copy share link — verify first";
     copy.title = "Verify first — then copy the share link";
     new MutationObserver(function () {
       var t = result.textContent || "";
       var pass = /verified|binding (ok|matches|valid)|✓/i.test(t) &&
                  !/fail|mismatch|invalid|✕/i.test(t);
       copy.disabled = !pass;
+      copy.textContent = pass ? "Copy share link"
+                              : "Copy share link — verify first";
       copy.title = pass ? "Copy the verified share link"
                         : "Verify first — then copy the share link";
     }).observe(result, { childList: true, characterData: true, subtree: true });

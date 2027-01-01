@@ -357,3 +357,37 @@ roles, revoke scoped) with RLS + cross-project/self-grant/alt/
 race tests — spec agreed by Salsa/Villain, not yet live. UI warns
 approvers honestly until then. Screenshot QA desktop+mobile still
 required before any clean/perfect claim.
+
+## Shell v18 (2027-01-02) — review fixes before push, forward
+Review gate before push (Yopi: check the review first). v18 final
+layer: footer logo+wordmark first with tagline under it and columns
+after, same order desktop/mobile and app/Privacy; Opportunities grid
+and lone card fill the full shell (v17 880px lone card overridden),
+project scope/description wrap anywhere with no truncation; Home
+split cards compact (no tall void); How gap closed and FAQ rows
+compact with empty search status hidden; Privacy text column uses
+full card width; Verify "Copy share link — verify first" disabled
+state stays readable (dashed, full opacity, reason in label);
+Leaderboard empty state shows honest dashed rank placeholders
+#1/#2/#3 open — no fake Hunters, amounts sealed. Screenshot QA
+desktop+mobile still required before any clean/perfect claim.
+Mobile priority in v18 (320–430px, all POVs, desktop untouched):
+one sticky header row (logo | hamburger signed-in/detail/auth |
+bell/avatar or solid Sign in, GitHub/CmdK/wallet hidden), no
+duplicate nav (signed-out public bottom-nav only, signed-in/detail/
+auth hamburger only), bottom nav + detail CTA sticky above
+safe-area with content reserve, cards/forms single column with
+44px targets and 16px inputs, tables become cards, rank rows
+compact, project tabs 3×2, footer stacked logo-first. Desktop and
+mobile are equal priority; screenshot QA both before clean claim.
+Breakpoint flexibility 320-1920 (review blocker): bottom nav is
+phone-only (<=640px) — v18 first cut showed it display:grid at
+641-899px with the hamburger hidden, so tablet got a stretched
+phone bar as its only nav. Tablet 641-899px keeps hamburger +
+page-nav (closed by default, opens as a column; Privacy page-nav
+row, it has no toggle), auth/verify keep the hamburger on phones
+(bottom nav hidden there, nav never disappears), narrow desktop
+900-1100px drops quiet GitHub/Search so brand + page-nav + Sign in
+fit one row, and html/body overflow-x clip + media max-width guard
+every width. Proven by test/shell-v18-cascade.test.js (real cascade
+simulation at 320/390/640/641/768/899/900/1024/1280/1920).

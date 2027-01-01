@@ -34,7 +34,7 @@ for (const dir of ["frontend", "docs"]) {
   ok(privacy.includes('data-auth="signed-out"') &&
      privacy.includes('class="header-signin" href="index.html#/login"') &&
      privacy.includes('class="bottom-nav"') &&
-     privacy.includes("shell.js?v=20270102-shellv17"),
+     privacy.includes("shell.js?v=20270102-shellv18"),
      dir + ": privacy signed-out shell + bottom nav + shell.js");
   ok(html.includes("formula-caps") && html.includes("Ask 900") &&
      v.includes(".formula-caps{display:grid"),
@@ -54,10 +54,10 @@ for (const dir of ["frontend", "docs"]) {
      html.includes("footer-brand") && privacy.includes("footer-brand") &&
      v.includes("footer.site-footer{display:grid!important"),
      dir + ": structured footer logo+columns both pages");
-  ok(html.includes("styles.css?v=20270102-shellv17") &&
-     privacy.includes("styles.css?v=20270102-shellv17") &&
-     html.includes("shell.js?v=20270102-shellv17"),
-     dir + ": cache-bust shellv17");
+  ok(html.includes("styles.css?v=20270102-shellv18") &&
+     privacy.includes("styles.css?v=20270102-shellv18") &&
+     html.includes("shell.js?v=20270102-shellv18"),
+     dir + ": cache-bust shellv18");
 }
 console.log(`shell-v16: ${pass} PASS, ${fail} FAIL`);
 process.exit(fail ? 1 : 0);

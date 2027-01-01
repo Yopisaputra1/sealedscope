@@ -67,10 +67,10 @@ for (const dir of ["frontend", "docs"]) {
   ok(v.includes("@media(max-width:899px)") &&
      v.includes(".project-row-head{display:none!important}"),
      dir + ": table cards below 900, no truncation");
-  ok(html.includes("styles.css?v=20270102-shellv17") &&
-     privacy.includes("styles.css?v=20270102-shellv17") &&
-     html.includes("shell.js?v=20270102-shellv17"),
-     dir + ": cache-bust shellv17");
+  ok(html.includes("styles.css?v=20270102-shellv18") &&
+     privacy.includes("styles.css?v=20270102-shellv18") &&
+     html.includes("shell.js?v=20270102-shellv18"),
+     dir + ": cache-bust shellv18");
 }
 const design = fs.readFileSync(path.join(root, "DESIGN.md"), "utf8");
 ok(design.includes("Shell v17") && design.includes("membership model"),

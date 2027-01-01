@@ -1320,6 +1320,15 @@
      ["Rank is reputation only","Ask, tier and payout stay sealed."]]
      .forEach(([t,b])=>{ const li=el("li");
        li.append(el("b",null,t),el("span",null,b)); steps.appendChild(li); });
+    const ranks=el("ol","lb-rank-placeholders");
+    ranks.setAttribute("aria-label","Open leaderboard ranks");
+    [["1","Open rank #1","First valid report takes it"],
+     ["2","Open rank #2","10 pts per valid report"],
+     ["3","Open rank #3","Amounts stay sealed"]]
+     .forEach(([n,t,b])=>{ const li=el("li");
+       li.append(el("span","rank-badge",n),el("b",null,t),el("span",null,b));
+       ranks.appendChild(li); });
+    box.insertBefore(ranks,box.querySelector(".empty-cta-row"));
     box.insertBefore(steps,box.querySelector(".empty-cta-row"));
     return box;
   }

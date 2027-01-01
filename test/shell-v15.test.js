@@ -46,8 +46,8 @@ for (const dir of ["frontend", "docs"]) {
      privacy.includes('class="page-nav"') &&
      privacy.includes('class="mode-bar"'),
      dir + ": privacy header identical shell (brand/nav/Sign in/banner)");
-  ok(html.includes("styles.css?v=20270102-shellv17") &&
-     privacy.includes("styles.css?v=20270102-shellv17"),
+  ok(html.includes("styles.css?v=20270102-shellv18") &&
+     privacy.includes("styles.css?v=20270102-shellv18"),
      dir + ": cache-bust shellv15");
   ok(v.includes("padding-bottom:calc(var(--bottomnav-h)") &&
      v.includes("padding-bottom:calc(104px"),

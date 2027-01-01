@@ -59,9 +59,9 @@ for (const dir of ["frontend", "docs"]) {
        dir + ": logo contrast " + name);
   ok(v12.includes(".brand-mark{width:30px;height:30px}"),
      dir + ": logo mark larger");
-  ok(html.includes("styles.css?v=20270102-shellv17") &&
+  ok(html.includes("styles.css?v=20270102-shellv18") &&
      html.includes("pages.js?v=20270102-screenshotv12") &&
-     html.includes("supabase-app.js?v=20270102-shellv17"),
+     html.includes("supabase-app.js?v=20270102-shellv18"),
      dir + ": cache-bust qapolish");
 }
 console.log("screenshot-v12:", pass, "PASS,", fail, "FAIL");

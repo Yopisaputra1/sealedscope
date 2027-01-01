@@ -193,16 +193,16 @@ for (const dir of ["frontend", "docs"]) {
   ok(computed(rules, meta(true, false), "display", "") === "flex",
      dir + ": opp-meta shows once watch note exists");
 
-  // Blocker 2: modern.js cache-bust matches the shellv17 bundle.
-  ok(html.includes('modern.js?v=20270102-shellv17') &&
+  // Blocker 2: modern.js cache-bust matches the shellv18 bundle.
+  ok(html.includes('modern.js?v=20270102-shellv18') &&
      !html.includes("immunefilogin"),
-     dir + ": modern.js cache-bust shellv17");
+     dir + ": modern.js cache-bust shellv18");
   // Files changed by the v17 batch share one bust; untouched files
   // keep their older bust on purpose.
   const bundle = ["styles.css", "dashboard.js", "trio-ideas.js",
                   "supabase-app.js", "shell.js", "modern.js"];
-  ok(bundle.every(f => html.includes(f + "?v=20270102-shellv17")),
-     dir + ": v17 bundle cache-bust uniform shellv17");
+  ok(bundle.every(f => html.includes(f + "?v=20270102-shellv18")),
+     dir + ": v17 bundle cache-bust uniform shellv18");
 }
 console.log(`shell-v17-cascade: ${pass} PASS, ${fail} FAIL`);
 process.exit(fail ? 1 : 0);
