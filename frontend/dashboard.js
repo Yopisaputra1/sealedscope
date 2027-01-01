@@ -668,6 +668,296 @@
     return null;
   }
 
+
+  // ---- Immunefi logged-in reference, adapted to sealed payouts ----
+  // My Submissions filters read only lifecycle metadata. Claimed
+  // severity/ask/tier are FHE-sealed and are never fetched for a
+  // filter: the Hunter may keep a device-local severity label for
+  // their own submissions (never sent to the server), and only that
+  // label can be filtered. Mediation = the existing dispute lane
+  // (one appeal, second reviewer); payout = claim state only.
+  var SEVERITY_LABELS = { "1": "Low", "2": "Medium", "3": "High", "4": "Critical" };
+  function payoutState(report) {
+    if (!report) return "none";
+    if (report.status === "approved") return "ready";
+    if (report.status === "claimed") return "collected";
+    return "none";
+  }
+  function mediationState(report, disputesByReport) {
+    var d = report && disputesByReport ? disputesByReport[report.id] : null;
+    if (!d) return "none";
+    return d.status === "open" ? "open" : "resolved";
+  }
+  function filterSubmissions(reports, f, disputesByReport, severityLabels) {
+    f = f || {};
+    var q = String(f.query || "").trim().toLowerCase();
+    return (reports || []).filter(function (r) {
+      if (f.status && r.status !== f.status) return false;
+      if (f.projectId && r.project_id !== f.projectId) return false;
+      if (f.payout && payoutState(r) !== f.payout) return false;
+      if (f.mediation && mediationState(r, disputesByReport) !== f.mediation) return false;
+      if (f.severity) {
+        var label = severityLabels ? String(severityLabels[r.id] || "") : "";
+        if (f.severity === "unlabelled" ? !!label : label !== f.severity) return false;
+      }
+      if (q && (String(r.title || "") + " " + projectName(r) + " " +
+        String(r.asset || "") + " " + String(r.category || "") + " " +
+        String(r.cwe_id || "")).toLowerCase().indexOf(q) === -1) return false;
+      return true;
+    });
+  }
+  function submissionCounts(reports, disputesByReport) {
+    var out = { total: (reports || []).length, payoutReady: 0,
+      payoutCollected: 0, mediationOpen: 0, mediationResolved: 0 };
+    (reports || []).forEach(function (r) {
+      if (payoutState(r) === "ready") out.payoutReady++;
+      if (payoutState(r) === "collected") out.payoutCollected++;
+      if (mediationState(r, disputesByReport) === "open") out.mediationOpen++;
+      if (mediationState(r, disputesByReport) === "resolved") out.mediationResolved++;
+    });
+    return out;
+  }
+
+  // Drafts are device-local, per account, readable fields only.
+  // Ask, claimed severity and files are never drafted (sealed /
+  // binary); a draft is a writing aid, not a submission, and it is
+  // cleared on sign-out like the single autosave before it.
+  var DRAFT_LIMIT = 10;
+  var DRAFT_FIELDS = ["title", "asset", "category", "rootCause", "cwe",
+    "summary", "impact", "steps"];
+  function normalizeDraft(draft) {
+    if (!draft || typeof draft !== "object") return null;
+    var out = { id: String(draft.id || "").slice(0, 80),
+      projectId: /^[0-9a-f-]{36}$/i.test(String(draft.projectId || ""))
+        ? String(draft.projectId) : "",
+      updatedAt: Number.isFinite(Number(draft.updatedAt)) ? Number(draft.updatedAt) : 0 };
+    DRAFT_FIELDS.forEach(function (k) {
+      out[k] = String(draft[k] || "").slice(0, k === "steps" ? 5000 : 2000);
+    });
+    out.title = out.title.slice(0, 200); out.asset = out.asset.slice(0, 500);
+    out.cwe = out.cwe.slice(0, 12); out.category = out.category.slice(0, 80);
+    var hasText = DRAFT_FIELDS.some(function (k) { return out[k].trim(); });
+    return hasText ? out : null;
+  }
+  function parseDrafts(raw) {
+    var rows;
+    try { rows = JSON.parse(raw || "[]"); } catch (e) { return []; }
+    if (!Array.isArray(rows)) return [];
+    var seen = {}, out = [];
+    rows.forEach(function (r) {
+      var d = normalizeDraft(r);
+      if (d && d.id && !seen[d.id]) { seen[d.id] = true; out.push(d); }
+    });
+    return out.sort(function (a, b) { return b.updatedAt - a.updatedAt; })
+      .slice(0, DRAFT_LIMIT);
+  }
+  function upsertDraft(drafts, draft) {
+    var d = normalizeDraft(draft);
+    if (!d || !d.id) return null;
+    var rows = (drafts || []).filter(function (x) { return x.id !== d.id; });
+    rows.unshift(d);
+    return rows.slice(0, DRAFT_LIMIT);
+  }
+  function removeDraft(drafts, id) {
+    return (drafts || []).filter(function (x) { return x.id !== id; });
+  }
+  function draftTitle(draft) {
+    return String(draft && draft.title || "").trim() || "Untitled draft";
+  }
+
+  // Welcome guide: role-specific next steps from real state only.
+  // No credits, no KYC, no fake completion — each step is done only
+  // when the account/product state actually shows it.
+  function welcomeSteps(role, state) {
+    state = state || {};
+    if (role === "program") return [
+      { label: "Create a project", done: !!state.hasProject, hash: "#/program" },
+      { label: "Deploy and fund its vault", done: !!state.hasVault, hash: "#/program" },
+      { label: "Approve and assign a Triager", done: !!state.hasTriager, hash: "#/program" },
+      { label: "Read incoming reports (asks stay sealed)", done: !!state.hasReports, hash: "#/program" }];
+    if (role === "admin") return [
+      { label: "Get assigned to a project", done: !!state.hasProject, hash: "#/admin" },
+      { label: "Work the blind queue by SLA", done: !!state.hasReports, hash: "#/admin" },
+      { label: "Decide with a written reason", done: !!state.hasDecision, hash: "#/admin" },
+      { label: "Resolve mediation as second reviewer", done: !!state.hasMediation, hash: "#/disputes" }];
+    if (role === "auditor") return [
+      { label: "Open the Auditor page (wallet only)", done: true, hash: "#/auditor" },
+      { label: "Verify the receipt binding", done: false, hash: "#/receipt" },
+      { label: "Decrypt receipt only — severity, ask and tier stay sealed", done: false, hash: "#/auditor" }];
+    return [
+      { label: "Save your payout wallet in Settings", done: !!state.hasWallet, hash: "#/settings" },
+      { label: "Pick an in-scope project and target", done: !!state.hasProject, hash: "#/projects" },
+      { label: "Submit a sealed report", done: !!state.hasReports, hash: "#/researcher" },
+      { label: "Claim once when approved", done: !!state.hasClaim, hash: "#/researcher" }];
+  }
+
+
+  // ---- Managed triage (Owner/Triager, Auditor read-only) ----
+  // Signals are triage aids, never auto-decisions: spam/scope flags
+  // come from readable metadata only. Claimed severity stays sealed,
+  // so staff filter by bug category + decision category instead.
+  function normText(v) {
+    return String(v || "").toLowerCase().replace(/[^a-z0-9./:_-]+/g, " ")
+      .replace(/\s+/g, " ").trim();
+  }
+  function scopeState(report) {
+    var pr = report && report.projects || {};
+    var asset = normText(report && report.asset);
+    if (!asset || (!pr.scope && !pr.out_of_scope)) return "unknown";
+    var match = function (text, kind) {
+      return scopeTargets(text, "").filter(function (t) { return t.kind === kind; })
+        .some(function (t) {
+          var target = normText(t.target);
+          return target.length > 2 &&
+            (asset.indexOf(target) !== -1 || target.indexOf(asset) !== -1);
+        });
+    };
+    if (match(pr.out_of_scope, "in")) return "out";
+    if (match(pr.scope, "in")) return "in";
+    return "unknown";
+  }
+  function triageSignal(report, reports, disputesByReport, now) {
+    now = now || Date.now();
+    var reasons = [], score = 0;
+    var steps = String(report && report.steps || "").trim();
+    var root = String(report && report.root_cause || "").trim();
+    var summary = String(report && report.summary || "").trim();
+    if (steps.length < 80) { score += 25; reasons.push("thin proof/steps"); }
+    if (root.length < 40) { score += 20; reasons.push("thin root cause"); }
+    if (summary.length < 40) { score += 15; reasons.push("thin summary"); }
+    if (!String(report && report.cwe_id || "").trim()) { score += 10; reasons.push("no CWE"); }
+    if (!String(report && report.asset || "").trim()) { score += 20; reasons.push("no asset/target"); }
+    var dupRisk = (reports || []).some(function (r) {
+      return r && report && r.id !== report.id &&
+        r.project_id === report.project_id &&
+        normText(r.asset) && normText(r.asset) === normText(report.asset) &&
+        normText(r.category) === normText(report.category) &&
+        Date.parse(r.created_at || "") < Date.parse(report.created_at || "");
+    });
+    if (dupRisk) { score += 25; reasons.push("same asset+category as an earlier report"); }
+    var sla = slaState(report, now);
+    var mediation = mediationState(report, disputesByReport);
+    var escalateReasons = [];
+    if (sla === "overdue") escalateReasons.push("SLA overdue");
+    if (isOpen(report && report.status) && report && !report.assigned_to &&
+        TRIAGE_OPEN.indexOf(report.status) !== -1) escalateReasons.push("unassigned");
+    if (mediation === "open") escalateReasons.push("mediation open");
+    return { spamScore: Math.min(100, score), spamRisk: score >= 50,
+      spamReasons: reasons, duplicateRisk: dupRisk,
+      scope: scopeState(report), sla: sla, mediation: mediation,
+      payout: payoutState(report),
+      escalate: escalateReasons.length > 0, escalateReasons: escalateReasons,
+      reopenable: !!report && ["approved", "resolved"].indexOf(report.status) !== -1 };
+  }
+  var MANAGED_LANES = ["spam", "out_of_scope", "in_scope", "duplicate_risk",
+    "sla_overdue", "sla_due_soon", "escalate", "reopen", "mediation_open",
+    "unassigned"];
+  function managedFilter(reports, lane, category, disputesByReport, now) {
+    return (reports || []).filter(function (r) {
+      if (category && String(r.category || "") !== category) return false;
+      if (!lane) return true;
+      var sig = triageSignal(r, reports, disputesByReport, now);
+      if (lane === "spam") return sig.spamRisk;
+      if (lane === "out_of_scope") return sig.scope === "out" ||
+        r.decision_category === "not_applicable";
+      if (lane === "in_scope") return sig.scope === "in";
+      if (lane === "duplicate_risk") return sig.duplicateRisk || r.status === "duplicate";
+      if (lane === "sla_overdue") return sig.sla === "overdue";
+      if (lane === "sla_due_soon") return sig.sla === "due_soon";
+      if (lane === "escalate") return sig.escalate;
+      if (lane === "reopen") return sig.reopenable;
+      if (lane === "mediation_open") return sig.mediation === "open";
+      if (lane === "unassigned") return isOpen(r.status) && !r.assigned_to;
+      return true;
+    });
+  }
+  function managedMetrics(reports, projects, disputesByReport, now) {
+    now = now || Date.now();
+    var rows = reports || [], prs = projects || [];
+    var sig = rows.map(function (r) {
+      return triageSignal(r, rows, disputesByReport, now); });
+    var decided = rows.filter(function (r) { return isDecided(r.status); });
+    var valid = rows.filter(function (r) { return isValid(r.status); });
+    var own = ownerSummary(rows, prs, now);
+    return {
+      total: rows.length,
+      open: rows.filter(function (r) { return isOpen(r.status); }).length,
+      overdue: sig.filter(function (x) { return x.sla === "overdue"; }).length,
+      dueSoon: sig.filter(function (x) { return x.sla === "due_soon"; }).length,
+      unassigned: rows.filter(function (r) {
+        return isOpen(r.status) && !r.assigned_to; }).length,
+      spamRisk: sig.filter(function (x) { return x.spamRisk; }).length,
+      outOfScope: sig.filter(function (x) { return x.scope === "out"; }).length,
+      duplicateRisk: sig.filter(function (x) { return x.duplicateRisk; }).length,
+      escalate: sig.filter(function (x) { return x.escalate; }).length,
+      reopenable: sig.filter(function (x) { return x.reopenable; }).length,
+      mediationOpen: sig.filter(function (x) { return x.mediation === "open"; }).length,
+      validRate: decided.length ? valid.length / decided.length : null,
+      slaBreachRate: own.slaBreachRate,
+      avgFirstResponseHours: own.avgFirstResponseHours,
+      vaults: prs.filter(function (p) { return !!p.vault_address; }).length,
+      noVault: prs.filter(function (p) { return !p.vault_address; }).length,
+      paused: prs.filter(function (p) {
+        return p.submissions_open === false || p.status === "paused"; }).length,
+      payoutReady: sig.filter(function (x) { return x.payout === "ready"; }).length,
+      payoutCollected: sig.filter(function (x) { return x.payout === "collected"; }).length
+    };
+  }
+  // Quick-action templates fill fields for human review — they never
+  // auto-approve/reject/claim. Spam/scope templates still need the
+  // Triager to check proof and press Apply with the written reason.
+  var TRIAGE_TEMPLATES = [
+    { id: "needs_info", label: "Request more info", status: "needs_info",
+      category: "needs_info",
+      reason: "Needs more info: please add exact steps, affected target, and dummy/testnet proof so impact can be judged blind.",
+      chat: "Thanks for the report. Please add exact reproduction steps, the affected target, and dummy/testnet proof. Never post amounts or secrets here." },
+    { id: "spam_informative", label: "Spam / informative (review first)", status: "rejected",
+      category: "informative",
+      reason: "Informative / low-signal: no reproducible in-scope impact shown in the proof provided. Reopen via appeal with new evidence if impact can be demonstrated.",
+      chat: "This looks informative/low-signal from the proof provided. If you can demonstrate in-scope impact with dummy/testnet proof, appeal with that new evidence." },
+    { id: "out_of_scope", label: "Out of scope (review first)", status: "rejected",
+      category: "not_applicable",
+      reason: "Out of scope: the affected target is not listed in the published in-scope targets for this program.",
+      chat: "The affected target does not appear in the published in-scope list. If you believe it is in scope, point to the exact scope line in an appeal." },
+    { id: "duplicate", label: "Duplicate (link original)", status: "duplicate",
+      category: "duplicate",
+      reason: "Duplicate of the first valid report of the same root cause (linked original). First report wins.",
+      chat: "This matches the root cause of an earlier report, so it is marked duplicate of that original. A different root cause needs a new report." },
+    { id: "escalate", label: "Escalate (SLA / unassigned / mediation)", status: "triaging",
+      category: "",
+      reason: "Escalated for managed triage: SLA, assignment or mediation needs a second look now.",
+      chat: "Escalating this report for a second look now — SLA/assignment/mediation is being checked. No amount or secret is needed from you." },
+    { id: "reopen", label: "Reopen approved/resolved", status: "triaging",
+      category: "",
+      reason: "Reopened: new evidence / overturned mediation / second-reviewer check requires re-triage. Original decision stays in the audit timeline.",
+      chat: "Reopening this report for re-triage based on the new evidence/mediation outcome. The original decision remains in the audit timeline." },
+    { id: "mediation_help", label: "Mediation request help", status: "",
+      category: "",
+      reason: "",
+      chat: "Mediation help: one appeal per report with new evidence; a second reviewer (not the original decider) resolves it in the Dispute Center. Please state what changed, link the proof, and never post amounts or secrets." },
+    { id: "vault_check", label: "Vault check", status: "", category: "",
+      reason: "",
+      chat: "Vault check requested: caps, Triager/Auditor wallets and claim binding are being verified from public chain data. Amounts stay sealed." },
+    { id: "auditor_receipt", label: "Auditor receipt request", status: "", category: "",
+      reason: "",
+      chat: "Auditor receipt request: please share the vault address, on-chain report ID and claim tx hash. The auditor can verify binding publicly and decrypt receipt only — severity, ask and tier stay sealed." }
+  ];
+  function triageTemplate(id) {
+    return TRIAGE_TEMPLATES.filter(function (t) { return t.id === id; })[0] || null;
+  }
+  function quickActionsFor(role, report, disputesByReport) {
+    var sig = report ? triageSignal(report, [report], disputesByReport) : null;
+    if (role === "auditor") return ["vault_check", "auditor_receipt", "mediation_help"];
+    if (role === "program") return ["escalate", "mediation_help", "vault_check", "needs_info"];
+    if (role === "admin") {
+      var out = ["needs_info", "spam_informative", "out_of_scope", "duplicate",
+        "escalate", "mediation_help", "vault_check"];
+      if (sig && sig.reopenable) out.splice(5, 0, "reopen");
+      return out;
+    }
+    return ["mediation_help"];
+  }
+
   var api = {
     OPEN: OPEN, TRIAGE_OPEN: TRIAGE_OPEN, DECIDED: DECIDED, VALID: VALID,
     LABELS: LABELS, isOpen: isOpen, isDecided: isDecided, isValid: isValid,
@@ -692,7 +982,17 @@
     sortReports: sortReports, VIEW_LIMIT: VIEW_LIMIT,
     normalizeView: normalizeView, parseViews: parseViews,
     upsertView: upsertView, NOTE_MAX: NOTE_MAX, noteError: noteError,
-    summarize: summarize, ownerSummary: ownerSummary
+    summarize: summarize, ownerSummary: ownerSummary,
+    SEVERITY_LABELS: SEVERITY_LABELS, payoutState: payoutState,
+    mediationState: mediationState, filterSubmissions: filterSubmissions,
+    submissionCounts: submissionCounts, DRAFT_LIMIT: DRAFT_LIMIT,
+    normalizeDraft: normalizeDraft, parseDrafts: parseDrafts,
+    upsertDraft: upsertDraft, removeDraft: removeDraft,
+    draftTitle: draftTitle, welcomeSteps: welcomeSteps,
+    scopeState: scopeState, triageSignal: triageSignal,
+    MANAGED_LANES: MANAGED_LANES, managedFilter: managedFilter,
+    managedMetrics: managedMetrics, TRIAGE_TEMPLATES: TRIAGE_TEMPLATES,
+    triageTemplate: triageTemplate, quickActionsFor: quickActionsFor
   };
   global.SealedScopeDashboard = api;
   if (typeof module !== "undefined" && module.exports) module.exports = api;

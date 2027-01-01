@@ -17,7 +17,8 @@
     { id: "auditor", label: "Auditor", hint: "Wallet-only receipt decrypt", hash: "#/auditor", keys: "auditor decrypt receipt wallet" },
     { id: "disputes", label: "Dispute Center", hint: "Appeals, second reviewer", hash: "#/disputes", keys: "disputes appeals" },
     { id: "notifications", label: "Notifications", hint: "Reports, messages, status", hash: "#/notifications", keys: "notifications alerts inbox" },
-    { id: "profile", label: "My profile", hint: "Name, wallet, email alerts", hash: "#/profile", keys: "profile settings wallet" },
+    { id: "profile", label: "My profile", hint: "Name, wallet, email alerts", hash: "#/profile", keys: "profile wallet" },
+    { id: "settings", label: "Settings", hint: "Profile, wallets, payments", hash: "#/settings", keys: "settings profile wallets payments payout" },
     { id: "program", label: "Project Owner", hint: "Create, deploy, fund, assign", hash: "#/program", keys: "owner program dashboard" },
     { id: "admin", label: "Triager", hint: "Blind triage queue", hash: "#/admin", keys: "triager admin queue" },
     { id: "researcher", label: "Hunter", hint: "My reports and claims", hash: "#/researcher", keys: "hunter researcher reports" }
@@ -101,6 +102,8 @@
     doc.querySelectorAll("[data-nav-page]").forEach(function (a) {
       if (!a.hidden) ids.push(a.getAttribute("data-nav-page"));
     });
+    if (doc.body.dataset.auth === "signed-in")
+      ids.push("profile", "settings", "notifications", "disputes");
     return ids;
   }
   function paint() {
@@ -237,12 +240,15 @@
     });
   });
 
-  // ---------- submit wizard progress (3 steps, real fields) ----------
+  // ---------- submit wizard progress (4 steps, real fields) ----------
+  // Immunefi logged-in pattern: project + asset/target first, then
+  // bug, proof, sealed numbers. Target picker fills the asset.
   var wizard = doc.getElementById("submitWizard");
   var form = doc.getElementById("sbNewReport");
   if (wizard && form) {
     var steps = [
-      { label: "The bug", ids: ["sbTitle", "sbAsset", "sbRootCause"] },
+      { label: "Project & target", ids: ["sbReportProject", "sbAsset"] },
+      { label: "The bug", ids: ["sbTitle", "sbRootCause"] },
       { label: "Proof", ids: ["sbSteps"] },
       { label: "Sealed numbers", ids: ["sbAsk"] }
     ];
@@ -270,6 +276,7 @@
         "Submit progress: " + p.done + " of " + p.total + " steps ready");
     }
     form.addEventListener("input", paintWizard);
+    form.addEventListener("change", paintWizard);
     paintWizard();
   }
 })(typeof window !== "undefined" ? window : globalThis);

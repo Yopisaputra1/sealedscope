@@ -42,6 +42,8 @@
                   sub: "New reports, messages and status changes — click one to open it." },
     profile:    { title: "My profile — SealedScope", heading: "My profile.",
                   sub: "Your name, wallet address and email alerts — amounts never appear here." },
+    settings:   { title: "Settings — SealedScope", heading: "Settings.",
+                  sub: "Profile, wallets and payments — no paid credits, no KYC form, amounts stay sealed." },
     disputes:   { title: "Dispute Center — SealedScope", heading: "Dispute Center.",
                   sub: "Appeals in one place — second reviewer resolves, amounts stay sealed." },
     receipt:    { title: "Verify receipt — SealedScope", heading: "Verify receipt.",
@@ -69,7 +71,7 @@
     "how-page": ["how"],
     "leaderboard-page": ["leaderboard"],
     "notifications-page": ["notifications"],
-    "profile-page": ["profile"],
+    "profile-page": ["profile", "settings"],
     "disputes-page": ["disputes"],
     "receipt-page": ["receipt"],
     "project-directory": ["projects"],
@@ -108,7 +110,7 @@
   function resolvePage(page) {
     // Notifications live on their own page, login only — no panel on
     // any role page. Signed out / unknown auth / demo: sign in first.
-    if (page === "notifications" || page === "profile" || page === "disputes") {
+    if (page === "notifications" || page === "profile" || page === "settings" || page === "disputes") {
       return (!auth.demo && auth.known && auth.role) ? page : "login";
     }
     if (ROLE_PAGES.indexOf(page) !== -1) {

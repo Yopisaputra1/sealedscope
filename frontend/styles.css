@@ -1936,3 +1936,42 @@ body[data-auth="signed-in"] .bottom-nav{display:none!important}
   .lb-empty-steps b{flex:1 1 auto}
   .lb-empty-steps span{flex:1 1 100%;padding-left:38px}
 }
+
+/* v8 Immunefi logged-in layer: My Submissions tabs/filters/drafts,
+   welcome guide, Settings sections. Clean, one accent, 44px targets,
+   mobile stacks — no decorative duplicates. */
+.submission-tabs{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
+.submission-tabs .chip{min-height:44px;padding:8px 16px}
+.submission-filters{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:10px 0}
+.submission-filters label{display:block;margin:0 0 4px}
+.submission-filters select{width:100%;min-height:44px}
+.draft-row{display:flex;justify-content:space-between;gap:12px;align-items:center;
+  padding:12px 0;border-bottom:1px solid var(--line,#2a3648)}
+.draft-acts{flex:0 0 auto}
+.draft-acts button{min-height:44px}
+.welcome-guide{border:1px solid var(--line,#2a3648);border-radius:14px;
+  padding:16px;margin:14px 0;background:var(--card,#1c2330)}
+.welcome-head{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.welcome-head h3{margin:0;flex:1 1 auto}
+.welcome-steps{margin:12px 0;padding-left:22px;display:grid;gap:8px}
+.welcome-steps li{display:flex;gap:10px;align-items:baseline}
+.welcome-steps li.done a{color:var(--muted,#c2ccd9)}
+.welcome-mark{flex:0 0 18px;text-align:center}
+.settings-nav{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 16px}
+.settings-nav a{min-height:44px;display:inline-flex;align-items:center;
+  padding:8px 14px;border:1px solid var(--line,#2a3648);border-radius:999px}
+.severity-label-row{display:grid;gap:6px;margin:12px 0;max-width:520px}
+.severity-label-row select{min-height:44px}
+@media (max-width:760px){
+  .submission-filters{grid-template-columns:1fr}
+  .draft-row{flex-direction:column;align-items:stretch}
+  .draft-acts button{flex:1}
+  .welcome-guide{padding:14px}
+}
+
+/* Managed triage (Owner/Triager) + mediation/auditor templates */
+.managed-triage{border:1px solid var(--border,#334155);border-radius:14px;padding:14px;margin:14px 0;background:var(--surface-muted,rgba(148,163,184,.06))}
+.managed-triage h4,.managed-triage h5{margin:.2rem 0 .5rem}
+.managed-triage .btn-row{flex-wrap:wrap}
+.managed-triage textarea,#sbMediationTemplate,#audTemplate{width:100%;box-sizing:border-box}
+@media(max-width:640px){.managed-triage{padding:12px}.managed-triage .btn-row button{flex:1 1 44%}}

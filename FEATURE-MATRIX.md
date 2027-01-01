@@ -195,3 +195,16 @@ just fixes to existing surfaces:
 - ✅ features.js: health score, saved search/alerts, Owner templates, Triager j/k, Dispute Center, public receipt verifier, password show/strength/caps-lock, profile completeness, notification filter/search, FAQ search, Privacy TOC.
 - ✅ QA dedupe: detail trio/trust/matrix/sealed-visual repeats removed (health Info once, scope Scope once folded text, process Rules once), How example panels removed, Demo/X placeholders removed, token display mock cUSDT (contract cUSDCMock noted), leaderboard empty = table row, sticky mobile padding, scope-map parser = dashboard rule, gauge renamed cap ladder, GitHub once in header, Hunter/Triager cards top-aligned.
 - 🟡 Not live-proven: dispute center + saved alerts need signed-in dummy E2E; receipt verifier needs live chain read check. Local only, not pushed in this batch.
+
+## Immunefi logged-in layer (2027-01-01)
+- ✅ My Submissions (Hunter): Submitted/Drafts tabs, status +
+  mediation + payout-state filters; Owner incoming / Triager
+  queue share mediation+payout filters. Severity filter is
+  Hunter device-local label only — sealed severity is never
+  server-filtered or disclosed. Drafts multi/per-account/device,
+  readable fields only, cleared on sign-out.
+- ✅ Submit wizard: Project & target (in-scope picker fills
+  asset) → Bug → Proof → Sealed numbers.
+- ✅ Settings (#/settings): Profile / Wallets / Payments /
+  Security / API; payments = wallet + claim state, no credits,
+  no KYC, no amounts. Welcome guide per role from real state.

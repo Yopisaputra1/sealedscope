@@ -27,7 +27,7 @@ ok(P.BLOCK_PAGES["project-directory"].join() === "projects", "project feed only 
 ok(P.BLOCK_PAGES["how-page"].join() === "how", "FAQ/how only on How it works");
 ok(P.BLOCK_PAGES["real-app"].join() === "login,signup,verify,program,admin,researcher", "real app on login/signup + role pages, never Projects/Home");
 ok(P.BLOCK_PAGES["auditor-panel"].join() === "auditor", "auditor panel only on Auditor");
-ok(P.BLOCK_PAGES["profile-page"].join() === "profile", "profile only on its own page");
+ok(P.BLOCK_PAGES["profile-page"].join() === "profile,settings", "profile/settings only on their own page");
 ok(!P.BLOCK_PAGES["wallet-card"] && !html.includes('id="wallet-card"'), "no wallet card at page bottom");
 
 // Role sub-panels stay with their role.

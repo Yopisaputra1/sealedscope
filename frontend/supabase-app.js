@@ -82,6 +82,12 @@
   let pendingMfaFactorId = null;
   let visibleReportIds = [];
   const DRAFT_KEY = "sealedscope-submit-draft-v1";
+  // Immunefi logged-in layer state: mediation map (dispute lane),
+  // Submitted/Drafts tab, current device draft, welcome signature.
+  let disputesByReport = {};
+  let submissionTab = "submitted";
+  let currentDraftId = null;
+  let welcomeSig = "";
   const RETURN_KEY = "sealedscope-return-to-v1";
   async function audit(projectId, action, tx, wallet) {
     try { await sb.from('vault_events').insert({ project_id: projectId, actor_id: me.id, action, tx_hash: tx || null, wallet: wallet || null }); } catch (e) { /* audit table may need migration; on-chain tx is the proof */ }
@@ -294,6 +300,17 @@
       if (dupPanel) { dupPanel.hidden = true; dupPanel.textContent = ""; }
       const prev = $("sbSubmitPreview"); if (prev) prev.textContent = "";
       try { window.localStorage.removeItem(DRAFT_KEY); } catch (e) { /* storage off */ }
+      // Device drafts + severity labels are private writing aids:
+      // they never survive sign-out on a shared device.
+      try {
+        Object.keys(window.localStorage).filter(k =>
+          k.startsWith("sealedscope-drafts-v2-") ||
+          k.startsWith("sealedscope-severity-labels-v1-"))
+          .forEach(k => window.localStorage.removeItem(k));
+      } catch (e) { /* storage off */ }
+      disputesByReport = {}; submissionTab = "submitted"; currentDraftId = null;
+      const wg = $("sbWelcomeGuide"); if (wg) { wg.hidden = true; wg.textContent = ""; }
+      const dl = $("sbDraftList"); if (dl) dl.textContent = "";
       ["sbPassword", "sbUpPassword"].forEach(id => { const el = $(id); if (el) el.value = ""; });
       ["sbPseudonym", "sbProfileWallet", "sbBio", "sbSkills",
        "sbMfaSecret", "sbMfaCode", "sbApiKeyPlain", "sbWebhookSecret",
@@ -326,6 +343,22 @@
     if (od) od.hidden = !(me && me.role === "program" && me.role_status === "approved");
     const disp = $("sbDispute");
     if (disp) disp.hidden = !(me && me.role === "researcher");
+    // My Submissions (Hunter) / Incoming (Owner) / Queue (Triager):
+    // Submitted+Drafts tabs are Hunter-only; severity label filter
+    // is Hunter-only (sealed for everyone else); mediation + payout
+    // state filters serve every signed-in role.
+    const isHunter = !!(me && me.role === "researcher");
+    const tabs = $("sbSubmissionTabs"); if (tabs) tabs.hidden = !isHunter;
+    const rt2 = $("sbReportsTitle");
+    if (rt2) rt2.textContent = !me ? "Reports" : isHunter ? "My Submissions"
+      : me.role === "program" ? "Incoming reports" : "Triage queue";
+    const sevWrap = $("sbSeverityFilter")?.closest("span");
+    if (sevWrap) sevWrap.hidden = !isHunter;
+    const sevNote = $("sbSeverityNote"); if (sevNote) sevNote.hidden = !isHunter;
+    if (!isHunter) submissionTab = "submitted";
+    paintSubmissionTabs();
+    renderWelcomeGuide();
+    renderSettingsPayments();
     // Role features: hunter creates own reports; admin triages
     // (status + blind tier); program reads/chats only — no approve tools.
     $("sbNewReport").hidden = !(me && me.role === "researcher");
@@ -1732,6 +1765,7 @@
           const sel=$("sbReportProject");
           if(sel){sel.value=pr.id;sel.disabled=true;}
           const pn=$("sbSubmitProjectName"); if(pn)pn.textContent=pr.name;
+          populateScopeTargets(pr);
           form.hidden=true;
           panels.submit.appendChild(form);
         }
@@ -2835,6 +2869,234 @@
       });
   }
 
+
+  // ---- Immunefi logged-in layer: drafts, severity labels, welcome ----
+  const draftsKey = () => "sealedscope-drafts-v2-" + (me ? me.id : "anon");
+  const severityKey = () => "sealedscope-severity-labels-v1-" + (me ? me.id : "anon");
+  const welcomeKey = () => "sealedscope-welcome-dismissed-v1-" + (me ? me.id : "anon");
+  function readDrafts() {
+    const D = window.SealedScopeDashboard;
+    if (!me || !D) return [];
+    try { return D.parseDrafts(window.localStorage.getItem(draftsKey())); }
+    catch (e) { return []; }
+  }
+  function writeDrafts(rows) {
+    try { window.localStorage.setItem(draftsKey(), JSON.stringify(rows)); }
+    catch (e) { /* storage off */ }
+    paintSubmissionTabs(); renderDrafts();
+  }
+  function readSeverityLabels() {
+    if (!me) return {};
+    try {
+      const v = JSON.parse(window.localStorage.getItem(severityKey()) || "{}");
+      return v && typeof v === "object" && !Array.isArray(v) ? v : {};
+    } catch (e) { return {}; }
+  }
+  function saveSeverityLabel(reportId, severity) {
+    if (!me || !reportId) return;
+    const labels = readSeverityLabels();
+    if (severity) labels[reportId] = String(severity); else delete labels[reportId];
+    try { window.localStorage.setItem(severityKey(), JSON.stringify(labels)); }
+    catch (e) { /* storage off */ }
+  }
+  function paintSubmissionTabs() {
+    const sub = $("sbTabSubmitted"), dr = $("sbTabDrafts");
+    const panelS = $("sbSubmittedPanel"), panelD = $("sbDraftsPanel");
+    const isHunter = !!(me && me.role === "researcher");
+    const drafts = isHunter ? readDrafts() : [];
+    const sc = $("sbTabSubmittedCount"); if (sc) sc.textContent = reports.length;
+    const dc = $("sbTabDraftsCount"); if (dc) dc.textContent = drafts.length;
+    if (sub) { sub.classList.toggle("on", submissionTab === "submitted");
+      sub.setAttribute("aria-selected", submissionTab === "submitted" ? "true" : "false"); }
+    if (dr) { dr.classList.toggle("on", submissionTab === "drafts");
+      dr.setAttribute("aria-selected", submissionTab === "drafts" ? "true" : "false"); }
+    if (panelS) panelS.hidden = isHunter && submissionTab === "drafts";
+    if (panelD) panelD.hidden = !(isHunter && submissionTab === "drafts");
+  }
+  function renderDrafts() {
+    const list = $("sbDraftList"), D = window.SealedScopeDashboard;
+    if (!list || !D || !me || me.role !== "researcher") return;
+    const drafts = readDrafts();
+    list.textContent = "";
+    if (!drafts.length) {
+      list.textContent = "No drafts yet — start a report on a project page and Save draft, or just type: readable fields autosave here on this device.";
+      return;
+    }
+    drafts.forEach(d => {
+      const row = document.createElement("div"); row.className = "draft-row";
+      const pr = projects.find(x => x.id === d.projectId);
+      const main = document.createElement("span"); main.className = "row-main";
+      const b = document.createElement("b"); b.className = "row-title";
+      b.textContent = D.draftTitle(d);
+      const sub = document.createElement("small"); sub.className = "row-sub";
+      sub.textContent = (pr ? pr.name : "Project not picked yet") +
+        (d.asset ? " · " + d.asset : "") +
+        (d.updatedAt ? " · saved " + fmtDateTime(d.updatedAt) : "") +
+        " · device only, not submitted";
+      main.append(b, sub);
+      const acts = document.createElement("span"); acts.className = "btn-row draft-acts";
+      const cont = document.createElement("button"); cont.type = "button";
+      cont.textContent = "Continue draft";
+      cont.onclick = () => continueDraft(d);
+      const del = document.createElement("button"); del.type = "button";
+      del.className = "retry"; del.textContent = "Delete";
+      del.onclick = () => {
+        writeDrafts(D.removeDraft(readDrafts(), d.id));
+        if (currentDraftId === d.id) currentDraftId = null;
+        const st = $("sbDraftStatus"); if (st) st.textContent = "Draft deleted from this device.";
+      };
+      acts.append(cont, del);
+      row.append(main, acts);
+      list.appendChild(row);
+    });
+  }
+  function continueDraft(d) {
+    currentDraftId = d.id;
+    const map = { sbTitle: d.title, sbAsset: d.asset, sbCategory: d.category,
+      sbRootCause: d.rootCause, sbCwe: d.cwe, sbSummary: d.summary,
+      sbImpact: d.impact, sbSteps: d.steps };
+    Object.keys(map).forEach(id => { if ($(id)) $(id).value = map[id] || ""; });
+    const pr = projects.find(x => x.id === d.projectId);
+    if (pr) {
+      openProject(pr);
+      // Form mounts in the detail Submit tab; values already sit in
+      // the DOM fields, checklist still gates the actual submit.
+      setTimeout(() => {
+        Object.keys(map).forEach(id => { if ($(id)) $(id).value = map[id] || ""; });
+        populateScopeTargets(pr);
+        renderSubmitIntel();
+        say("Draft restored on " + pr.name + " — complete the checklist, open the Submit tab, then seal severity + ask. Nothing was submitted yet.");
+      }, 60);
+    } else {
+      location.hash = "#/projects";
+      say("Draft restored — pick an open project, open its Submit tab, and your text is in the form. Nothing was submitted yet.");
+    }
+    renderSubmitIntel();
+  }
+  function saveCurrentDraft(manual) {
+    const D = window.SealedScopeDashboard;
+    if (!D || !me || me.role !== "researcher") return null;
+    const f = submitFields();
+    const draft = D.normalizeDraft({ ...f,
+      id: currentDraftId || ("draft-" + Date.now().toString(36)),
+      projectId: $("sbReportProject")?.value || "",
+      updatedAt: Date.now() });
+    if (!draft) {
+      if (manual) say("Write a title or some report text first — an empty draft is not saved.");
+      return null;
+    }
+    currentDraftId = draft.id;
+    writeDrafts(D.upsertDraft(readDrafts(), draft));
+    if (manual) say("Draft saved on this device (readable fields only — ask, severity and files are never drafted). Find it under My Submissions → Drafts.");
+    return draft;
+  }
+  function welcomeState() {
+    const D = window.SealedScopeDashboard;
+    return {
+      hasWallet: !!(me && me.wallet_address),
+      hasProject: me && me.role === "program" ? myProjects.length > 0
+        : me && me.role === "admin" ? myAssignedProjects.size > 0 || reports.length > 0
+        : reports.length > 0 || readDrafts().some(d => d.projectId),
+      hasVault: myProjects.some(pr => !!pr.vault_address),
+      hasTriager: myProjects.some(pr => !!pr.triager_address) || adminsList.length > 0,
+      hasReports: reports.length > 0,
+      hasDecision: reports.some(r => D && D.isDecided(r.status)),
+      hasMediation: Object.keys(disputesByReport).length > 0,
+      hasClaim: reports.some(r => r.status === "claimed")
+    };
+  }
+  function renderWelcomeGuide() {
+    const mount = $("sbWelcomeGuide"), D = window.SealedScopeDashboard;
+    if (!mount || !D || !me) return;
+    let dismissed = false;
+    try { dismissed = window.localStorage.getItem(welcomeKey()) === "1"; } catch (e) {}
+    if (dismissed) { mount.hidden = true; welcomeSig = ""; return; }
+    const steps = D.welcomeSteps(me.role, welcomeState());
+    const sig = me.role + steps.map(x => x.done ? "1" : "0").join("");
+    if (sig === welcomeSig && !mount.hidden) return;
+    welcomeSig = sig;
+    mount.hidden = false; mount.textContent = "";
+    const head = document.createElement("div"); head.className = "welcome-head";
+    const h = document.createElement("h3");
+    h.textContent = "Welcome — " + (roleLabel[me.role] || me.role) + " guide";
+    const done = steps.filter(x => x.done).length;
+    const prog = document.createElement("span"); prog.className = "simtag";
+    prog.textContent = done + "/" + steps.length + " done";
+    const hide = document.createElement("button"); hide.type = "button";
+    hide.className = "chip"; hide.textContent = "Dismiss";
+    hide.onclick = () => {
+      try { window.localStorage.setItem(welcomeKey(), "1"); } catch (e) {}
+      mount.hidden = true; welcomeSig = "";
+      say("Welcome guide dismissed — reopen it any time from Settings.");
+    };
+    head.append(h, prog, hide);
+    const ol = document.createElement("ol"); ol.className = "welcome-steps";
+    steps.forEach(step => {
+      const li = document.createElement("li");
+      li.className = step.done ? "done" : "";
+      const mark = document.createElement("span"); mark.className = "welcome-mark";
+      mark.textContent = step.done ? "✓" : "○";
+      const a = document.createElement("a"); a.href = step.hash;
+      a.textContent = step.label;
+      li.append(mark, a); ol.appendChild(li);
+    });
+    const note = document.createElement("p"); note.className = "hint small";
+    note.textContent = "Real state only — no paid credits, no KYC form. Testnet mock cUSDT; amounts stay sealed.";
+    mount.append(head, ol, note);
+  }
+  function renderSettingsPayments() {
+    const body = $("sbSettingsPaymentsBody"), D = window.SealedScopeDashboard;
+    const walletState = $("sbSettingsWalletState");
+    if (walletState && me) {
+      const connected = $("walletAddress") && !$("walletAddress").hidden
+        ? $("walletAddress").textContent : "";
+      walletState.textContent = "Saved wallet: " +
+        (me.wallet_address ? shortAddr(me.wallet_address) : "not set") +
+        " · Connected wallet: " + (connected || "not connected") +
+        ". Connecting shares your address only — no transaction, no signature.";
+    }
+    if (!body || !D || !me) return;
+    const counts = D.submissionCounts(reports, disputesByReport);
+    body.textContent = "";
+    const lines = me.role === "researcher" ? [
+      ["Payout wallet", me.wallet_address ? shortAddr(me.wallet_address) : "Not set — save it above before you claim"],
+      ["Ready to claim", counts.payoutReady + " approved report(s)"],
+      ["Collected once", counts.payoutCollected + " payout(s) — amount sealed, receipt decryptable by you"],
+      ["Mediation", counts.mediationOpen + " open · " + counts.mediationResolved + " resolved"]]
+      : me.role === "program" ? [
+      ["Vault funding", myProjects.filter(pr => pr.vault_address).length + " of " + myProjects.length + " project(s) with a vault"],
+      ["Ready / collected", counts.payoutReady + " ready · " + counts.payoutCollected + " collected (amounts sealed from you)"],
+      ["Mediation", counts.mediationOpen + " open · " + counts.mediationResolved + " resolved"]]
+      : [
+      ["Payout handling", "None — you approve a tier blind; the vault pays min(ask, cap) once"],
+      ["Ready / collected", counts.payoutReady + " ready · " + counts.payoutCollected + " collected in your queue"],
+      ["Mediation", counts.mediationOpen + " open · " + counts.mediationResolved + " resolved"]];
+    lines.forEach(([k, v]) => {
+      const row = document.createElement("div"); row.className = "profile-line";
+      const a = document.createElement("span"); a.textContent = k;
+      const b = document.createElement("b"); b.textContent = v;
+      row.append(a, b); body.appendChild(row);
+    });
+  }
+  function populateScopeTargets(pr) {
+    const sel = $("sbScopeTarget"), D = window.SealedScopeDashboard;
+    if (!sel || !D) return;
+    const keep = sel.value;
+    sel.textContent = "";
+    const first = document.createElement("option");
+    first.value = ""; first.textContent = pr
+      ? "Pick a listed in-scope target…" : "Open a project to list its targets…";
+    sel.appendChild(first);
+    if (pr) D.scopeTargets(pr.scope, pr.out_of_scope)
+      .filter(t => t.kind === "in").forEach(t => {
+        const op = document.createElement("option");
+        op.value = t.target;
+        op.textContent = t.type + " · " + t.target;
+        sel.appendChild(op);
+      });
+    if (keep) sel.value = keep;
+  }
+
   // Audit timeline in report detail: submitted + every logged
   // decision with its written reason. Selects decision/reason/time
   // only — tier is sealed and never fetched for display.
@@ -3257,6 +3519,75 @@
     render(data || []);
   }
 
+
+  function isManagedNow() {
+    return !!(me && me.role_status === "approved" &&
+      (me.role === "program" || me.role === "admin"));
+  }
+  function renderManagedTriage() {
+    const panel = $("sbManagedTriage"), D = window.SealedScopeDashboard;
+    if (!panel || !D) return;
+    panel.hidden = !isManagedNow();
+    if (!isManagedNow()) return;
+    const m = D.managedMetrics(reports, myProjects, disputesByReport, Date.now());
+    const grid = $("sbManagedMetrics");
+    if (grid) {
+      grid.textContent = "";
+      const pct = v => v === null ? "—" : Math.round(v * 100) + "%";
+      grid.append(
+        statBox("Open", m.open), statBox("SLA overdue", m.overdue),
+        statBox("Due soon", m.dueSoon), statBox("Unassigned", m.unassigned),
+        statBox("Spam risk", m.spamRisk), statBox("Out-of-scope signal", m.outOfScope),
+        statBox("Duplicate risk", m.duplicateRisk), statBox("Escalate", m.escalate),
+        statBox("Reopen candidates", m.reopenable),
+        statBox("Mediation open", m.mediationOpen),
+        statBox("Valid rate", pct(m.validRate)),
+        statBox("SLA breach", pct(m.slaBreachRate)),
+        statBox("Avg first triage", m.avgFirstResponseHours === null ? "—"
+          : m.avgFirstResponseHours < 48 ? Math.round(m.avgFirstResponseHours) + "h"
+          : Math.round(m.avgFirstResponseHours / 24) + "d"),
+        statBox("Vaults / no vault", m.vaults + " / " + m.noVault),
+        statBox("Paused programs", m.paused),
+        statBox("Payout ready / collected", m.payoutReady + " / " + m.payoutCollected));
+    }
+    const sel = $("sbTriageTemplate");
+    if (sel && !sel.options.length) {
+      D.quickActionsFor(me.role, activeReportRow, disputesByReport).forEach(id => {
+        const t = D.triageTemplate(id); if (!t) return;
+        const op = document.createElement("option");
+        op.value = t.id; op.textContent = t.label; sel.appendChild(op);
+      });
+    }
+    const st = $("sbManagedStatus");
+    if (st) st.textContent = m.escalate
+      ? m.escalate + " report(s) need escalation (SLA overdue, unassigned or mediation open). Pick the Escalate lane, open one, then use quick actions."
+      : "No escalation lane right now. Spam/scope flags are signals only — check proof before any decision.";
+  }
+  function fillTriageTemplate(id) {
+    const D = window.SealedScopeDashboard;
+    const t = D && D.triageTemplate(id);
+    const st = $("sbQuickStatus");
+    if (!t) { if (st) st.textContent = "Pick a template first."; return null; }
+    if (!activeReportRow) {
+      if (st) st.textContent = "Open a report first, then fill the template.";
+      return null;
+    }
+    if (me.role === "admin" && t.status && $("sbStatusSelect"))
+      $("sbStatusSelect").value = t.status;
+    if (me.role === "admin" && t.category && $("sbDecisionCategory"))
+      $("sbDecisionCategory").value = t.category.replace(/_/g, "-") === "not-applicable"
+        ? "not-applicable" : t.category;
+    if (me.role === "admin" && t.reason && $("sbDecisionReason"))
+      $("sbDecisionReason").value = t.reason;
+    if (t.chat && $("sbChatInput")) {
+      $("sbChatInput").value = t.chat;
+      $("sbChatInput").dispatchEvent(new Event("input", { bubbles: true }));
+    }
+    if (st) st.textContent = "Template filled: " + t.label +
+      ". Review the fields — nothing was submitted. Triagers press Apply lifecycle status; chat sends only when you press Send.";
+    return t;
+  }
+
   async function loadReports() {
     const listEl = $("sbReports");
     if (listEl && !reports.length) listEl.textContent = "Loading reports…";
@@ -3266,7 +3597,7 @@
       "id,title,summary,status,created_at,updated_at,researcher_id,project_id,sealed_ask_ref," +
         "duplicate_of,assigned_to,decision_category,status_reason,fix_note,retest_count," +
         "first_triaged_at,decided_at,retest_requested_at,resolved_at,status_changed_at," +
-        "asset,category,impact,steps,root_cause,cwe_id,projects(name,vault_address,sla_days)",
+        "asset,category,impact,steps,root_cause,cwe_id,projects(name,slug,status,vault_address,sla_days,scope,out_of_scope,submissions_open,visibility)",
       "id,title,summary,status,created_at,researcher_id,project_id,sealed_ask_ref,projects(name,vault_address,sla_days)",
       "id,title,summary,status,created_at,researcher_id,project_id,sealed_ask_ref,projects(name,vault_address)",
     ];
@@ -3286,13 +3617,24 @@
       return;
     }
     reports = data;
+    // Mediation map for My Submissions filters/rows: RLS scopes
+    // disputes to participants; failure = honest "none known".
+    disputesByReport = {};
+    try {
+      const dr = await withTimeout(sb.from("report_disputes")
+        .select("report_id,status").order("created_at", { ascending: false }));
+      if (!dr.error && Array.isArray(dr.data)) dr.data.forEach(d => {
+        if (!disputesByReport[d.report_id]) disputesByReport[d.report_id] = d;
+      });
+    } catch (e) { /* mediation filter reads none until table loads */ }
     renderStatusChips();
+    paintSubmissionTabs(); renderDrafts();
     if (activeReport) activeReportRow = reports.find(r => r.id === activeReport) || activeReportRow;
     const list = $("sbReports");
     list.textContent = "";
     if (!reports.length) {
       list.textContent = me.role === "researcher"
-        ? "No reports yet — create your first sealed report below."
+        ? "No submitted reports yet — open a project in Opportunities, or check the Drafts tab."
         : "No reports yet.";
     }
     const D = window.SealedScopeDashboard;
@@ -3322,15 +3664,24 @@
     const qf = $("sbQueueFilter")?.value || "all";
     const pf = isTriagerNow() ? ($("sbReportProjectFilter")?.value || "") : "";
     const sort = isTriagerNow() ? ($("sbReportSort")?.value || "queue") : "queue";
-    let shown = reports.filter(r => (!f || r.status === f) &&
-      (!pf || r.project_id === pf) &&
-      (!q || (r.title + " " + (r.projects?.name || "") + " " + (r.asset || "") +
-        " " + (r.category || "") + " " + (r.cwe_id || "")).toLowerCase().includes(q)));
+    // Immunefi logged-in filters, sealed-safe: status + mediation
+    // (dispute lane) + payout claim state for every role; severity
+    // only via the Hunter's device-local label (never server data).
+    let shown = D ? D.filterSubmissions(reports, {
+        query: q, status: f, projectId: pf,
+        severity: me.role === "researcher" ? ($("sbSeverityFilter")?.value || "") : "",
+        mediation: $("sbMediationFilter")?.value || "",
+        payout: $("sbPayoutFilter")?.value || ""
+      }, disputesByReport, readSeverityLabels())
+      : reports.filter(r => !f || r.status === f);
     if (D) shown = D.sortReports(
       isTriagerNow() ? D.queueFilter(shown, qf, Date.now(), me.id) : shown,
       sort, Date.now(), me.id);
+    if (D && isManagedNow()) shown = D.managedFilter(shown,
+      $("sbManagedLane")?.value || "", $("sbManagedCategory")?.value || "",
+      disputesByReport, Date.now());
     if (reports.length && !shown.length)
-      list.textContent = "No reports match this queue/filter.";
+      list.textContent = "No submissions match these filters — clear status, severity, mediation, payout or managed lane to see more.";
     const totalShown = shown.length;
     shown = shown.slice(0, reportsShown);
     const moreBtn = $("sbReportsMore");
@@ -3353,8 +3704,28 @@
       const dupFlag = (me.role === "admin" || me.role === "program") && TI() &&
         TI().possibleDuplicates(r, reports).length
         ? " · possible duplicate" : "";
+      const med = D ? D.mediationState(r, disputesByReport) : "none";
+      const medFlag = med === "open" ? " · mediation open"
+        : med === "resolved" ? " · mediation resolved" : "";
+      const pay = D ? D.payoutState(r) : "none";
+      const payFlag = pay === "ready" ? " · payout ready to claim"
+        : pay === "collected" ? " · payout collected once" : "";
+      const sevLabel = me.role === "researcher" && D
+        ? D.SEVERITY_LABELS[readSeverityLabels()[r.id]] : "";
+      const sevFlag = sevLabel ? " · my severity label: " + sevLabel : "";
+      const sig = D && isManagedNow()
+        ? D.triageSignal(r, reports, disputesByReport, Date.now()) : null;
+      const sigFlag = sig ? [
+        sig.spamRisk ? "spam risk " + sig.spamScore + " (" + sig.spamReasons.join(", ") + ")" : "",
+        sig.scope === "out" ? "out-of-scope signal" : sig.scope === "in" ? "in-scope match" : "",
+        sig.duplicateRisk ? "duplicate risk" : "",
+        sig.sla === "due_soon" ? "SLA due soon" : "",
+        sig.escalate ? "escalate: " + sig.escalateReasons.join(", ") : "",
+        sig.reopenable ? "reopen candidate" : "",
+        r.category ? "category " + r.category : ""
+      ].filter(Boolean).map(x => " · " + x).join("") : "";
       b.appendChild(reportRow(r.title,
-        `${r.projects?.name ? r.projects.name + " · " : ""}submitted ${fmtDate(r.created_at)} · ${ageD}d old${asg}${dup}${dupFlag}` +
+        `${r.projects?.name ? r.projects.name + " · " : ""}submitted ${fmtDate(r.created_at)} · ${ageD}d old${asg}${dup}${dupFlag}${medFlag}${payFlag}${sevFlag}${sigFlag}` +
         (next ? " · Next: " + next : ""),
         r.status, sla ? sla.replace(/^ · /, "") : ""));
       b.onclick = () => openReport(r.id);
@@ -3381,6 +3752,7 @@
     });
     visibleReportIds = shown.map(r => r.id);
     renderBulkBar();
+    renderManagedTriage();
     renderSavedViews();
     renderDashboard();
     renderClaimHistory();
@@ -3805,6 +4177,27 @@
   if (profileMyBtn) profileMyBtn.onclick = () => openProfilePage(false);
   const profileEditBtn = $("sbProfileMenuEdit");
   if (profileEditBtn) profileEditBtn.onclick = () => openProfilePage(true);
+  const profileSettingsBtn = $("sbProfileMenuSettings");
+  if (profileSettingsBtn) profileSettingsBtn.onclick = () => {
+    closeProfileMenu();
+    if (location.hash !== "#/settings") location.hash = "#/settings";
+    loadMyProfile(); renderSettingsPayments();
+  };
+  document.querySelectorAll("[data-settings-section]").forEach(a => {
+    a.addEventListener("click", ev => {
+      ev.preventDefault();
+      const t = $(a.getAttribute("data-settings-section"));
+      if (t) { if (t.tagName === "DETAILS") t.open = true;
+        t.scrollIntoView({ behavior: "smooth", block: "start" }); }
+    });
+  });
+  const welcomeReopen = $("sbWelcomeReopen");
+  if (welcomeReopen) welcomeReopen.onclick = () => {
+    try { window.localStorage.removeItem(welcomeKey()); } catch (e) {}
+    welcomeSig = "";
+    if (me) location.hash = "#/" + me.role;
+    renderWelcomeGuide();
+  };
   const notifBellBtn = $("sbNotifBell");
   if (notifBellBtn) notifBellBtn.onclick = () => {
     if (!me) return;
@@ -3927,8 +4320,9 @@
       quotaEl.textContent = "Submit quota: " + quota.message +
         " (server-enforced after migration-duplicate-intel.sql).";
     }
-    // Draft autosave excludes ask/severity/files; cleared on logout/submit.
-    try { window.localStorage.setItem(DRAFT_KEY, JSON.stringify(f)); } catch (e) { /* storage off */ }
+    // Draft autosave excludes ask/severity/files; cleared on
+    // logout, removed on submit. Multi-draft, per account, device.
+    saveCurrentDraft(false);
   }
 
   async function openReport(id) {
@@ -3956,6 +4350,25 @@
         (TI() && TI().nextAction(activeReportRow, me.role)
           ? " · Next: " + TI().nextAction(activeReportRow, me.role) : "");
       det.append(h, body);
+      if (me && me.role === "researcher" && D) {
+        const wrap = document.createElement("div"); wrap.className = "severity-label-row";
+        const lab = document.createElement("label");
+        lab.htmlFor = "sbMySeverityLabel";
+        lab.textContent = "My severity label (this device only — sealed severity is never read back)";
+        const sel = document.createElement("select"); sel.id = "sbMySeverityLabel";
+        [["", "Unlabelled"], ["1", "Low"], ["2", "Medium"], ["3", "High"], ["4", "Critical"]]
+          .forEach(([v, t]) => { const op = document.createElement("option");
+            op.value = v; op.textContent = t; sel.appendChild(op); });
+        sel.value = readSeverityLabels()[activeReportRow.id] || "";
+        sel.onchange = () => {
+          saveSeverityLabel(activeReportRow.id, sel.value);
+          say(sel.value
+            ? "Severity label saved on this device — My Submissions can filter by it. Nothing was sent to the server."
+            : "Severity label removed from this device.");
+          loadReports();
+        };
+        wrap.append(lab, sel); det.appendChild(wrap);
+      }
     }
     renderOnchainPanel();
     renderRetestTools();
@@ -4490,6 +4903,13 @@
       if (files.length && !attachNote) attachNote = " " + files.length + " attachment(s) uploaded ✓";
       ["sbTitle","sbSummary","sbAsset","sbImpact","sbSteps","sbRootCause","sbCwe","sbAsk","sbReportFiles"].forEach(id => { if ($(id)) $(id).value = ""; });
       try { window.localStorage.removeItem(DRAFT_KEY); } catch (e) { /* storage off */ }
+      // Device-local severity label powers the My Submissions
+      // severity filter; the sealed severity itself never leaves
+      // the chain and this label never reaches the server.
+      saveSeverityLabel(data.id, severity);
+      if (window.SealedScopeDashboard)
+        writeDrafts(window.SealedScopeDashboard.removeDraft(readDrafts(), currentDraftId));
+      currentDraftId = null;
       renderSubmitIntel();
       subSay("Sealed report submitted on-chain (#" + oc.reportId + ") and saved ✓" + attachNote + " Track it and chat with the Triager on your Hunter page.");
       await loadReports();
@@ -4515,6 +4935,28 @@
       Object.keys(map).forEach(id => { if ($(id) && map[id]) $(id).value = map[id]; });
     }
   } catch (e) { /* storage off / bad draft */ }
+  // Submitted/Drafts tabs + sealed-safe filters + draft/target wiring.
+  const tabSub = $("sbTabSubmitted"), tabDr = $("sbTabDrafts");
+  if (tabSub) tabSub.onclick = () => { submissionTab = "submitted"; paintSubmissionTabs(); };
+  if (tabDr) tabDr.onclick = () => { submissionTab = "drafts"; paintSubmissionTabs(); renderDrafts(); };
+  ["sbSeverityFilter", "sbMediationFilter", "sbPayoutFilter"].forEach(id => {
+    const el = $(id);
+    if (el) el.addEventListener("change", () => { reportsShown = 20; loadReports(); });
+  });
+  const saveDraftBtn = $("sbSaveDraft");
+  if (saveDraftBtn) saveDraftBtn.onclick = () => saveCurrentDraft(true);
+  const scopeTargetSel = $("sbScopeTarget");
+  if (scopeTargetSel) scopeTargetSel.addEventListener("change", () => {
+    if (!scopeTargetSel.value) return;
+    const asset = $("sbAsset");
+    if (asset) { asset.value = scopeTargetSel.value;
+      asset.dispatchEvent(new Event("input", { bubbles: true })); }
+    say("Target filled from the published in-scope list — check it matches the exact contract / URL / function you tested.");
+  });
+  const reportProjectSel = $("sbReportProject");
+  if (reportProjectSel) reportProjectSel.addEventListener("change", () => {
+    populateScopeTargets(projects.find(pr => pr.id === reportProjectSel.value) || null);
+  });
   const reportsMoreBtn = $("sbReportsMore");
   if (reportsMoreBtn) reportsMoreBtn.onclick = () => { reportsShown += 20; loadReports(); };
   ["sbReportSearch","sbReportFilter","sbQueueFilter","sbReportProjectFilter","sbReportSort"].forEach(id => {
@@ -4727,6 +5169,102 @@
     await rpcOrExplain("assign_report",
       { p_report_id: activeReport, p_assigned_to: me.id },
       "Assigned to you — it is in your queue now.");
+  };
+
+
+  // Managed triage quick actions: templates fill for review;
+  // escalate/reopen use existing server RPCs (assign_report +
+  // triage_report) so assignment, CAS, second-reviewer reopen and
+  // audit logging stay server-enforced. Owner cannot triage.
+  ["sbManagedLane", "sbManagedCategory"].forEach(id => {
+    const n = $(id); if (n) n.addEventListener("change", loadReports);
+  });
+  if ($("sbApplyTemplate")) $("sbApplyTemplate").onclick = () =>
+    fillTriageTemplate($("sbTriageTemplate")?.value || "");
+  if ($("sbEscalateReport")) $("sbEscalateReport").onclick = async () => {
+    const t = fillTriageTemplate("escalate"); if (!t) return;
+    const st = $("sbQuickStatus");
+    if (me.role === "program") {
+      if (st) st.textContent = "Escalation template filled in report chat. As Project Owner you do not triage — assign/approve Triagers in Project Triagers below, then Send the chat if it reads right.";
+      $("sbAssignProject")?.scrollIntoView({ behavior: "smooth", block: "center" });
+      return;
+    }
+    if (me.role !== "admin") return;
+    const a = await sb.rpc("assign_report",
+      { p_report_id: activeReport, p_assigned_to: me.id });
+    if (a.error && !/open queue/i.test(a.error.message || "")) {
+      if (st) st.textContent = "Escalate assign failed: " + a.error.message; return;
+    }
+    if (["submitted", "triaging", "needs_info"].includes(activeReportRow.status)) {
+      const r = await sb.rpc("triage_report", {
+        p_report_id: activeReport, p_status: "triaging", p_reason: t.reason,
+        p_duplicate_of: null, p_category: null,
+        p_expected_status: activeReportRow.status });
+      if (r.error) {
+        if (st) st.textContent = "Escalated assignment, but status move failed: " + r.error.message;
+        await loadReports(); return;
+      }
+    }
+    await sb.from("report_internal_notes").insert({
+      report_id: activeReport, author_id: me.id,
+      body: "Escalated via managed triage: " + t.reason });
+    if (st) st.textContent = "Escalated: assigned to you, moved to Triaging, internal note added. Chat template is filled for your review before Send.";
+    await loadReports();
+  };
+  if ($("sbReopenReport")) $("sbReopenReport").onclick = () => {
+    const t = fillTriageTemplate("reopen"); if (!t) return;
+    const st = $("sbQuickStatus");
+    if (me.role !== "admin") {
+      if (st) st.textContent = "Reopen is a Triager action (second reviewer or overturned mediation). Template is in chat — ask the assigned Triager to reopen with a written reason.";
+      return;
+    }
+    if (!["approved", "resolved"].includes(activeReportRow.status)) {
+      if (st) st.textContent = "Only approved/resolved reports can reopen. Claimed/retesting stay locked by the server.";
+      return;
+    }
+    if (st) st.textContent = "Reopen filled: status Triaging + written reason. Review, then press Apply lifecycle status — server requires an overturned dispute or a second Triager different from the decider.";
+    $("sbApplyStatus")?.scrollIntoView({ behavior: "smooth", block: "center" });
+  };
+  if ($("sbMediationHelp")) $("sbMediationHelp").onclick = () => {
+    const t = fillTriageTemplate("mediation_help"); if (!t) return;
+    const st = $("sbQuickStatus");
+    if (st) st.textContent = "Mediation help filled in chat. Dispute Center has the checklist/template; one appeal, second reviewer, amounts sealed.";
+  };
+  if ($("sbVaultCheck")) $("sbVaultCheck").onclick = () => {
+    const t = fillTriageTemplate("vault_check"); if (!t) return;
+    const st = $("sbQuickStatus");
+    const vault = activeReportRow?.projects?.vault_address || "";
+    if ($("sbOcRefresh") && !$("sbOnchain")?.hidden) $("sbOcRefresh").click();
+    if (st) st.textContent = vault
+      ? "Vault check: " + vault + " — on-chain status refreshed below; caps/Triager/Auditor binding reads from chain, amount stays sealed."
+      : "Vault check: this project has no vault bound yet. Project Owner deploys/funds from My projects; Hunters cannot claim without a vault.";
+    ($("sbOnchain") && !$("sbOnchain").hidden ? $("sbOnchain")
+      : $("sbMyProjects"))?.scrollIntoView({ behavior: "smooth", block: "center" });
+  };
+  async function copyText(text, statusId, ok) {
+    const st = $(statusId);
+    try { await navigator.clipboard.writeText(text); if (st) st.textContent = ok; }
+    catch (e) { if (st) st.textContent = "Copy failed — select the template text and copy manually."; }
+  }
+  if ($("sbCopyMediationTemplate")) $("sbCopyMediationTemplate").onclick = () =>
+    copyText($("sbMediationTemplate")?.value || "", "sbMediationCopyStatus",
+      "Mediation template copied.");
+  if ($("audCopyTemplate")) $("audCopyTemplate").onclick = () =>
+    copyText($("audTemplate")?.value || "", "audTemplateStatus",
+      "Auditor receipt request copied.");
+  if ($("audMediationTemplate")) $("audMediationTemplate").onclick = () => {
+    if ($("audTemplate")) $("audTemplate").value =
+      "Mediation boundary: Auditors do not mediate and cannot open severity, ask or tier. Please route the appeal to the Hunter/Triager dispute lane; I can verify receipt binding only.";
+    if ($("audTemplateStatus")) $("audTemplateStatus").textContent =
+      "Mediation boundary template filled — copy it before sending.";
+  };
+  if ($("audVaultTemplate")) $("audVaultTemplate").onclick = () => {
+    const v = $("audVault")?.value.trim() || "";
+    if ($("audTemplate")) $("audTemplate").value =
+      "Vault check" + (v ? " for " + v : "") +
+      ": caps, Owner/Triager/Auditor separation and receipt binding are verified from public BSC testnet data. Amount stays sealed; receipt decrypt needs the disclosed auditor wallet.";
+    if ($("audTemplateStatus")) $("audTemplateStatus").textContent =
+      "Vault check template filled — copy it before sending.";
   };
 
   $("sbApplyStatus").onclick = async () => {

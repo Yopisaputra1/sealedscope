@@ -146,3 +146,22 @@ Owner/Auditor profile lines truncate too. Leaderboard empty is a
 next-step card (ranking rules + Browse/Create), not a void.
 FAQ folds compact 44px rows, empty status line hidden.
 Screenshot QA desktop+mobile all POVs still required.
+
+## v8 Immunefi logged-in reference (2027-01-01)
+Logged-in patterns adapted, sealed model kept: Hunter My
+Submissions with Submitted/Drafts tabs; filters status +
+mediation (dispute lane, one appeal/second reviewer) + payout
+claim state for every role, severity only via the Hunter's
+device-local label (claimed severity is FHE-sealed and is never
+fetched/filtered from server data, never sent back). Drafts are
+multi, per-account, device-local readable fields only (ask,
+severity, files never drafted; cleared on sign-out; Continue
+restores into the project submit form, checklist still gates).
+Submit wizard 4 steps: Project & target (in-scope target picker
+fills asset) → Bug → Proof → Sealed numbers. Settings page
+(#/settings, profile page): Profile / Wallets / Payments /
+Security / API sections, payments = payout wallet + claim state
+only, no paid credits, no KYC form, no bank details. Welcome
+guide per role from real state (dismiss/reopen in Settings);
+Auditor guide static wallet-only. Screenshot QA desktop+mobile
+all POVs still required before claiming clean.
