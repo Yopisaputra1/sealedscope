@@ -232,6 +232,8 @@ create policy messages_insert on public.messages for insert to authenticated
   with check (sender_id = auth.uid() and public.can_access_report(report_id));
 
 grant select, update on public.profiles to authenticated;
+-- Edge Function (service_role) profile lookup for activity email routing.
+grant select on public.profiles to service_role;
 grant select, insert, update on public.reports to authenticated;
 grant select, insert on public.messages to authenticated;
 

@@ -244,6 +244,8 @@ begin
 end $$;
 revoke all on function public.claim_email_outbox(int) from public, anon, authenticated;
 grant execute on function public.claim_email_outbox(int) to service_role;
+-- Edge Function (service_role) profile lookup for activity email routing.
+grant select on public.profiles to service_role;
 
 create or replace function public.complete_email_outbox(
   p_id uuid, p_sent boolean, p_error text default null)
