@@ -333,3 +333,28 @@ if (/^#\/(how|auditor)/.test(location.hash || "")) loadProof();
 window.addEventListener("hashchange", () => {
   if (/^#\/how/.test(location.hash || "") && $("status").textContent === "Loading…") loadProof();
 });
+
+// Cleanup pass helpers (presentation only): scope template for Owners,
+// "/" focuses the visible search box (triage keyboard shortcut).
+(function () {
+  var tpl = document.getElementById("sbScopeTemplate");
+  if (tpl) tpl.onclick = function () {
+    var scope = document.getElementById("sbProjScope");
+    var out = document.getElementById("sbProjOutScope");
+    if (scope && !scope.value.trim()) scope.value =
+      "In scope: [contracts / URLs / functions]. Test only these, on testnet/dummy data. " +
+      "Proof must be reproducible. Never touch real funds or other users' data.";
+    if (out && !out.value.trim()) out.value =
+      "Third-party services, social engineering, DoS, already-known issues.";
+    if (scope) scope.focus();
+  };
+  document.addEventListener("keydown", function (e) {
+    if (e.key !== "/" || e.metaKey || e.ctrlKey || e.altKey) return;
+    var t = e.target;
+    if (t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA" || t.tagName === "SELECT" || t.isContentEditable)) return;
+    var box = ["sbReportSearch", "sbProjectSearch", "sbLeaderboardSearch"]
+      .map(function (id) { return document.getElementById(id); })
+      .filter(function (el) { return el && el.offsetParent !== null; })[0];
+    if (box) { e.preventDefault(); box.focus(); }
+  });
+})();

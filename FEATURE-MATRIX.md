@@ -105,3 +105,26 @@ counts ✅ when the workflow behind it actually runs.
 4. Run `supabase/migration-triage-tools.sql` live (internal notes RLS, assignable-Triager picker, Owner approval RPCs), then ship matching frontend; bulk/saved views degrade honestly before that (picker falls back to self-assign, notes panel explains the migration).
 5. Run `supabase/migration-platform-completion.sql` live, deploy `platform-api`, redeploy `verify-vault-transition` (new pause/refund template), enable Supabase Auth MFA — then ship this frontend (server watchlist, hall of fame/public profiles, invite/assign pickers, vault pause/refund UI, 2FA, API keys/webhooks are all built and degrade honestly until then).
 6. Mainnet path: real token, per-project vault redeploy for pause/refund, aal2 gate after 2FA enrollment, KYC/tax, audit.
+
+## Roadmap ideas (PM, 2027-01-01 — honest, not built unless marked)
+
+| Idea | State |
+|---|---|
+| Onboarding wizard per role | 🟡 partial: role guide + checklists exist; guided wizard not built |
+| Project health score | ❌ roadmap (needs funded/SLA/response data first) |
+| Reputation passport | 🟡 partial: leaderboard + hall of fame + opt-in profile; portable passport not built |
+| Duplicate early-warning | ✅ duplicate candidates + fingerprint at submit |
+| SLA countdown / escalation | 🟡 countdown + overdue queue built; auto-escalation not built |
+| Owner scope template | ✅ "Use scope template" in project form (2027-01-01 cleanup) |
+| Triage keyboard shortcuts | 🟡 "/" focuses search, Esc closes profile menu; full shortcut set not built |
+| Saved search alerts | ❌ roadmap (needs server saved searches + email budget) |
+| Public receipt verifier | 🟡 Auditor receipt page exists; public no-wallet verifier not built |
+| Dispute center | 🟡 per-report dispute built; unified dispute inbox not built |
+
+Build order (Salsa verdict): 1 onboarding wizard per role, 2 project
+health score (no amounts, no small report counts), 3 reputation
+passport (opt-in, no ask/claim/titles), 4 duplicate early-warning
+(flag only, never auto-reject), 5 SLA countdown/escalation,
+6 scope template checklist (safe harbor + caps), 7 receipt verifier
+(own grant only), 8 dispute center (timeline/reason/appeal/audit).
+Keyboard shortcuts and saved-search alerts only after live E2E.

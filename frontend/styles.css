@@ -595,3 +595,95 @@ body[data-page="researcher"] .card{padding:20px}
 #sbMfaQr{background:#fff;border-radius:12px;padding:8px}
 #sbMfaBlock,#sbApiBlock,#sbWebhookBlock{border-top:1px solid var(--line);
   margin-top:18px;padding-top:6px}
+
+/* ---------- cleanup pass (2027-01-01): one hierarchy everywhere ----------
+   Salsa UI/UX + Villain QC direction, Rio build: flat surfaces instead
+   of stacked panels, one primary action per page, secondary tools
+   folded, consistent 8px spacing and type scale. Colors unchanged.
+   Presentation only — no logic, RLS or gating touched. */
+:root{--r:12px}
+body{font-size:15.5px}
+.wrap{padding-bottom:56px}
+.hero{padding:44px 0 6px;max-width:680px}
+body:not([data-page="home"]) .hero{padding:26px 0 2px}
+body:not([data-page="home"]) h1{font-size:30px;margin-bottom:2px}
+body:not([data-page="home"]) .sub{font-size:15px;margin-bottom:0}
+.eyebrow{margin-bottom:16px}
+.sub{margin-bottom:16px}
+section{margin-top:28px}
+.card{padding:24px;margin:16px 0;box-shadow:none}
+.box{padding:16px 18px;box-shadow:none}
+.box p,.box ul{font-size:14px}
+#home-summary{gap:14px;margin-top:20px}
+#home-summary>h3{margin:14px 0 -4px;font-size:17px}
+.features{gap:10px}
+@media(min-width:900px){.features{grid-template-columns:repeat(3,1fr)}
+  .role-links{grid-template-columns:repeat(4,1fr)}}
+.feature{padding:14px 16px}
+.feature h4{font-size:14.5px;margin-bottom:4px}
+.feature p{font-size:13.5px;line-height:1.55}
+.guide-grid{gap:10px}
+.role-links .box{padding:14px 16px}
+details.guide-fold{margin-top:14px}
+details.guide-fold .guide-grid{margin-top:10px}
+/* forms: tighter, aligned, one primary button */
+label{margin:16px 0 6px;font-size:12.5px;letter-spacing:.02em}
+input[type=text],input[type=email],input[type=password],input[type=number],input[type=url],select,textarea{
+  width:100%;padding:11px 12px;border:1px solid var(--line);border-radius:var(--r-s);
+  background:var(--bg-2);color:var(--ink);font-size:15.5px;font-family:var(--font)}
+textarea:focus{border-color:var(--accent);outline:none;box-shadow:0 0 0 3px rgba(46,230,168,.16)}
+button{padding:11px 16px;font-size:14.5px}
+.btn-block{margin-top:18px;padding:13px 16px}
+.btn-secondary{background:var(--card-2);border-color:var(--line-2);color:var(--ink)}
+.btn-secondary:hover:not(:disabled){border-color:var(--accent);filter:none}
+.btn-row{margin-top:12px}
+.btn-row button{flex:1 1 150px}
+.hint{max-width:72ch}
+.hint.small{margin:6px 0}
+/* auth / profile / notifications / auditor: narrow, centered column */
+body[data-page="login"] #real-app,body[data-page="signup"] #real-app,
+body[data-page="verify"] #real-app{max-width:520px;margin:20px auto}
+#notifications-page,#profile-page{max-width:760px;margin:16px auto}
+#auditor-panel{max-width:640px;margin:16px auto}
+#real-app h2,#notifications-page h2,#profile-page h2{font-size:20px}
+/* signed-in app: flat sections, no panel-in-panel */
+#sbDashboard{background:transparent;border:0;padding:6px 0;margin:10px 0}
+#sbOwnerTools{background:var(--accent-soft);border:1px solid rgba(46,230,168,.35)}
+.dashboard h4{margin:18px 0 8px}
+#sbReportsBlock>h3,#sbProgramProjects>h3{font-size:17px;margin:20px 0 4px}
+.saved-views,.bulk-bar{padding:4px 16px 14px}
+.saved-views>summary,.bulk-bar>summary{font-size:15px}
+.chat{margin-top:22px}
+.profile-stats{gap:8px;margin:12px 0}
+.stat{padding:12px 14px}
+.stat b{font-size:20px}
+/* projects: list first, cards compact */
+.project-feed-head h2{font-size:22px}
+.project-card{min-height:0;padding:18px;gap:10px;box-shadow:none}
+.project-detail{padding:24px;box-shadow:none}
+.feed-toolbar{margin-top:14px}
+/* leaderboard boxes flat */
+#leaderboard-page .box{margin-bottom:14px}
+/* mobile */
+@media(max-width:640px){
+  .hero{padding:30px 0 4px}
+  h1{font-size:34px}
+  body:not([data-page="home"]) h1{font-size:26px}
+  .card{padding:18px 16px}
+  .btn-row button{flex:1 1 140px}
+  .profile-stats{grid-template-columns:1fr 1fr}
+  .feed-toolbar{flex-direction:column}
+  .feed-toolbar select{width:100%}
+  .project-detail{padding:18px 16px}
+  .topbar-row{gap:8px}
+  .wallet-btn{padding:7px 10px}
+}
+/* skeleton loading + submit steps + template row */
+.skeleton{height:76px;border:1px solid var(--line);border-radius:12px;
+  background:linear-gradient(100deg,var(--card) 40%,var(--card-2) 50%,var(--card) 60%);
+  background-size:200% 100%;animation:sk 1.4s infinite}
+@keyframes sk{to{background-position:-200% 0}}
+@media(prefers-reduced-motion:reduce){.skeleton{animation:none}}
+.form-step{margin:24px 0 0;padding-top:16px;border-top:1px solid var(--line);
+  font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:var(--accent)}
+.template-row{margin:0 0 8px}

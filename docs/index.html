@@ -30,7 +30,7 @@ document.documentElement.dataset.route=(m&&ok[m[1]])?m[1]:"home";})();</script>
 <div class="topbar-row"><a class="brand" id="brandHome" href="#/home" aria-label="SealedScope home"><svg class="brand-mark" viewBox="0 0 48 48" aria-hidden="true"><defs><linearGradient id="lg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#22d3c5"/><stop offset="1" stop-color="#a3e635"/></linearGradient></defs><rect width="48" height="48" rx="11" fill="#0e1420"/><circle cx="24" cy="24" r="14.5" fill="none" stroke="url(#lg)" stroke-width="4.5"/><path d="M24 9.5 31 21.5M38.5 24 27 31M24 38.5 17 26.5M9.5 24 21 17" stroke="#eef3f8" stroke-width="3.4" stroke-linecap="round"/><circle cx="24" cy="24" r="4" fill="#a3e635"/></svg><span class="logo">Sealed<b>Scope</b></span></a><span class="topbar-actions"><a class="gh-link" href="https://github.com/Yopisaputra1/sealedscope">GitHub ↗</a><span class="wallet-topbar" id="walletTopbar" hidden title="BSC testnet (97) — connecting only shares your address, no transaction, no signature"><span class="wallet-status" id="walletStatus" role="status">Not connected. Connecting only shares your address — no transaction, no signature.</span><b class="wallet-addr" id="walletAddress" hidden>Not connected</b><span id="walletNetwork" hidden>BNB Smart Chain Testnet (97)</span><button type="button" class="wallet-btn" id="walletConnect">Connect wallet</button><button type="button" class="wallet-btn" id="walletSwitch" hidden>Switch network</button><button type="button" class="wallet-btn" id="walletDisconnect" hidden>Disconnect</button></span><button type="button" class="notif-bell" id="sbNotifBell" hidden aria-label="Notifications" title="Notifications"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 16.5v-5.7c0-3.1-1.7-5.5-4.5-6.3V4a1.5 1.5 0 0 0-3 0v.5C7.7 5.3 6 7.7 6 10.8v5.7L4.2 19a.8.8 0 0 0 .7 1.2h14.2a.8.8 0 0 0 .7-1.2L18 16.5Zm-8.2 4.2a2.3 2.3 0 0 0 4.4 0H9.8Z"/></svg><span class="notif-count" id="sbNotifCount" hidden>0</span></button><span class="profile-menu-wrap" id="sbProfileMenuWrap" hidden><button type="button" class="profile-avatar" id="sbAvatarBtn" aria-haspopup="menu" aria-expanded="false" aria-controls="sbProfileMenu" aria-label="Profile menu" title="Profile"><span id="sbAvatarInitials" aria-hidden="true">?</span></button><span class="profile-menu" id="sbProfileMenu" role="menu" hidden><span class="profile-menu-head"><b id="sbProfileMenuName">Signed-in user</b><span id="sbProfileMenuRole"></span></span><button type="button" role="menuitem" id="sbProfileMenuPage">Open my page</button><button type="button" role="menuitem" id="sbProfileMenuProfile">My profile</button><button type="button" role="menuitem" id="sbProfileMenuEdit">Edit profile</button><button type="button" role="menuitem" id="sbProfileMenuSignOut">Sign out</button></span></span><a class="header-signin" id="sbDashSignIn" href="#/login">Sign in</a></span></div>
 <nav class="page-nav" aria-label="Pages">
   <a href="#/home" data-nav-page="home">Home</a>
-  <a href="#/projects" data-nav-page="projects">Projects</a>
+  <a href="#/projects" data-nav-page="projects">Opportunities</a>
   <a href="#/how" data-nav-page="how">How it works</a>
   <a href="#/leaderboard" data-nav-page="leaderboard">Leaderboard</a>
   <a href="#/program" data-nav-page="program" hidden>Project Owner</a>
@@ -67,7 +67,7 @@ document.documentElement.dataset.route=(m&&ok[m[1]])?m[1]:"home";})();</script>
       <li><b>Everyone:</b> this demo runs on BSC testnet with a mock token — no real money, not audited. Your wallet confirms every transaction; SealedScope never signs for you.</li>
     </ul></div>
   </details>
-  <h3>Features</h3>
+  <details class="fold"><summary>All features</summary>
   <div class="features">
     <div class="box feature"><h4>Multi-project directory</h4><p>Project Owners list side by side. Public sees name, scope, caps, status — never reports or asks.</p></div>
     <div class="box feature"><h4>Auto-vault deploy &amp; fund</h4><p>A Project Owner's own wallet deploys its vault and funds it. No server key, no automatic signing.</p></div>
@@ -84,10 +84,11 @@ document.documentElement.dataset.route=(m&&ok[m[1]])?m[1]:"home";})();</script>
     <div class="box feature"><h4>Role profiles</h4><p>Reputation from valid reports and tiers — points, never money. Amounts appear nowhere.</p></div>
     <div class="box feature"><h4>Hunter leaderboard</h4><p>Public reputation points from valid reports. Points only — ask and claim amounts never rank anyone.</p></div>
     <div class="box feature"><h4>Hall of fame &amp; watchlist</h4><p>All-time reputation board with opt-in public Hunter profiles (bio/skills only if the Hunter turns it on), plus a watchlist that syncs to your account when signed in.</p></div>
-    <div class="box feature"><h4>2FA, API keys &amp; webhooks</h4><p>TOTP authenticator setup in your profile, read-only API keys shown once, and signed project webhooks for Project Owners — payloads carry ids/status only, never amounts or report text.</p></div>
-    <div class="box feature"><h4>Vault pause &amp; refund</h4><p>New vaults: the Project Owner wallet can pause submit/approve (claims keep working, deadlines extend), and refund the remainder only after every deadline and claim window passes. Legacy vaults stay locked.</p></div>
+    <div class="box feature"><h4>2FA, API keys &amp; webhooks <span class="simtag">New</span></h4><p>TOTP authenticator setup in your profile, read-only API keys shown once, and signed project webhooks for Project Owners — payloads carry ids/status only, never amounts or report text.</p></div>
+    <div class="box feature"><h4>Vault pause &amp; refund <span class="simtag">New vaults</span></h4><p>New vaults: the Project Owner wallet can pause submit/approve (claims keep working, deadlines extend), and refund the remainder only after every deadline and claim window passes. Legacy vaults stay locked.</p></div>
     <div class="box feature"><h4>Honest limits</h4><p>Amounts are private, metadata is not. Testnet demo, mock token, not audited, no real funds.</p></div>
   </div>
+  </details>
   <h3>Who does what</h3>
   <div class="role-links">
     <div class="box"><b>Project Owner</b><span>Funds the vault, adds Triagers — never sees the ask</span></div>
@@ -105,17 +106,17 @@ document.documentElement.dataset.route=(m&&ok[m[1]])?m[1]:"home";})();</script>
 <section id="leaderboard-page" style="display:none" aria-label="Hunter leaderboard">
   <div class="box">
     <h3>Hunter reputation</h3>
-    <p>Reputation points from valid reports — flat 10 per valid report, plus 2 per duplicate of a valid original (max 3 per original). Tier never multiplies points. Points, never money: ask and claim amounts are FHE-sealed and never rank anyone. Only Hunters with at least one valid report are ranked. Tap a Hunter for their public profile.</p>
+    <p>Flat 10 points per valid report, +2 per duplicate of a valid original (max 3). Points, never money — amounts stay sealed. Tap a Hunter for their public profile.</p>
     <div class="feed-toolbar">
       <input id="sbLeaderboardSearch" type="text" placeholder="Search Hunters by pseudonym…" aria-label="Search Hunters">
     </div>
-    <div id="sbLeaderboard" class="sb-reports" aria-live="polite"><p class="hint small">Loading leaderboard…</p></div>
+    <div id="sbLeaderboard" class="sb-reports" aria-live="polite"><div class="skeleton" aria-label="Loading leaderboard"></div></div>
     <div id="sbHunterProfile" hidden></div>
   </div>
   <div class="box">
     <h3>Hall of fame</h3>
-    <p>All-time Hunter reputation from chain-verified valid reports — the same points as the leaderboard, wider board. Tap a Hunter for their public profile: bio and skills appear only when that Hunter opted in to a public profile. Email, wallet, report titles, tier and amounts are never public.</p>
-    <div id="sbHallOfFame" class="sb-reports" aria-live="polite"><p class="hint small">Loading hall of fame…</p></div>
+    <p>All-time reputation, wider board. Bio/skills show only if the Hunter opted in. Email, wallet, titles, tier and amounts are never public.</p>
+    <div id="sbHallOfFame" class="sb-reports" aria-live="polite"><div class="skeleton" aria-label="Loading hall of fame"></div></div>
   </div>
 </section>
 
@@ -144,12 +145,14 @@ document.documentElement.dataset.route=(m&&ok[m[1]])?m[1]:"home";})();</script>
       <div><h2>Opportunities</h2><p class="hint">Browse open bug-bounty projects — no account needed. Open one to read its scope, rewards and rules before you test or submit anything. Payouts are sealed: the Triager approves blind and the contract pays min(ask, cap) once.</p></div>
     </div>
     <div id="sbProjectStats" class="profile-stats" aria-label="Platform statistics"></div>
+    <details class="fold guide-fold"><summary>New here? How to read this page</summary>
     <div class="guide-grid project-guide" aria-label="How to read a project">
       <div class="box"><h4>How to read a card</h4><p><b>Status</b> tells you if reports are open. <b>Scope</b> is what may be tested. <b>Top cap</b> is the highest public reward ceiling. <b>Vault</b> shows whether the payout vault is deployed.</p></div>
       <div class="box"><h4>Before submitting</h4><p>Open the project and check in-scope, out-of-scope, safe harbor, disclosure rules, SLA, tier caps and the disclosed Auditor. If it is not listed as in scope, do not test it.</p></div>
       <div class="box"><h4>How rewards work</h4><p>The Triager judges impact and proof without seeing the ask, then assigns a tier. Payout = <b>min(ask, cap)</b>, claimed once. Asking above the cap never pays above the cap.</p></div>
       <div class="box"><h4>For project teams</h4><p>Your project page is your public promise: clear scope, caps and rules help Hunters send valid reports instead of noise. Amounts stay FHE-sealed; report text and chat are access-controlled, not end-to-end encrypted.</p></div>
     </div>
+    </details>
     <div class="feed-toolbar">
       <input id="sbProjectSearch" type="text" placeholder="Search by name or scope…" aria-label="Search projects">
       <select id="sbProjectSort" aria-label="Sort projects">
@@ -166,7 +169,7 @@ document.documentElement.dataset.route=(m&&ok[m[1]])?m[1]:"home";})();</script>
     </div>
     <p class="hint small" id="sbWatchNote" role="status"></p>
     <p class="hint small" id="sbProjectResultCount" aria-live="polite"></p>
-    <div id="sbProjects" class="project-feed"><p class="hint small">Loading projects…</p></div>
+    <div id="sbProjects" class="project-feed"><div class="skeleton" aria-label="Loading projects"></div><div class="skeleton" aria-hidden="true"></div></div>
   </div>
   <div id="sbProjectDetail" class="project-detail" hidden></div>
   <div id="sbSubmitHome" hidden>
@@ -174,6 +177,7 @@ document.documentElement.dataset.route=(m&&ok[m[1]])?m[1]:"home";})();</script>
       <h3>Submit a sealed report to <span id="sbSubmitProjectName">this project</span></h3>
       <label for="sbReportProject">Project</label>
       <select id="sbReportProject"><option value="">Pick a project…</option></select>
+      <h4 class="form-step">1 · The bug</h4>
       <label for="sbTitle">New report title</label>
       <input id="sbTitle" type="text" maxlength="200" placeholder="Short title (no amounts)">
       <label for="sbAsset">Affected asset (contract / URL / function)</label>
@@ -188,8 +192,10 @@ document.documentElement.dataset.route=(m&&ok[m[1]])?m[1]:"home";})();</script>
       <input id="sbSummary" type="text" maxlength="2000" placeholder="What is broken? Never write the ask amount here.">
       <label for="sbImpact">Impact</label>
       <input id="sbImpact" type="text" maxlength="2000" placeholder="Who loses what, how much at risk (no ask amount)">
+      <h4 class="form-step">2 · Proof</h4>
       <label for="sbSteps">Steps to reproduce / proof</label>
       <textarea id="sbSteps" maxlength="5000" rows="4" placeholder="1. … 2. … 3. … (dummy/testnet proof only, never secrets)"></textarea>
+      <h4 class="form-step">3 · Sealed numbers</h4>
       <label for="sbSeverity">Claimed severity (sealed on-chain)</label>
       <select id="sbSeverity"><option value="1">Low</option><option value="2" selected>Medium</option><option value="3">High</option><option value="4">Critical</option></select>
       <label for="sbAsk">Ask amount in cUSDCMock (sealed on-chain, never stored in plain text)</label>
@@ -221,7 +227,7 @@ document.documentElement.dataset.route=(m&&ok[m[1]])?m[1]:"home";})();</script>
 <div class="card login-card" id="real-app" style="display:none">
   <h2 id="sbAppTitle">Sign in</h2>
   <p class="hint small" id="sbStatus" role="status">Checking session…</p>
-  <p class="hint small" id="sbGateNote">Already registered? Sign in — your role page appears after sign-in, no role pick again. New here? Create account, pick your role, then verify your email. Row-level security enforces access server-side.</p>
+  <p class="hint small" id="sbGateNote">Already registered? Sign in — no role pick again. New here? Create account, pick your role, verify your email.</p>
   <div id="sbAuthForm">
     <div id="sbSignInForm">
       <label for="sbEmail">Email</label>
@@ -237,7 +243,7 @@ document.documentElement.dataset.route=(m&&ok[m[1]])?m[1]:"home";})();</script>
         <button type="button" class="social-btn" id="sbGoogle">Continue with Google</button>
         <button type="button" class="social-btn" id="sbWalletSignIn">Sign in with wallet</button>
       </div>
-      <p class="hint small">Google uses Google’s verified email identity; wallet accounts have no email. Wallet sign-in signs a message only — no transaction, no gas, no token approval. A brand-new Google/wallet account starts as Hunter; pick another role on Create account first if you need one (approval still applies).</p>
+      <p class="hint small">Wallet sign-in signs a message only — no transaction, no gas. New Google/wallet accounts start as Hunter.</p>
       <p class="hint small">Not verified yet? <a href="#/verify">Verify your email</a></p>
     </div>
     <div id="sbSignUpForm" hidden>
@@ -274,7 +280,7 @@ document.documentElement.dataset.route=(m&&ok[m[1]])?m[1]:"home";})();</script>
       <h3>Project Owner tools</h3>
       <p class="hint small" id="sbOwnerToolsStatus">Create a project, deploy and fund its vault, approve Triagers, then assign them per project. You never approve reports or see asks — that separation is the product.</p>
       <div class="btn-row">
-        <button type="button" id="sbOwnerGoCreate">1 · Create project</button>
+        <button type="button" class="next" id="sbOwnerGoCreate">1 · Create project</button>
         <button type="button" id="sbOwnerGoVault">2 · Deploy &amp; fund vault</button>
         <button type="button" id="sbOwnerGoTriagers">3 · Approve Triagers</button>
         <button type="button" id="sbOwnerGoAssign">4 · Assign Triagers</button>
@@ -316,17 +322,17 @@ document.documentElement.dataset.route=(m&&ok[m[1]])?m[1]:"home";})();</script>
     <select id="sbReportProjectFilter" hidden><option value="">All projects</option></select>
     <label for="sbReportSort" id="sbReportSortLabel" hidden>Sort reports</label>
     <select id="sbReportSort" hidden><option value="queue">Queue order (SLA overdue first)</option><option value="deadline">Deadline soonest</option><option value="newest">Newest first</option><option value="oldest">Oldest first</option></select>
-    <div id="sbSavedViews" class="saved-views" hidden>
-      <h4>Saved views</h4>
+    <details id="sbSavedViews" class="saved-views fold" hidden>
+      <summary>Saved views</summary>
       <p class="hint small">Named snapshots of status, project, search, queue and sort — saved on this device for your account only, never synced. Applying a view only sets the filters above.</p>
       <label for="sbViewName">View name</label>
       <input id="sbViewName" type="text" maxlength="60" placeholder="e.g. Overdue unassigned">
       <div class="btn-row"><button type="button" id="sbSaveView">Save current filters as view</button></div>
       <div id="sbViewList" class="sb-reports"></div>
       <p class="hint small" id="sbViewStatus" role="status"></p>
-    </div>
-    <div id="sbBulkBar" class="bulk-bar" hidden>
-      <h4>Bulk triage <span class="simtag" id="sbBulkCount">0 selected</span></h4>
+    </details>
+    <details id="sbBulkBar" class="bulk-bar fold" hidden>
+      <summary>Bulk triage <span class="simtag" id="sbBulkCount">0 selected</span></summary>
       <p class="hint small">Tick open reports below. Bulk can assign, or move reports to Triaging / Needs info with a written reason per report. Approve, reject and claim stay on-chain one report at a time — they are never bulked. Each item runs on its own; failures stay listed and selected for retry.</p>
       <div class="btn-row">
         <button type="button" id="sbBulkSelectVisible">Select visible open reports</button>
@@ -340,7 +346,7 @@ document.documentElement.dataset.route=(m&&ok[m[1]])?m[1]:"home";})();</script>
       <div id="sbBulkReasons" class="sb-reports"></div>
       <div class="btn-row"><button type="button" id="sbBulkApplyStatus">Apply bulk status with per-report reasons</button></div>
       <div id="sbBulkResults" class="sb-reports" aria-live="polite"></div>
-    </div>
+    </details>
     <div class="btn-row"><button type="button" class="retry" id="sbExportReports">Export reports CSV (no amounts)</button></div>
     <div id="sbReports" class="sb-reports"></div>
     <button type="button" class="retry" id="sbReportsMore" hidden>Load more reports</button>
@@ -367,6 +373,7 @@ document.documentElement.dataset.route=(m&&ok[m[1]])?m[1]:"home";})();</script>
       <label for="sbProjDesc">Description</label>
       <input id="sbProjDesc" type="text" maxlength="2000" placeholder="What is this project?">
       <label for="sbProjScope">Scope (public)</label>
+      <div class="btn-row template-row"><button type="button" class="retry" id="sbScopeTemplate">Use scope template</button></div>
       <input id="sbProjScope" type="text" maxlength="5000" placeholder="In scope: … Out of scope: …">
       <label for="sbProjOutScope">Out of scope</label>
       <input id="sbProjOutScope" type="text" maxlength="2000" placeholder="e.g. third-party services, social engineering, DoS">
@@ -496,7 +503,7 @@ document.documentElement.dataset.route=(m&&ok[m[1]])?m[1]:"home";})();</script>
 
 <section class="card login-card" id="notifications-page" style="display:none" aria-label="Notifications">
   <h2>Notifications <span class="simtag" id="sbNotifBadge">0 unread</span></h2>
-  <p class="hint small">New reports, messages, status changes, disputes and attachments appear here in realtime. Click one to open its report or project. Chat email alerts send right away when email delivery is enabled (at most one alert per thread every 15 minutes so your inbox is not flooded); the email never contains the chat message or amounts.</p>
+  <p class="hint small">Click one to open its report or project. Email alerts never contain message text or amounts.</p>
   <div id="sbNotifList" class="sb-reports"></div>
   <button type="button" class="retry" id="sbNotifReadAll">Mark all read</button>
 </section>
@@ -525,8 +532,8 @@ document.documentElement.dataset.route=(m&&ok[m[1]])?m[1]:"home";})();</script>
       <div id="sbProfileStats" class="profile-stats"></div>
       <div id="sbProfileDetail" class="sb-reports"></div>
       <p class="hint small">Ask and claim amounts are never shown here or publicly — reputation is points from valid reports, tier and accepted ratio, never money.</p>
-      <div id="sbMfaBlock">
-        <h3>Two-factor authentication (TOTP)</h3>
+      <details class="fold" id="sbMfaBlock">
+        <summary>Two-factor authentication (TOTP)</summary>
         <p class="hint small">Add an authenticator app as a second factor for this account. Enrolling shows the QR code and secret once — save them in your authenticator, then enter the 6-digit code to verify. Honest limit: this demo does not yet require the second factor at sign-in (no aal2 gate), so it protects the factor setup, not every session — that gate comes before mainnet.</p>
         <div id="sbMfaList" class="sb-reports"></div>
         <div class="btn-row"><button type="button" id="sbMfaEnroll">Set up authenticator app</button></div>
@@ -544,9 +551,9 @@ document.documentElement.dataset.route=(m&&ok[m[1]])?m[1]:"home";})();</script>
           </div>
         </div>
         <p class="hint small" id="sbMfaStatus" role="status"></p>
-      </div>
-      <div id="sbApiBlock">
-        <h3>API keys (read-only)</h3>
+      </details>
+      <details class="fold" id="sbApiBlock">
+        <summary>API keys (read-only)</summary>
         <p class="hint small">Keys read projects, the leaderboard and your own report metadata through the platform API. There is no write scope. The full key is shown once at creation — only its hash is stored, so it can never be shown again. Revoke any key you no longer use.</p>
         <label for="sbApiKeyName">Key name</label>
         <input id="sbApiKeyName" type="text" maxlength="80" placeholder="e.g. my dashboard">
@@ -566,9 +573,9 @@ document.documentElement.dataset.route=(m&&ok[m[1]])?m[1]:"home";})();</script>
         </div>
         <div id="sbApiKeyList" class="sb-reports"></div>
         <p class="hint small" id="sbApiKeyStatus" role="status"></p>
-      </div>
-      <div id="sbWebhookBlock">
-        <h3>Project webhooks</h3>
+      </details>
+      <details class="fold" id="sbWebhookBlock">
+        <summary>Project webhooks</summary>
         <p class="hint small">Project Owners only: get a signed HTTPS POST when a report is submitted, changes status, or a message arrives on your project. Payloads carry ids and status only — never report text, chat, email, wallet, tier or amounts. The signing secret is shown once at creation.</p>
         <label for="sbWebhookProject">Your project</label>
         <select id="sbWebhookProject"><option value="">Pick your project…</option></select>
@@ -588,7 +595,7 @@ document.documentElement.dataset.route=(m&&ok[m[1]])?m[1]:"home";})();</script>
         </div>
         <div id="sbWebhookList" class="sb-reports"></div>
         <p class="hint small" id="sbWebhookStatus" role="status"></p>
-      </div>
+      </details>
   </div>
 </section>
 
@@ -600,15 +607,16 @@ document.documentElement.dataset.route=(m&&ok[m[1]])?m[1]:"home";})();</script>
   <label for="audReportId">Report ID (optional)</label>
   <input id="audReportId" type="number" min="0" placeholder="0">
   <button type="button" class="btn-block" id="audRead">Read vault / receipt</button>
-  <button type="button" class="btn-block" id="audDecrypt">Decrypt receipt (auditor wallet)</button>
+  <button type="button" class="btn-block btn-secondary" id="audDecrypt">Decrypt receipt (auditor wallet)</button>
   <p class="hint small">Decrypting asks the auditor wallet set at deploy to sign a permit — no transaction, no gas. Only entitlement/receipt open; severity, ask and tier stay sealed.</p>
   <p class="hint small" id="audStatus" role="status"></p>
-  <h3>Auditor profile <span class="simtag">Grant &amp; consent</span></h3>
+  <details class="fold"><summary>Auditor profile — grant &amp; consent</summary>
   <p class="hint">Look up which active projects disclosed this wallet as auditor. Grant scope is <b>receipt-only</b>: entitlement/receipt decrypt, never severity, ask or tier. FHE ACL grants are <b>permanent</b> and cannot be revoked, so the auditor is disclosed on the project before anyone submits — submitting is consent to that receipt-only decrypt. This lookup shows public disclosure data only, no reports and no amounts.</p>
   <label for="audProfileWallet">Auditor wallet</label>
   <input id="audProfileWallet" type="text" placeholder="0x…">
-  <button type="button" class="btn-block" id="audProfileBtn">View auditor profile</button>
+  <button type="button" class="btn-block btn-secondary" id="audProfileBtn">View auditor profile</button>
   <div id="audProfileResult" class="sb-reports"></div>
+  </details>
 </div>
 
 <div class="card login-card" id="demo-login" hidden>

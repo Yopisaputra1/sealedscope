@@ -18,7 +18,7 @@
   var PAGES = {
     home:       { title: "SealedScope — Private bug-bounty payouts", heading: "Private bug-bounty payouts.",
                   sub: "The hunter asks in secret, the triager approves in secret, and the contract pays the smaller number — revealing neither." },
-    projects:   { title: "Projects — SealedScope", heading: "Projects.",
+    projects:   { title: "Opportunities — SealedScope", heading: "Opportunities.",
                   sub: "Browse open projects first — scope, caps and rules are public, reports and amounts stay sealed." },
     how:        { title: "How it works — SealedScope", heading: "How it works.",
                   sub: "Fund, submit sealed, approve blind, claim once — plus the questions clients and Hunters ask first." },
