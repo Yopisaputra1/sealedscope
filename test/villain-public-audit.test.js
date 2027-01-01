@@ -38,10 +38,11 @@ ok(signUp.includes("no access and no rights until approved") &&
    signUp.includes("assign them to a project"),
    "Triager selectable but rightless before approval+assignment");
 
-// Proof bar: vault/tx/GitHub/docs visible, video/X honest pending.
+// Proof bar: vault/tx/docs visible (GitHub once, in header), video/X pending.
 ok(html.includes('id="proof-bar"') &&
    html.includes("Vault on BscScan") && html.includes("Claim tx") &&
-   html.includes("Code on GitHub") && html.includes("Docs ↗") &&
+   html.includes("GitHub ↗") && html.includes("Docs ↗") &&
+   !html.includes("Code on GitHub") &&
    html.includes("Demo video — at submission") &&
    html.includes("X thread — at submission"),
    "proof bar up front, video/X labelled pending not faked");

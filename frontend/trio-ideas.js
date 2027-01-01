@@ -511,9 +511,7 @@
       mount.appendChild(track);
       var cur = steps[active];
       var detail = el("div", "ti-journey-detail");
-      detail.append(el("b", null, (active + 1) + " · " + cur.label +
-          " — " + cur.who),
-        el("p", "hint", cur.body),
+      detail.append(el("p", "hint", cur.body),
         el("p", "hint small", "Envelope state: " + cur.state +
           ". Nobody opens another role's number."));
       mount.appendChild(detail);
@@ -540,7 +538,8 @@
       var grid = el("div", "xray-grid");
       [["Ask", x.ask], ["Tier", x.tier], ["Payout", x.payout],
        ["Report", x.report]].forEach(function (r) {
-        var c = el("div", "xray-cell");
+        var c = el("div", "xray-cell " +
+          (String(r[1]).indexOf("sealed") !== -1 ? "xray-sealed" : "xray-open"));
         c.append(el("span", null, r[0]), el("b", null, r[1]));
         grid.appendChild(c);
       });

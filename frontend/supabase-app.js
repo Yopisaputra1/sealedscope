@@ -1243,10 +1243,10 @@
     const box=el("div","empty-state");
     box.appendChild(el("p",null,text));
     const row=el("div","btn-row empty-cta-row");
-    const browse=el("a","dash-cta empty-cta","Browse opportunities →");
+    const browse=el("a","dash-cta empty-cta empty-cta-primary","Browse opportunities →");
     browse.href="#/projects"; row.appendChild(browse);
     if(!me){
-      const create=el("a","dash-cta empty-cta","Create account");
+      const create=el("a","dash-cta empty-cta empty-cta-secondary","Create account");
       create.href="#/signup"; row.appendChild(create);
     }
     box.appendChild(row);
@@ -1375,6 +1375,7 @@
       .subscribe();
   }
   function hideProjectDetail() {
+    if(document.body) delete document.body.dataset.detail;
     clearProjectChat();
     const d=$("sbProjectDetail"), feed=$("sbProjectFeed");
     const form=$("sbNewReport"), home=$("sbSubmitHome");
@@ -1410,8 +1411,9 @@
     // no second identical heading inside the detail card.
     if(window.SealedScopePages?.setHeading)
       window.SealedScopePages.setHeading(pr.name,
-        (pr.description||"Scope, caps and rules are public — reports and amounts stay sealed.").slice(0,160),
+        "Scope, caps and rules are public — reports and amounts stay sealed.",
         pr.name+" — SealedScope");
+    if(document.body) document.body.dataset.detail="1";
     const head=el("div","project-detail-head");
     const titleWrap=el("div");
     titleWrap.append(
@@ -1451,6 +1453,7 @@
     tabBar.setAttribute("aria-label","Project sections");
     const panels={}; const tabBtns={};
     function activateTab(key,focus){
+      d.dataset.activeTab=key;
       TAB_DEFS.forEach(([k])=>{
         const on=k===key;
         panels[k].hidden=!on;
@@ -1878,10 +1881,10 @@
     const st=D?D.projectStats(projects):{open:0,vaultLive:0,highestCap:0};
     box.textContent="";
     // Facts only, from the loaded public list; sealed values stay sealed.
-    [["Open projects",String(st.open)],
-     ["Vaults deployed",String(st.vaultLive)],
-     ["Highest cap available (mock)",st.highestCap?fmtNum(st.highestCap)+" cUSDCMock":"—"],
-     ["Network","BSC testnet (97)"]]
+    [["Open",String(st.open)],
+     ["Vaults",String(st.vaultLive)],
+     ["Top cap · mock",st.highestCap?fmtNum(st.highestCap):"—"],
+     ["Network","BSC testnet"]]
      .forEach(([k,v])=>{const f=el("div","stat");f.append(el("b",null,v),el("span",null,k));box.appendChild(f);});
     const counts=D?D.projectFilterCounts(projects,watchlist()):{};
     const labels={all:"All projects",active:"Open for reports",vault:"Vault deployed",watching:"★ Watching"};
@@ -1893,6 +1896,7 @@
     });
   }
   let projectView = "table";
+  let projectFiltersOpen = false;
   try { projectView = window.localStorage.getItem("sealedscope.projectView") === "grid" ? "grid" : "table"; } catch (e) {}
   function paintViewToggle() {
     [["sbViewGrid","grid"],["sbViewTable","table"]].forEach(([id,v])=>{
@@ -1902,7 +1906,9 @@
     });
   }
   function renderProjects() {
-    const seed=$("sbPublicSeed"); if(seed) seed.hidden=!!me;
+    const seed=$("sbPublicSeed");
+    if(seed) seed.hidden=!!me||!projects.length||
+      projects.some(pr=>pr.slug==="sealedscope-example");
     const q=($("sbProjectSearch")?.value||"").toLowerCase();
     const list=$("sbProjects"); if(!list)return;
     renderProjectStats(); paintViewToggle();
@@ -1936,7 +1942,10 @@
       : projects.slice();
     const ctl=$("sbProjectControls"); if(ctl)ctl.hidden=!vis.controls;
     const facetRow=$("sbProjectFacets");
-    if(facetRow)facetRow.hidden=!vis.controls||!vis.anyFacet;
+    const filtersBtn=$("sbProjectFiltersBtn");
+    if(filtersBtn){filtersBtn.hidden=!vis.controls;
+      filtersBtn.setAttribute("aria-expanded",projectFiltersOpen?"true":"false");
+      filtersBtn.classList.toggle("on",projectFiltersOpen);}
     const statsEl=$("sbProjectStats"); if(statsEl) statsEl.hidden=!projects.length;
     const rc=$("sbProjectResultCount");
     if(rc) rc.textContent=projects.length
@@ -1946,29 +1955,41 @@
     const anyFacet=Object.entries(facets).some(([k,v])=>v && k!=="sort" && !(k==="chip"&&v==="all"));
     if(clearBtn) clearBtn.hidden=!anyFacet;
     const chipRow=$("sbProjectFilters");
-    if(chipRow)chipRow.hidden=!vis.controls||(!vis.chips.all&&!anyFacet);
+    const filtersShown=projectFiltersOpen||anyFacet;
+    if(chipRow)chipRow.hidden=!vis.controls||!filtersShown||(!vis.chips.all&&!anyFacet);
+    if(facetRow)facetRow.hidden=!vis.controls||!vis.anyFacet||!filtersShown;
     if(!shown.length) list.appendChild(el("p","empty-state",projects.length
       ? "No projects match these filters. Clear the search or pick another filter."
       : "No active projects yet. A Project Owner can list the first project after login."));
     if(projectView==="table" && shown.length){
       const tbl=el("div","project-table"); tbl.setAttribute("role","table");
-      tbl.setAttribute("aria-label","Projects table");
+      tbl.setAttribute("aria-label","Programs");
       const head=el("div","project-row project-row-head");
-      ["Project","Scope","Top cap","Status","SLA","Vault","Auditor","Readiness"].forEach(t=>head.appendChild(el("span",null,t)));
+      ["Program","","Max cap","Updated",""].forEach(t=>head.appendChild(el("span",null,t)));
       tbl.appendChild(head);
       shown.forEach(pr=>{
         const row=el("button","project-row"); row.type="button";
         row.setAttribute("aria-label","Open project "+pr.name);
         const health=D&&D.projectHealth?D.projectHealth(pr):null;
-        row.append(
-          el("span","project-row-name",(isWatching(pr)?"★ ":"")+pr.name),
-          el("span","project-row-scope",pr.scope||"—"),
-          el("b",null,"≤ "+fmtNum(maxCap(pr))),
-          el("span",null,subsOpen(pr)?"Open":pr.status==="active"?"Paused":(pr.status||"—")),
-          el("span",null,pr.sla_days?pr.sla_days+"d":"—"),
-          el("span",null,pr.vault_address?"Deployed":"Pending"),
-          el("span",null,pr.auditor_address?"Disclosed":"—"),
-          el("span","badge",health?health.label+" "+health.done+"/"+health.total:"—"));
+        const who=el("span","project-row-who");
+        const nameLine=el("span","project-row-name");
+        nameLine.append(el("b",null,(isWatching(pr)?"★ ":"")+pr.name),
+          el("span","badge",subsOpen(pr)?"Open":pr.status==="active"?"Paused":(pr.status||"—")));
+        if(isPriv(pr)) nameLine.appendChild(el("span","badge","Private"));
+        const chipLine=el("span","project-row-chips");
+        (D?D.projectBadges(pr):[]).slice(0,3)
+          .forEach(b=>chipLine.appendChild(el("span","badge",b)));
+        if(health) chipLine.appendChild(el("span","badge",
+          "Readiness "+health.label+" "+health.done+"/"+health.total));
+        if(pr.sla_days) chipLine.appendChild(el("span","badge","SLA "+pr.sla_days+"d"));
+        who.append(nameLine,chipLine);
+        const cap=el("span","project-row-cap");
+        cap.append(el("b",null,fmtNum(maxCap(pr))),
+          el("small",null,"mock cUSDCMock"));
+        const upd=el("span","project-row-updated",
+          fmtDate(pr.updated_at||pr.created_at)||"—");
+        row.append(projectAvatar(pr),who,cap,upd,
+          el("span","project-row-chevron","›"));
         row.onclick=()=>openProject(pr);
         tbl.appendChild(row);
       });
@@ -2048,7 +2069,7 @@
         if (controls) controls.hidden = true;
         list.textContent = "";
         list.appendChild(emptyCta(
-          "No ranked Hunters yet — the leaderboard opens with the first valid report. Ranking is reputation points only; ask and claim amounts stay sealed and never count."));
+          "No ranked Hunters yet — the leaderboard opens with the first valid report."));
       } else {
         listError(list, "Leaderboard could not load.", loadLeaderboard);
       }
@@ -2141,7 +2162,7 @@
     list.textContent = "";
     if (!leaderboardRows.length) {
       list.appendChild(emptyCta(
-        "No ranked Hunters yet — nobody has a valid report so far. The first valid report takes the top spot. Ranking is reputation points only; ask and claim amounts stay sealed and never count."));
+        "No ranked Hunters yet — the first valid report takes the top spot."));
       return;
     }
     if (!shown.length) {
@@ -2221,6 +2242,9 @@
     });
     renderProjects();
   };
+  const filtersBtnEl = $("sbProjectFiltersBtn");
+  if (filtersBtnEl) filtersBtnEl.onclick = () => {
+    projectFiltersOpen = !projectFiltersOpen; renderProjects(); };
   const searchEl = $("sbProjectSearch");
   if (searchEl) searchEl.addEventListener("input", renderProjects);
   const lbSearchEl = $("sbLeaderboardSearch");

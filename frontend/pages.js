@@ -23,7 +23,7 @@
     how:        { title: "How it works — SealedScope", heading: "How it works.",
                   sub: "Fund, submit sealed, approve blind, claim once — plus the questions clients and Hunters ask first." },
     leaderboard:{ title: "Leaderboard — SealedScope", heading: "Leaderboard.",
-                  sub: "Hunter reputation points from valid reports — points, never money." },
+                  sub: "Valid reports earn reputation points." },
     login:      { title: "Sign in — SealedScope", heading: "Sign in.",
                   sub: "Welcome back. Sign in with your existing account — no role pick again." },
     signup:     { title: "Create account — SealedScope", heading: "Create account.",

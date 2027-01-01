@@ -15,9 +15,12 @@ for (const dir of ["frontend", "docs"]) {
   ok(js.includes('listError(list, "Leaderboard could not load.", loadLeaderboard)'),
      dir + ": transient errors keep Retry");
   ok(html.includes("supabase-app.js?v=20270101-hardening"), dir + ": cache-busted");
-  ok(js.includes("nobody has a valid report so far") &&
-     js.includes("Ranking is reputation points only"),
-     dir + ": empty state explains points-only ranking");
+  // Points-never-money stated once in the board copy (html), not
+  // repeated in hero sub + empty state (screenshot audit dedupe).
+  ok(js.includes("the first valid report takes the top spot") &&
+     html.includes("Points, never money") &&
+     !js.includes("Ranking is reputation points only"),
+     dir + ": empty state short, points-only copy once");
 }
 // Classifier behaviour mirrored from the patch.
 const missing = e => e.status === 404 || e.code === "PGRST202" ||

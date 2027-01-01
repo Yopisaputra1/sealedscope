@@ -1,0 +1,80 @@
+# SealedScope design system
+
+One source of truth: the `DESIGN SYSTEM v2` layer (Figma/Immunefi patterns, Salsa QA/UIUX + Villain QC verdicts) over the v1 token layer at the end of
+`frontend/styles.css` (mirrored to `docs/styles.css`). Components bind
+to semantic/component tokens — no raw hex or one-off px drift.
+
+## References used
+
+- **Figma Variables / tokens** — primitive → semantic → component
+  token collections; 4/8pt spacing scale; grid styles (12-column
+  desktop, 4-column mobile); type styles separate from number
+  variables; semantic layout tokens compress at mobile while micro
+  control spacing stays fixed for touch targets.
+  - https://www.aarup.me/read/atomic-design-theory/tokens-in-figma
+  - https://akashui.framer.ai/blog/responsive-typography-and-spacing-tokens
+- **Canva brand-kit consistency** — one accent colour doing the work,
+  flat surfaces, 8–12px radius with pill chips, tight display
+  tracking, body 14–16px at 1.4–1.6 line height, and the layout
+  principles contrast / alignment / repetition / proximity. Logo is
+  a flat aperture mark that works at 16px.
+  - https://styles.refero.design/style/17d0a00e-5de6-48c7-9f3b-25b04f7dab4c
+  - https://rasacadmey.com/canva-branding-consistent-look/
+- **Immunefi (platform reference)** — dense program table
+  (name / scope / max bounty / status), program tabs
+  Information / Scope / Resources / Rewards, sticky summary,
+  checklist before submit, leaderboard with search + score bars.
+  Deliberately not copied: open ask negotiation, public payout
+  totals, disclosed-report walls — SealedScope amounts stay sealed.
+
+## Tokens
+
+| Layer | Tokens |
+|---|---|
+| Primitive colour | `--c-ink-*`, `--c-line-*`, `--c-text-*`, `--c-mint/lime/teal/sky/amber/rose-*` |
+| Semantic colour | `--color-bg/surface/raised/sunken`, `--color-border(-strong)`, `--color-text(-muted/-faint)`, `--color-action(-2/-soft)`, `--color-on-action`, `--color-info/warn/danger` |
+| Spacing | `--space-1..12` (4pt scale), `--gap-inline/stack/grid`, `--pad-card/page`, `--section-y` |
+| Type | `--text-xs..2xl`, `--text-display`, `--leading-tight/body/loose`, `--tracking-display/label` |
+| Grid | `--container` 1180px, `--container-narrow`, `--gutter`, breakpoints 640 / 900 / 1020 |
+| Shape/motion | `--radius-sm/md/lg/pill`, `--shadow-card/pop`, `--motion-fast/med` |
+| Component | `--btn-h/pad-x/radius`, `--input-h`, `--chip-h`, `--row-pad-y/x` |
+
+Legacy aliases (`--bg`, `--card`, `--ink`, `--accent`, `--line`, …)
+rebind to the semantic layer so older rules inherit the system.
+
+## Layout rules
+
+- Header: brand left, nav next, GitHub + Sign in right. At 390px:
+  brand + GitHub + Sign in on one row, nav scrolls below, no overflow.
+- One primary CTA per surface; secondary actions are quiet pills.
+- Cards top-align content; empty space goes to the bottom (margin-top
+  auto), never as a blank cap above the heading.
+- Tables: cells ellipsis with `title` fallback; numbers tabular.
+- Mobile sticky submit: detail gets bottom padding so the bar never
+  covers content, and the bar hides on the Submit tab itself (the
+  form's own button is the one CTA there).
+- Copy dedupe: a fact appears once per page (hero sub, intro, seed
+  card, proof links, GitHub link, "points, never money").
+
+## v2 patterns (Figma / Immunefi, applied 2027-01-01)
+
+- Header: thin dark bar 56px — logo left, nav center, CTA right;
+  mobile nav scrolls on its own row.
+- Hero (home): black, centered, one CTA pair; app pages compact left.
+- Container 1200px, page padding 32/24/16 (desktop/tablet/mobile),
+  sections 56/48/40, 8pt spacing grid, one Inter-like type scale,
+  tabular numbers everywhere.
+- Opportunities: toolbar = search + Filters pill + sort + view
+  segmented pill; facet/chip rows only behind Filters (or when a
+  filter is active) and only when they can actually split the list.
+- Program list: hairline rows, never floating cards — logo 40px,
+  name + status badge + chips, Max cap large right, Updated,
+  chevron. Grid view cards are flat (no shadow).
+- KPI: 4 equal columns (2 on mobile) on every stats surface.
+- Submission/inbox rows: dense 48px hairline rows.
+- Palette: navy/charcoal/slate neutrals, teal+lime sealed accent,
+  amber warn, red danger; role colours workspace-only.
+- Radius 8/12/pill, borders hairline slate, shadow only on popovers.
+- States uniform: hover surface, focus ring teal, disabled 45%,
+  skeleton/empty/error flat. Canva is for deck/brand, not dashboard.
+- Screenshot desktop+mobile QA before any "done" claim.
