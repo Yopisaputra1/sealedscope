@@ -1,0 +1,104 @@
+# SealedScope feature matrix vs Immunefi / Cantina
+
+Honest parity audit, 2027-01-01. ✅ = works end to end, 🟡 = partial,
+❌ = missing, 🚫 = deliberately not copied (would break the sealed
+payout model). "Inside" matters as much as surface: a feature only
+counts ✅ when the workflow behind it actually runs.
+
+## Discovery (public)
+
+| Feature | Immunefi/Cantina | SealedScope |
+|---|---|---|
+| Project directory, cards, search | ✅ | ✅ search + sort by cap/name |
+| Filter chips (open, funded) | ✅ | ✅ All / Open / Vault live / ★ Watching |
+| Watchlist / bookmarks | ✅ server-side | 🟡 device-local only, no sync |
+| Tier caps on card + detail | ✅ | ✅ Low–Critical caps, vault status |
+| Scope / out of scope / safe harbor / disclosure / SLA | ✅ | ✅ all on project page, locked after first report |
+| Leaderboard | ✅ | ✅ points-only (amounts never count); live board still empty until first valid report |
+| Hall of fame / public Hunter profiles | ✅ | ❌ pseudonym leaderboard only |
+| Public disclosed reports | ✅ | 🚫 reports stay private; disclosure policy text only |
+| Stats (paid out, reports resolved) | ✅ | 🟡 proof caps/tx on Home; no platform-wide paid stats (amounts sealed) |
+
+## Hunter
+
+| Feature | Immunefi/Cantina | SealedScope |
+|---|---|---|
+| Submit from project page, scope in view | ✅ | ✅ form lives on project detail, project locked |
+| Structured fields (asset, category, CWE, root cause, impact, steps) | ✅ | ✅ + quality checklist, leakage warning, draft autosave (ask/severity never drafted) |
+| Severity self-rating | ✅ public | ✅ sealed on-chain, Triager never sees it |
+| Ask / payout negotiation in thread | ✅ | 🚫 sealed ask, blind tier, `min(ask, cap)` — the product |
+| Attachments | ✅ | ✅ 10 files / 10 MB, allowlist, SHA-256, signed URLs |
+| Duplicate warning before submit | 🟡 | ✅ own-similar warning + server fingerprint |
+| Submission history + status pills | ✅ | ✅ dashboard, deadline per report |
+| Status filter chips with counts | ✅ | ✅ |
+| Report chat thread | ✅ | ✅ realtime, rate-limited, email alert without content |
+| Needs-info round trip | ✅ | ✅ SLA clock pauses, reply resumes |
+| Dispute / appeal | 🟡 | ✅ once, second reviewer, overturn re-decides |
+| Payout / claim history | ✅ amounts shown | ✅ ready vs collected; 🚫 amounts sealed, receipt decrypt only |
+| Reputation points / accepted ratio | ✅ | ✅ flat points, anti-Sybil caps |
+| KYC / tax forms | ✅ | ❌ testnet trial; needed before mainnet money |
+| Notifications + email digest | ✅ | ✅ bell page + activity email; 🟡 no digest scheduling/opt-out UI depth |
+
+## Triager (Immunefi triage / Cantina review)
+
+| Feature | Immunefi/Cantina | SealedScope |
+|---|---|---|
+| Inbox queue, overdue first | ✅ | ✅ SLA queue sort + queue filters |
+| Assign / unassigned / workload | ✅ | ✅ per-project assignment, owner workload view |
+| Lifecycle submitted→triaging→needs_info→approved→retesting→resolved | ✅ | ✅ CAS transitions, written reasons |
+| Duplicate linking, first-valid-wins | ✅ | ✅ duplicate candidates + root-cause keys, human decides |
+| Audit timeline per report | ✅ | ✅ decision log in detail (needs migration-report-timeline.sql for Hunter/second-Triager read) |
+| Blind approve | ❌ (they see ask) | ✅ SealedScope-only: tier without seeing ask/severity |
+| Self-triage guard | 🟡 | ✅ contract + backend reject own report |
+| Bulk actions | ✅ | ❌ one report at a time |
+| Saved views / custom filters | ✅ | ❌ chips + search + queue only |
+| Internal notes vs Hunter-visible | ✅ | 🟡 decision reason is Hunter-visible; no private internal note lane |
+| SLA analytics / breach rate | ✅ | ✅ owner dashboard aggregates |
+
+## Project Owner (program)
+
+| Feature | Immunefi/Cantina | SealedScope |
+|---|---|---|
+| Create project, scope, caps, SLA | ✅ | ✅ caps locked at deploy, scope locked after first report |
+| Fund escrow/vault | ✅ | ✅ FHE vault BSC testnet, mock token; ❌ no refund/pause yet |
+| Invite/approve/revoke Triagers | ✅ | ✅ per-project, role approval gate |
+| Incoming reports + deadlines | ✅ | ✅ |
+| Pause program / close submissions | ✅ | 🟡 project status exists; no one-click pause-submissions switch |
+| Private/invite-only program | ✅ | ❌ all active projects public |
+| Analytics funnel | ✅ | 🟡 lifecycle/SLA/workload; no funnel/conversion |
+| CSV export | ✅ | ✅ metadata only, no amounts, formula-injection safe |
+| Webhooks / API keys | ✅ | ❌ |
+| Team seats / multiple owners | ✅ | ❌ single owner |
+
+## Auditor
+
+| Feature | Immunefi/Cantina | SealedScope |
+|---|---|---|
+| Receipt-only decrypt | ❌ | ✅ SealedScope-only, granted per report |
+| Read all reports | ✅ (their auditors) | 🚫 deliberately receipt-only |
+
+## Platform / trust
+
+| Feature | Immunefi/Cantina | SealedScope |
+|---|---|---|
+| Email + Google + wallet login | ✅ | ✅ confirm-email enforced, Web3 provider on |
+| 2FA / TOTP | ✅ | ❌ |
+| Role pages only after login, clean nav | ✅ | ✅ |
+| Notifications page | ✅ | ✅ |
+| Profile page | ✅ | ✅ |
+| Audit log append-only | ✅ | ✅ report_decisions + role_audit; 🟡 no external hash-chain anchor |
+| On-chain payout verification in web sync | ✅ | ❌ known gap: approve/claim sync does not yet verify tx |
+| Rate limits / anti-spam quotas | ✅ | ✅ submit/chat/email caps |
+| Mainnet real-money payout | ✅ | ❌ BSC testnet mock only — the honest big gap |
+| Mobile usable | ✅ | 🟡 responsive, no native app |
+| i18n | 🟡 | ❌ English product only |
+
+## Next safe steps (in order)
+
+1. Run `supabase/migration-report-timeline.sql` live.
+2. Verify approve/claim tx on-chain in web sync (close the known gap).
+3. Pause-submissions switch + private program flag (backend + UI).
+4. Bulk triage actions + saved views.
+5. Internal Triager notes lane (RLS-separated from Hunter thread).
+6. 2FA, API keys/webhooks, server-side watchlist.
+7. Mainnet path: real token, refund/pause vault, KYC/tax, audit.

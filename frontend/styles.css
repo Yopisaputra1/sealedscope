@@ -492,3 +492,15 @@ body:not([data-page="home"]) .hero{padding-top:24px}
 body[data-page="program"] .card,body[data-page="admin"] .card,
 body[data-page="researcher"] .card{padding:20px}
 .dashboard h4{font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:var(--faint)}
+
+/* report audit timeline + status chips with counts */
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.chip .chip-count{font-weight:800;font-variant-numeric:tabular-nums;opacity:.75;margin-left:2px}
+.timeline{list-style:none;margin:14px 0 4px;padding:0 0 0 18px;position:relative}
+.timeline::before{content:"";position:absolute;left:5px;top:6px;bottom:6px;width:2px;background:var(--line-2)}
+.timeline li{position:relative;padding:6px 0 6px 14px}
+.timeline li::before{content:"";position:absolute;left:-17px;top:12px;width:8px;height:8px;
+  border-radius:50%;background:var(--card);border:2px solid var(--muted)}
+.timeline .tl-head{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.timeline time{color:var(--faint);font-size:12.5px;font-variant-numeric:tabular-nums}
+.timeline .tl-reason{color:var(--muted);font-size:13.5px;margin:3px 0 0;line-height:1.55}

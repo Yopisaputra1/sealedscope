@@ -910,6 +910,11 @@
       el("p","project-meta",(pr.status||"active")+" · /"+(pr.slug||"project")));
     head.append(projectAvatar(pr,"large"),titleWrap);
     d.append(back,head);
+    const watchBtn=el("button","chip",watchlist().has(pr.slug||String(pr.id))?"★ Watching — tap to unwatch":"☆ Watch this project");
+    watchBtn.type="button";
+    watchBtn.onclick=()=>{const on=toggleWatch(pr);
+      watchBtn.textContent=on?"★ Watching — tap to unwatch":"☆ Watch this project";};
+    d.appendChild(watchBtn);
     if(pr.description) d.appendChild(el("p","project-description",pr.description));
     const facts=el("div","project-facts");
     [["Highest reward cap",String(maxCap(pr))+" cUSDCMock"],["Tier caps",capsText(pr.tier_caps)],
@@ -973,13 +978,27 @@
   }
   window.addEventListener("hashchange",syncProjectRoute);
   let projectFilter = "all";
+  // Watchlist (Immunefi bookmark pattern), stored on this device
+  // only — no server table, nothing about your interests leaves it.
+  const WATCH_KEY = "sealedscope.watchlist";
+  function watchlist() {
+    try { return new Set(JSON.parse(window.localStorage.getItem(WATCH_KEY) || "[]")); }
+    catch (e) { return new Set(); }
+  }
+  function toggleWatch(pr) {
+    const key = pr.slug || String(pr.id), set = watchlist();
+    if (set.has(key)) set.delete(key); else set.add(key);
+    try { window.localStorage.setItem(WATCH_KEY, JSON.stringify([...set])); } catch (e) {}
+    return set.has(key);
+  }
   function renderProjects() {
     const q=($("sbProjectSearch")?.value||"").toLowerCase();
     const list=$("sbProjects"); if(!list)return;
     list.textContent="";
     const shown=projects.filter(pr=>
       (projectFilter==="all" || (projectFilter==="active" && pr.status==="active") ||
-       (projectFilter==="vault" && pr.vault_address)) &&
+       (projectFilter==="vault" && pr.vault_address) ||
+       (projectFilter==="watching" && watchlist().has(pr.slug || String(pr.id)))) &&
       (!q||(pr.name+" "+(pr.scope||"")+" "+(pr.description||"")).toLowerCase().includes(q)));
     const sort=$("sbProjectSort")?.value||"cap";
     shown.sort((a,b)=>sort==="name" ? String(a.name).localeCompare(String(b.name))
@@ -1004,7 +1023,7 @@
       });
       if(tiers.childNodes.length) card.appendChild(tiers);
       const foot=el("span","project-card-foot");
-      foot.append(el("span",null,"Up to "+maxCap(pr)+" cUSDCMock"),el("span","project-open","View project →"));
+      foot.append(el("span",null,(watchlist().has(pr.slug||String(pr.id))?"★ ":"")+"Up to "+maxCap(pr)+" cUSDCMock"),el("span","project-open","View project →"));
       card.appendChild(foot);
       card.onclick=()=>openProject(pr);
       list.appendChild(card);
@@ -1273,6 +1292,100 @@
     }
   }, 30000);
 
+
+  // Status filter chips with live counts (inbox pattern). Chips and
+  // the select stay in sync; the select remains for assistive tech.
+  function renderStatusChips() {
+    const wrap = $("sbStatusChips"), D = window.SealedScopeDashboard;
+    if (!wrap || !D) return;
+    const counts = D.statusCounts(reports);
+    const current = $("sbReportFilter")?.value || "";
+    wrap.textContent = "";
+    [["", "All"]].concat(D.STATUS_ORDER.map(st => [st, D.statusLabel(st)]))
+      .forEach(([value, label]) => {
+        if (value && !counts[value] && current !== value) return;
+        const chip = document.createElement("button");
+        chip.type = "button";
+        chip.className = "chip" + (current === value ? " on" : "");
+        chip.setAttribute("aria-pressed", current === value ? "true" : "false");
+        chip.append(document.createTextNode(label + " "));
+        const c = document.createElement("span");
+        c.className = "chip-count"; c.textContent = counts[value] ?? 0;
+        chip.appendChild(c);
+        chip.onclick = () => {
+          const sel = $("sbReportFilter");
+          if (sel) sel.value = value;
+          reportsShown = 20;
+          loadReports();
+        };
+        wrap.appendChild(chip);
+      });
+  }
+
+  // Audit timeline in report detail: submitted + every logged
+  // decision with its written reason. Selects decision/reason/time
+  // only — tier is sealed and never fetched for display.
+  async function loadTimeline(id) {
+    const det = $("sbReportDetail"), D = window.SealedScopeDashboard;
+    if (!det || !D || !activeReportRow) return;
+    let decisions = [];
+    try {
+      const { data, error } = await sb.from("report_decisions")
+        .select("decision,reason,created_at").eq("report_id", id)
+        .order("created_at", { ascending: true });
+      if (!error && data) decisions = data;
+    } catch (e) { /* pre-migration RLS: timestamp fallback below */ }
+    if (activeReport !== id) return;
+    det.querySelector(".timeline-wrap")?.remove();
+    const wrap = document.createElement("div"); wrap.className = "timeline-wrap";
+    const h = document.createElement("h4"); h.textContent = "Audit timeline";
+    const ol = document.createElement("ol"); ol.className = "timeline";
+    D.timelineEvents(activeReportRow, decisions).forEach(ev => {
+      const li = document.createElement("li");
+      const head = document.createElement("div"); head.className = "tl-head";
+      head.appendChild(statusPill(ev.decision));
+      const time = document.createElement("time");
+      time.textContent = new Date(ev.at).toLocaleString();
+      head.appendChild(time);
+      li.appendChild(head);
+      if (ev.reason) {
+        const r = document.createElement("p"); r.className = "tl-reason";
+        r.textContent = ev.reason; li.appendChild(r);
+      }
+      ol.appendChild(li);
+    });
+    wrap.append(h, ol);
+    det.appendChild(wrap);
+  }
+
+  // Hunter payout history (dashboard, researcher only): ready to
+  // claim vs collected once. No amounts — sealed on-chain.
+  function renderClaimHistory() {
+    const block = $("sbClaimHistoryBlock"), listEl = $("sbClaimHistory");
+    const D = window.SealedScopeDashboard;
+    if (!block || !listEl || !D || !me) return;
+    const isHunter = me.role === "researcher";
+    block.hidden = !isHunter;
+    if (!isHunter) return;
+    const rows = D.claimHistory(reports, me.id);
+    listEl.textContent = "";
+    if (!rows.length) {
+      listEl.textContent = "No payouts yet — an approved report appears here ready to claim, then stays as collected history.";
+      return;
+    }
+    rows.forEach(({ report: r, state, at }) => {
+      const b = document.createElement("button");
+      b.type = "button"; b.className = "sb-report";
+      const ref = V() ? V().parseSealedRef(r.sealed_ask_ref) : null;
+      b.appendChild(reportRow(r.title,
+        D.projectName(r) + (at ? " · " + new Date(at).toLocaleDateString() : "") +
+        (ref ? " · vault " + ref.vault.slice(0, 10) + "…" : ""),
+        r.status, state === "collected" ? "Collected once" : "Ready to claim"));
+      b.onclick = () => openReport(r.id);
+      listEl.appendChild(b);
+    });
+  }
+
   async function loadReports() {
     const listEl = $("sbReports");
     if (listEl && !reports.length) listEl.textContent = "Loading reports…";
@@ -1302,6 +1415,7 @@
       return;
     }
     reports = data;
+    renderStatusChips();
     if (activeReport) activeReportRow = reports.find(r => r.id === activeReport) || activeReportRow;
     const list = $("sbReports");
     list.textContent = "";
@@ -1350,6 +1464,7 @@
       list.appendChild(b);
     });
     renderDashboard();
+    renderClaimHistory();
     renderRetestTools();
     populateDuplicateOptions();
     renderPossibleDuplicates();
@@ -1919,6 +2034,7 @@
     renderRetestTools();
     populateDuplicateOptions();
     await loadReports();
+    await loadTimeline(id);
     await loadMessages();
     await loadAttachments();
     if (channel) sb.removeChannel(channel);

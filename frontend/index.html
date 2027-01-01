@@ -148,6 +148,7 @@ document.documentElement.dataset.route=(m&&ok[m[1]])?m[1]:"home";})();</script>
       <button type="button" class="chip on" data-project-filter="all" aria-pressed="true">All projects</button>
       <button type="button" class="chip" data-project-filter="active" aria-pressed="false">Open for reports</button>
       <button type="button" class="chip" data-project-filter="vault" aria-pressed="false">Vault live</button>
+      <button type="button" class="chip" data-project-filter="watching" aria-pressed="false">★ Watching</button>
     </div>
     <div id="sbProjects" class="project-feed"><p class="hint small">Loading projects…</p></div>
   </div>
@@ -269,6 +270,11 @@ document.documentElement.dataset.route=(m&&ok[m[1]])?m[1]:"home";})();</script>
       <div id="sbDashStats" class="profile-stats"></div>
       <h4 id="sbDashHistoryTitle">Reports</h4>
       <div id="sbDashHistory" class="sb-reports"><p class="hint small">Loading…</p></div>
+      <div id="sbClaimHistoryBlock" hidden>
+      <h4>Payout / claim history</h4>
+      <p class="hint small">Approved reports ready to claim and payouts already collected once. Amounts stay sealed on-chain — only you can decrypt your receipt.</p>
+      <div id="sbClaimHistory" class="sb-reports"></div>
+      </div>
       <h4 id="sbDashProjectsTitle">Projects</h4>
       <div id="sbDashProjects" class="sb-reports"></div>
       <div id="sbOwnerDash" hidden>
@@ -285,7 +291,8 @@ document.documentElement.dataset.route=(m&&ok[m[1]])?m[1]:"home";})();</script>
     <h3>Reports</h3>
     <label for="sbReportSearch">Search reports</label>
     <input id="sbReportSearch" type="text" placeholder="Search title or project…">
-    <label for="sbReportFilter">Filter by status</label>
+    <div class="filter-chips" id="sbStatusChips" role="group" aria-label="Filter reports by status"></div>
+    <label for="sbReportFilter" class="sr-only">Filter by status</label>
     <select id="sbReportFilter"><option value="">All statuses</option><option value="submitted">Submitted</option><option value="triaging">Triaging</option><option value="needs_info">Needs info</option><option value="approved">Approved</option><option value="duplicate">Duplicate</option><option value="rejected">Rejected</option><option value="retesting">Retesting</option><option value="resolved">Resolved</option><option value="claimed">Claimed</option></select>
     <label for="sbQueueFilter" id="sbQueueFilterLabel" hidden>Triage queue</label>
     <select id="sbQueueFilter"><option value="all">All reports (queue order: overdue first)</option><option value="mine">My queue (assigned to me or unassigned)</option><option value="unassigned">Unassigned</option><option value="overdue">SLA overdue</option><option value="needs_info">Waiting on Hunter</option><option value="retesting">Retesting</option></select>

@@ -219,6 +219,72 @@
     };
   }
 
+
+  // Status filter chips (Immunefi/Cantina inbox pattern): every
+  // lifecycle state with a live count, All first.
+  var STATUS_ORDER = ["submitted","triaging","needs_info","approved",
+    "retesting","resolved","claimed","duplicate","rejected"];
+  function statusCounts(reports) {
+    var counts = { "": (reports || []).length };
+    STATUS_ORDER.forEach(function (st) { counts[st] = 0; });
+    (reports || []).forEach(function (r) {
+      if (counts[r.status] !== undefined) counts[r.status]++;
+    });
+    return counts;
+  }
+
+  // Audit timeline for one report: submitted + every logged decision,
+  // oldest first. Tier is deliberately dropped here so no caller can
+  // render it — the timeline shows what happened and the written
+  // reason, never the sealed tier/ask/amount. When the decision log
+  // is unreadable (pre-migration RLS), fall back to the report's own
+  // lifecycle timestamps so the Hunter still sees a truthful trail.
+  function timelineEvents(report, decisions) {
+    var events = [];
+    var t0 = submittedAt(report);
+    if (t0 !== null) events.push({ decision: "submitted", reason: "", at: t0 });
+    var rows = (decisions || []).filter(function (d) {
+      return d && d.decision && d.decision !== "submitted" &&
+        Number.isFinite(Date.parse(d.created_at));
+    });
+    if (rows.length) {
+      rows.forEach(function (d) {
+        events.push({ decision: d.decision,
+          reason: String(d.reason || ""), at: Date.parse(d.created_at) });
+      });
+    } else if (report) {
+      [["triaging", report.first_triaged_at],
+       [report.status === "claimed" ? "claimed" : "approved", report.decided_at],
+       ["retesting", report.retest_requested_at],
+       ["resolved", report.resolved_at]].forEach(function (pair) {
+        var t = Date.parse(pair[1] || "");
+        if (Number.isFinite(t))
+          events.push({ decision: pair[0], reason: "", at: t });
+      });
+      if (["rejected","duplicate","needs_info"].indexOf(report.status) !== -1) {
+        var tc = Date.parse(report.status_changed_at || report.updated_at || "");
+        if (Number.isFinite(tc)) events.push({ decision: report.status,
+          reason: String(report.status_reason || ""), at: tc });
+      }
+    }
+    return events.sort(function (a, b) { return a.at - b.at; });
+  }
+
+  // Hunter payout history: own approved (ready to claim) and claimed
+  // (collected once) reports, newest decision first. Amounts are
+  // sealed on-chain and never stored, so history is state + dates +
+  // vault reference only — like Immunefi's payout list minus amounts.
+  function claimHistory(reports, meId) {
+    return (reports || []).filter(function (r) {
+      return r && (!meId || r.researcher_id === meId) &&
+        (r.status === "approved" || r.status === "claimed");
+    }).map(function (r) {
+      var at = Date.parse(r.decided_at || r.status_changed_at || r.updated_at || "");
+      return { report: r, state: r.status === "claimed" ? "collected" : "ready",
+        at: Number.isFinite(at) ? at : submittedAt(r) };
+    }).sort(function (a, b) { return (b.at || 0) - (a.at || 0); });
+  }
+
   var api = {
     OPEN: OPEN, TRIAGE_OPEN: TRIAGE_OPEN, DECIDED: DECIDED, VALID: VALID,
     LABELS: LABELS, isOpen: isOpen, isDecided: isDecided, isValid: isValid,
@@ -226,6 +292,8 @@
     deadlineAt: deadlineAt, daysUntil: daysUntil, slaState: slaState,
     deadlineLabel: deadlineLabel, projectName: projectName, ageDays: ageDays,
     queueSort: queueSort, queueFilter: queueFilter,
+    STATUS_ORDER: STATUS_ORDER, statusCounts: statusCounts,
+    timelineEvents: timelineEvents, claimHistory: claimHistory,
     summarize: summarize, ownerSummary: ownerSummary
   };
   global.SealedScopeDashboard = api;
