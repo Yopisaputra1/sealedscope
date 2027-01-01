@@ -10,3 +10,10 @@ verify_jwt = false
 # verification stays ON and the function re-checks auth + authorization.
 [functions.verify-vault-transition]
 verify_jwt = true
+
+# platform-api authenticates user API keys (ss_live_..., not Supabase
+# JWTs) and a CRON_SECRET bearer for webhook delivery itself, so the
+# gateway must not reject those tokens first. Fail-closed in code:
+# bad key = 401, missing scope = 403, unconfigured = 503.
+[functions.platform-api]
+verify_jwt = false
