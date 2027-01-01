@@ -1601,14 +1601,11 @@
           const tbl=el("div","scope-table scope-table-"+kind);
           tbl.setAttribute("role","table");
           tbl.setAttribute("aria-label",label);
-          const head=el("div","scope-row scope-head");
-          ["Target","Type","In / out"].forEach(t=>head.appendChild(el("span",null,t)));
-          tbl.appendChild(head);
           rows.forEach(t=>{
             const r=el("div","scope-row scope-"+kind);
-            r.append(el("span","scope-target",t.target),
-              el("span","scope-type",t.type),
-              el("span","badge scope-pill scope-pill-"+kind,
+            r.appendChild(el("span","scope-target",t.target));
+            if(t.type) r.appendChild(el("span","scope-type",t.type));
+            r.appendChild(el("span","badge scope-pill scope-pill-"+kind,
                 kind==="in"?"In scope":"Out of scope"));
             tbl.appendChild(r);
           });

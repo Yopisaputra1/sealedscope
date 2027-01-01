@@ -2366,3 +2366,67 @@ body[data-page="login"] #sbStatus:empty{display:none}
   .logo{letter-spacing:-.03em}
   .header-signin{padding-inline:10px}
 }
+
+/* ===== QA polish v13 (2027-01-02) =====
+   Sign in outline on every public page (not Home only); sticky
+   detail rail hugs below the header without covering content
+   or leaving a 140px void; Scope cards compact, no repeated
+   "Target" label; no desktop void under Opportunities/footer;
+   active nav tab (incl. Verify) mint in top + bottom nav;
+   Home Hunter/Triager centre gap tight. */
+/* Sign in: one quiet outline everywhere — the page's own CTA
+   is the only mint. */
+.header-signin{background:transparent;color:var(--ink);
+  border:1px solid var(--line-2);font-weight:700}
+.header-signin:hover{filter:none;border-color:var(--accent);
+  color:var(--accent)}
+/* Active tab mint, consistent top nav + mobile bottom nav. */
+.page-nav a.on{background:var(--accent);color:var(--accent-ink);
+  box-shadow:none;border-radius:var(--radius-pill);font-weight:800}
+.bottom-nav a.on{background:var(--accent);color:var(--accent-ink);
+  font-weight:800}
+/* Sticky detail rail: 16px under the header, in-flow grid item
+   (never overlays the main column), no 140px scroll void. */
+@media(min-width:900px){
+  .project-aside{top:calc(var(--header-h) + 16px);z-index:1}
+  .project-main,.project-tab-panel{
+    scroll-margin-top:calc(var(--header-h) + 16px)}
+}
+/* Scope cards compact: tight group/row padding and gaps; the
+   generic repeated "Target" type label is gone (JS), real
+   types (URL/Contract/Function/File) still show. */
+.scope-group{padding:12px 14px;margin:10px 0}
+.scope-group-title{margin:0 0 6px}
+.scope-table{gap:6px}
+.scope-row{padding:8px 10px;gap:6px 10px;
+  grid-template-columns:minmax(0,1fr) auto auto}
+.scope-row .scope-pill{justify-self:end}
+@media(max-width:640px){
+  .scope-group{padding:10px 12px}
+  .scope-row{grid-template-columns:minmax(0,1fr) auto}
+  .scope-row .scope-type{grid-column:1}
+  .scope-row .scope-pill{grid-column:2;grid-row:1}
+}
+/* Opportunities + footer desktop: content ends, footer right
+   after it — no pinned-footer / bottom void. */
+@media(min-width:641px){
+  body[data-page="projects"] .wrap,
+  body[data-page="leaderboard"] .wrap,
+  body[data-page="receipt"] .wrap{min-height:auto;
+    padding-bottom:16px}
+  body[data-page="projects"] footer,
+  body[data-page="leaderboard"] footer,
+  body[data-page="receipt"] footer{margin-top:20px;
+    padding-bottom:8px}
+  body[data-page="projects"] .hero{padding-bottom:0}
+  body[data-page="projects"] .project-directory{margin-top:4px}
+}
+/* Home Hunter/Triager: centre envelope column narrower, gap
+   tight, sealed line follows content (no auto-margin void). */
+.split-hero{gap:10px}
+@media(min-width:900px){
+  .split-hero{grid-template-columns:1fr 1.15fr 1fr}
+}
+.split-panel{justify-content:flex-start}
+.split-sealed{margin-top:10px;padding-top:0}
+.split-envelope{padding:14px}

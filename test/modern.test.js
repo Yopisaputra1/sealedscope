@@ -21,7 +21,7 @@ ok(modern.includes("filter-sheet") && css.includes(".filter-sheet{position:fixed
 ok(!html.includes('class="bento"') && !html.includes("tiXray"), "clean: decorative bento/xray cut");
 ok(html.includes("Browse opportunities") &&
    html.includes("Create account — Hunter or Owner"), "dual CTA");
-ok(!html.includes("#a3e635") && !html.includes("#2dd4bf") && html.includes("#63b8a6"), "desat teal logo, no lime/neon");
+ok(!html.includes("#a3e635") && !html.includes("#2dd4bf") && html.includes("#84d8c2"), "desat teal logo, no lime/neon");
 ok(css.includes("--radius-md:14px") && css.includes("--color-action-2:#2dd4bf"),
    "radius14 one accent");
 ok(css.includes("backdrop-filter:blur(14px)"), "glass app shell");

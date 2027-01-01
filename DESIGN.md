@@ -255,3 +255,18 @@ may exist, and the button becomes "Retry — create account".
 Mobile header is flexible 320–430px: brand flexes/shrinks with
 ellipsis, logo mark and wordmark scale with clamp(), Sign in is
 nowrap at a fitted clamp() size with a 44px target, gaps flex.
+
+## QA polish v13 (2027-01-02)
+Sign in is a quiet outline on every public page (page CTA is
+the only mint); active nav tab — Verify included — is mint in
+both top nav and mobile bottom nav. Sticky detail rail sits
+16px below the header as an in-flow grid item: never overlays
+content, no 140px scroll-margin void. Scope cards compact
+(tight padding/gaps), repeated generic "Target" type label
+removed — only real types (URL/Contract/Function/File) show,
+no Target/Type/In-out head row. Desktop Opportunities/
+Leaderboard/Verify end after content, footer right after, no
+bottom void. Home Hunter/Triager centre envelope column
+narrower (1.15fr), gap 10px, sealed line follows content
+instead of auto-margin. Screenshot QA desktop+mobile all
+POVs still required before claiming clean.

@@ -545,7 +545,7 @@
           var type = /^https?:\/\//i.test(t) ? "URL"
             : /^0x[0-9a-f]{40}$/i.test(t) ? "Contract"
             : /\(\)/.test(t) ? "Function"
-            : /\.(sol|rs|move|vy)$/i.test(t) ? "File" : "Target";
+            : /\.(sol|rs|move|vy)$/i.test(t) ? "File" : "";
           return { target: t.slice(0, 300), type: type, kind: kind };
         });
     }
