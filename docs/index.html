@@ -15,8 +15,8 @@
 <meta name="twitter:title" content="SealedScope — Sealed bug-bounty payouts">
 <meta name="twitter:description" content="Private bug-bounty payouts on BSC testnet: sealed ask, blind triage, payout = min(ask, cap).">
 <meta name="twitter:image" content="https://yopisaputra1.github.io/sealedscope/logo.svg">
-<link rel="icon" href="logo.svg?v=20270102-clean16" type="image/svg+xml">
-<link rel="stylesheet" href="styles.css?v=20270102-clean16">
+<link rel="icon" href="logo.svg?v=20270102-clean17" type="image/svg+xml">
+<link rel="stylesheet" href="styles.css?v=20270102-clean17">
 <script>/* Stamp the hash route before first paint: page blocks are
    CSS-gated on it, so Sign in never renders inside Projects (or any
    wrong page) while deferred scripts / CDNs are still loading. */
@@ -72,7 +72,7 @@ document.documentElement.dataset.route=(!h||h==="#"||h==="#/")?"home":(m&&ok[m[1
     <a class="cta-secondary" href="#/signup">Create account — Hunter or Owner</a>
     <span class="hint small">No account needed to look around.</span>
   </div>
-  <p class="proof-strip">Example vault <code>0xe95e…2c06</code> on BSC testnet · <a href="#/receipt">Verify a receipt →</a> · <a href="#/projects">Open the example program</a></p>
+  <p class="proof-strip">Example vault <code>0xe95e…2c06</code> on BSC testnet · <a href="#/receipt">Verify a receipt →</a> · <a href="#/projects/sealedscope-example">Open the example program</a></p>
   <div class="box ti-home" id="tiJourney" aria-label="Sealed envelope journey — tap each hand-off"></div>
 </section>
 
@@ -640,7 +640,7 @@ document.documentElement.dataset.route=(!h||h==="#"||h==="#/")?"home":(m&&ok[m[1
         <div class="btn-row"><button type="button" id="sbMfaEnroll">Set up authenticator app</button></div>
         <div id="sbMfaSetup" hidden>
           <p class="hint small">Scan this QR code with your authenticator app, or enter the secret manually. It is shown only now — if you lose it before verifying, cancel and start again.</p>
-          <img id="sbMfaQr" alt="TOTP enrollment QR code" width="180" height="180">
+          <img id="sbMfaQr" alt="TOTP enrollment QR code" width="180" height="180" hidden>
           <label for="sbMfaSecret">TOTP secret (shown once)</label>
           <input id="sbMfaSecret" type="text" readonly autocomplete="off">
           <div class="btn-row"><button type="button" id="sbMfaCopySecret">Copy secret</button></div>
@@ -974,27 +974,27 @@ document.documentElement.dataset.route=(!h||h==="#"||h==="#/")?"home":(m&&ok[m[1
 </footer>
 </main>
 
-<script src="config.js?v=20270102-clean16"></script>
+<script src="config.js?v=20270102-clean17"></script>
 <script src="https://cdn.jsdelivr.net/npm/ethers@6.18.0/dist/ethers.umd.min.js"></script>
-<script src="vault-artifact.js?v=20270102-clean16"></script>
-<script src="vault.js?v=20270102-clean16" defer></script>
-<script src="pages.js?v=20270102-clean16" defer></script>
-<script src="auditor.js?v=20270102-clean16" defer></script>
+<script src="vault-artifact.js?v=20270102-clean17"></script>
+<script src="vault.js?v=20270102-clean17" defer></script>
+<script src="pages.js?v=20270102-clean17" defer></script>
+<script src="auditor.js?v=20270102-clean17" defer></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="ux-batch.js?v=20270102-clean16" defer></script>
-<script src="simulator.js?v=20270102-clean16" defer></script>
-<script src="app.js?v=20270102-clean16" defer></script>
-<script src="profile.js?v=20270102-clean16" defer></script>
-<script src="auth-providers.js?v=20270102-clean16" defer></script>
-<script src="dashboard.js?v=20270102-clean16" defer></script>
-<script src="triage-intel.js?v=20270102-clean16" defer></script>
-<script src="role-features.js?v=20270102-clean16" defer></script>
-<script src="trio-ideas.js?v=20270102-clean16" defer></script>
-<script src="features.js?v=20270102-clean16" defer></script>
-<script src="supabase-app.js?v=20270102-clean16" defer></script>
-<script src="wallet.js?v=20270102-clean16" defer></script>
-<script src="shell.js?v=20270102-clean16" defer></script>
-<script src="modern.js?v=20270102-clean16" defer></script>
-<script src="clean16.js?v=20270102-clean16" defer></script>
+<script src="ux-batch.js?v=20270102-clean17" defer></script>
+<script src="simulator.js?v=20270102-clean17" defer></script>
+<script src="app.js?v=20270102-clean17" defer></script>
+<script src="profile.js?v=20270102-clean17" defer></script>
+<script src="auth-providers.js?v=20270102-clean17" defer></script>
+<script src="dashboard.js?v=20270102-clean17" defer></script>
+<script src="triage-intel.js?v=20270102-clean17" defer></script>
+<script src="role-features.js?v=20270102-clean17" defer></script>
+<script src="trio-ideas.js?v=20270102-clean17" defer></script>
+<script src="features.js?v=20270102-clean17" defer></script>
+<script src="supabase-app.js?v=20270102-clean17" defer></script>
+<script src="wallet.js?v=20270102-clean17" defer></script>
+<script src="shell.js?v=20270102-clean17" defer></script>
+<script src="modern.js?v=20270102-clean17" defer></script>
+<script src="clean17.js?v=20270102-clean17" defer></script>
 </body>
 </html>

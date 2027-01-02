@@ -2797,3 +2797,43 @@ html body .project-card-who b{white-space:normal;overflow:visible;text-overflow:
  html body .brand{flex:none}
  html body .topbar-actions{flex:none}
 }
+
+/* ===== clean17 (2027-01-02) — clean16 package findings.
+   Settings pills: the muted/no-underline + solid-active rules sat
+   inside the trapped min-width:760px cascade chunk, so phones got
+   plain teal underlined links and the active pill was
+   indistinguishable. Re-declared here for ALL widths (layout of
+   .settings-nav itself is untouched: wrap row on phones, sidebar
+   >=900px). */
+html body .settings-nav a{min-height:48px;display:inline-flex;align-items:center;
+ justify-content:center;padding:10px 18px;border:1px solid var(--line);
+ border-radius:999px;background:transparent;color:var(--muted);
+ text-decoration:none;font-weight:750;font-size:15.5px}
+html body .settings-nav a.on{background:var(--accent);color:var(--accent-ink);
+ border-color:transparent;text-decoration:none}
+@media(min-width:900px){
+ html body .settings-nav a{border-radius:12px;justify-content:flex-start}
+}
+/* MFA QR: an <img> with no src renders as a broken-image box (and
+   fails image audits) even inside the hidden setup block. Stay
+   hidden until enrollment fills a data: src; JS also toggles the
+   hidden attribute in step. */
+html body img#sbMfaQr:not([src]),html body img#sbMfaQr[src=""]{display:none}
+/* clean17 iteration: equal tab grids + saved-search pill */
+@media(max-width:640px){
+ html body .ws-tabs{display:grid!important;grid-auto-flow:row;grid-template-columns:repeat(auto-fit,minmax(104px,1fr));width:100%!important}
+ html body .ws-tab{width:100%;text-align:center;white-space:nowrap}
+ html body .project-tabs{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr));overflow:visible;border-radius:16px}
+ html body .project-tab{width:100%;text-align:center;white-space:nowrap}
+ html body .simtag{white-space:nowrap;font-size:11px;padding:4px 8px}
+}
+
+/* clean17 audit P0: scroll margins, sticky CTA reserve, tap targets */
+html body section[id],html body h1,html body h2,html body #sbReportDetail{scroll-margin-top:132px}
+@media(max-width:899px){
+ html body .project-detail,html body #projectDetail{padding-bottom:calc(96px + env(safe-area-inset-bottom))}
+ html body #sbProjectControls .view-toggle{display:none!important}
+}
+html body .proof-strip a{display:inline-flex;align-items:center;min-height:40px;padding:4px 2px}
+html body footer a{min-height:44px;display:inline-flex;align-items:center}
+html body .brand{width:fit-content}

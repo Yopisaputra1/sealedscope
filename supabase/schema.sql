@@ -4350,8 +4350,14 @@ returns boolean language sql immutable as $$
        select 1 from unnest(v) s
         where char_length(btrim(s)) not between 1 and 32)
 $$;
+-- authenticated KEEPS execute: profiles_skills_check is evaluated
+-- as the invoking role, so revoking it made every legitimate
+-- profile UPDATE (even display_name only) fail 403. Safe to grant:
+-- immutable pure validator of its argument, no table access.
 revoke all on function public.valid_skills(text[])
-  from public, anon, authenticated;
+  from public, anon;
+grant execute on function public.valid_skills(text[])
+  to authenticated;
 
 do $$ begin
   alter table public.profiles
@@ -5153,12 +5159,12 @@ begin
   end if;
   perform pg_advisory_xact_lock(
     hashtextextended('api-keys:' || auth.uid()::text, 37));
-  if (select count(*) from public.api_keys
-       where owner_id = auth.uid() and revoked_at is null
-         and expires_at > now()) >= 10 then
+  if (select count(*) from public.api_keys k
+       where k.owner_id = auth.uid() and k.revoked_at is null
+         and k.expires_at > now()) >= 10 then
     raise exception 'api key limit reached (10 active keys) — revoke one first';
   end if;
-  plain := 'ss_live_' || encode(gen_random_bytes(32), 'hex');
+  plain := 'ss_live_' || encode(extensions.gen_random_bytes(32), 'hex');
   insert into public.api_keys
     (owner_id, name, key_prefix, key_hash, scopes, expires_at)
   values (
@@ -5284,7 +5290,7 @@ begin
   insert into public.webhook_subscriptions
     (owner_id, project_id, url, secret, events)
   values (auth.uid(), p_project_id, p_url,
-          'whsec_' || encode(gen_random_bytes(32), 'hex'), p_events)
+          'whsec_' || encode(extensions.gen_random_bytes(32), 'hex'), p_events)
   returning * into row;
   return query select row.id, row.secret, row.url, row.events;
 end $$;

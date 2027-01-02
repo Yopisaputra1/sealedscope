@@ -110,11 +110,13 @@
     // Notifications live on their own page, login only — no panel on
     // any role page. Signed out / unknown auth / demo: sign in first.
     if (page === "notifications" || page === "profile" || page === "settings" || page === "disputes") {
-      return (!auth.demo && auth.known && auth.role) ? page : "login";
+      if (!auth.known) return page; // session still loading: keep hash, do not bounce to login
+      return (!auth.demo && auth.role) ? page : "login";
     }
     if (ROLE_PAGES.indexOf(page) !== -1) {
       if (auth.demo) return page;
-      if (!auth.known || !auth.role) return "login";
+      if (!auth.known) return page;
+      if (!auth.role) return "login";
       return auth.role === page ? page : auth.role;
     }
     if ((page === "login" || page === "signup" || page === "verify") && !auth.demo && auth.known && auth.role) return auth.role;

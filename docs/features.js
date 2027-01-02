@@ -690,8 +690,6 @@
     var stats = doc.getElementById("sbDisputeStats");
     if (!mount) return;
     var s = disputeSummary(rows);
-    if (disputeFilter === "open" && !s.open && rows.length)
-      disputeFilter = "all";
     if (stats) stats.hidden = !rows.length;
     if (stats && rows.length) {
       stats.textContent = "";

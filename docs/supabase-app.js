@@ -378,7 +378,7 @@
         const el = $(id); if (el) el.hidden = true;
       });
       const pubT = $("sbPublicProfile"); if (pubT) pubT.checked = false;
-      const qr = $("sbMfaQr"); if (qr) qr.removeAttribute("src");
+      const qr = $("sbMfaQr"); if (qr) { qr.removeAttribute("src"); qr.hidden = true; }
       ["sbMfaList", "sbApiKeyList", "sbWebhookList"].forEach(id => {
         const el = $(id); if (el) el.textContent = "";
       });
@@ -853,7 +853,7 @@
     const setup = $("sbMfaSetup"); if (setup) setup.hidden = true;
     const secret = $("sbMfaSecret"); if (secret) secret.value = "";
     const code = $("sbMfaCode"); if (code) code.value = "";
-    const qr = $("sbMfaQr"); if (qr) qr.removeAttribute("src");
+    const qr = $("sbMfaQr"); if (qr) { qr.removeAttribute("src"); qr.hidden = true; }
   }
   async function loadMfaFactors() {
     const list = $("sbMfaList");
@@ -916,8 +916,9 @@
     const qr = $("sbMfaQr");
     const qrCode = data.totp && data.totp.qr_code;
     if (qr && typeof qrCode === "string" &&
-        qrCode.startsWith("data:image/svg+xml")) qr.src = qrCode;
-    else if (qr) qr.removeAttribute("src");
+        qrCode.startsWith("data:image/svg+xml")) {
+      qr.src = qrCode; qr.hidden = false;
+    } else if (qr) { qr.removeAttribute("src"); qr.hidden = true; }
     const secret = $("sbMfaSecret");
     if (secret) secret.value = (data.totp && data.totp.secret) || "";
     const setup = $("sbMfaSetup"); if (setup) setup.hidden = false;
@@ -2117,7 +2118,7 @@
   // preference applies again at tablet/desktop widths.
   function effectiveProjectView() {
     try {
-      if (window.matchMedia("(max-width:760px)").matches) return "grid";
+      if (window.matchMedia("(max-width:899px)").matches) return "grid";
     } catch (e) {}
     return projectView;
   }
@@ -2527,7 +2528,7 @@
       renderProjects();};
   });
   try {
-    window.matchMedia("(max-width:760px)")
+    window.matchMedia("(max-width:899px)")
       .addEventListener("change", renderProjects);
   } catch (e) {}
   const lbSortEl = $("sbLeaderboardSort");
@@ -3002,19 +3003,24 @@
 
   // A revoked/demoted role must hit already-open sessions too: RLS stops
   // staff data at once, and this refresh re-gates the UI within 30s.
+  let rolePollBusy = false;
   setInterval(async () => {
-    if (!me) return;
+    if (!me || rolePollBusy || document.hidden) return;
+    rolePollBusy = true;
+    try {
     const { data, error } = await sb.from("profiles")
       .select("id,email,role,requested_role,role_status").eq("id", me.id).single();
     if (error || !data) return;
-    if (data.role !== me.role || data.role_status !== me.role_status) {
-      me = data;
+    if (data.role !== me.role || data.role_status !== me.role_status ||
+        data.requested_role !== me.requested_role) {
+      me = Object.assign({}, me, data);
       activeReport = null;
       renderAuth();
       say(`Your role is now ${roleLabel[me.role] || me.role}.`);
       await loadReports();
       if (me.role === "program" && me.role_status === "approved") { await loadAdmins(); await loadMyProjects(); }
     }
+    } finally { rolePollBusy = false; }
   }, 30000);
 
 
@@ -3213,7 +3219,7 @@
         // the real destination — never a dead click.
         const a = item.action || {};
         if (a.hash) { location.hash = a.hash; return; }
-        const C = window.SealedScopeClean16 || window.SealedScopeClean15;
+        const C = window.SealedScopeClean17 || window.SealedScopeClean16;
         if (C && C.go) C.go(a.tab || "reports", a.fold || null,
           a.focus || null);
       }; return b;
@@ -4394,18 +4400,33 @@
       list.appendChild(b);
     });
   }
+  let countersTimer = null;
+  function refreshCountersSoon() {
+    clearTimeout(countersTimer);
+    countersTimer = setTimeout(() => { loadReports(); }, 400);
+  }
   function subscribeNotifications() {
     if (!me || notifChannel) return;
+    const onChange = () => { loadNotifications(); refreshCountersSoon(); };
     notifChannel = sb.channel("notifications-" + me.id)
       .on("postgres_changes",
         { event: "INSERT", schema: "public", table: "notifications",
-          filter: "user_id=eq." + me.id },
-        () => loadNotifications())
+          filter: "user_id=eq." + me.id }, onChange)
       .on("postgres_changes",
         { event: "UPDATE", schema: "public", table: "notifications",
-          filter: "user_id=eq." + me.id },
-        () => loadNotifications())
-      .subscribe();
+          filter: "user_id=eq." + me.id }, onChange)
+      .on("postgres_changes",
+        { event: "DELETE", schema: "public", table: "notifications",
+          filter: "user_id=eq." + me.id }, onChange)
+      .subscribe(status => {
+        if (status === "CHANNEL_ERROR" || status === "CLOSED" ||
+            status === "TIMED_OUT") {
+          const dead = notifChannel; notifChannel = null;
+          if (dead) sb.removeChannel(dead);
+          setTimeout(subscribeNotifications, 2000);
+          loadNotifications(); refreshCountersSoon();
+        }
+      });
   }
   const avatarBtn = $("sbAvatarBtn"), profileMenu = $("sbProfileMenu");
   if (avatarBtn && profileMenu) {

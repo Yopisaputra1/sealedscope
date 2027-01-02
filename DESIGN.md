@@ -149,3 +149,27 @@ the frontend.
 - `clean16.js` (`SealedScopeClean16`, one-release Clean15 alias),
   marker `20270102-clean16`, QA `.e2e/qa-clean16.js` →
   `.e2e/shots-clean16/`, mirror identical.
+
+## clean17 (2027-01-02, clean16 package findings)
+- Settings pills re-declared for all widths at the end of
+  `styles.css` (muted, no underline; active solid accent /
+  accent-ink) — the originals sat in the trapped min-760px chunk,
+  so phones showed teal underlined links with no active state.
+- `img#sbMfaQr` hidden until a `data:` src is set (CSS
+  `:not([src])`/`[src=""]` + `hidden` attribute toggled in JS), so
+  no broken-image box before TOTP enrollment.
+- `valid_skills` EXECUTE granted to `authenticated` (anon/public
+  stay revoked): the `profiles_skills_check` constraint runs as the
+  invoking role, so the old revoke 403'd every legitimate profile
+  update. `supabase/migration-fix-valid-skills-grant.sql` (apply
+  manually, not yet live) + fixed at source in `schema.sql` and
+  `migration-platform-completion.sql`.
+- `clean17.js` (`SealedScopeClean17`, one-release Clean16 alias),
+  marker `20270102-clean17`, mirror identical.
+- Counters: notification INSERT/UPDATE/DELETE refreshes reports
+  (debounced) so chips/tab/stats do not go stale; dead realtime
+  channel resubscribes after error/close/timeout. Role poll merges
+  into the full profile (never replaces it), with in-flight and
+  hidden-tab guards.
+- Mobile workspace/project tabs are equal grids; saved-search
+  pill never wraps.
