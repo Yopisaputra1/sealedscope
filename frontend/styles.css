@@ -420,7 +420,6 @@ body[data-page="program"] .card,body[data-page="admin"] .card, body[data-page="r
   .card{padding:18px 16px}
   .wallet-btn{padding:7px 10px}}
 .skeleton{height:76px;border:1px solid var(--line)}
-@keyframes sk{to{background-position:-200% 0}}
 .form-step{margin:24px 0 0;padding-top:16px;border-top:1px solid var(--line);font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:var(--accent)}
 .template-row{margin:0 0 8px}
 .project-tab{background:transparent;border:0;border-bottom:2px solid transparent;color:var(--muted);font-weight:700}
@@ -443,9 +442,6 @@ body[data-page="program"] .card,body[data-page="admin"] .card, body[data-page="r
   .quality-fill{transition:none}}
 .quality-items{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:4px;font-size:13.5px;color:var(--muted)}
 .quality-items .ok{color:var(--accent)}
-.trust-timeline{list-style:none;margin:10px 0;padding:0 0 0 18px;position:relative;display:grid;gap:10px}
-.trust-timeline li{position:relative;display:grid;gap:1px}
-.trust-timeline span{color:var(--muted);font-size:13.5px}
 @media(max-width:640px){
   .sealed-row{grid-template-columns:86px 1fr 72px}}
 .project-table-wrap{display:block}
@@ -479,7 +475,6 @@ body[data-page="program"] .card,body[data-page="admin"] .card, body[data-page="r
 .rf-check{margin:4px 0;font-weight:600}
 .pill,.badge,.project-status{white-space:nowrap}
 #tiDashboard{border-top:3px solid var(--ws-accent,var(--accent));padding-top:12px;margin-top:16px}
-.ti-block{margin:14px 0}
 .ti-bar{height:8px;border-radius:999px;background:var(--card-2);overflow:hidden;margin:8px 0}
 .ti-bar-fill{display:block;height:100%;border-radius:999px;background:linear-gradient(90deg,#22d3c5,var(--ws-accent,var(--accent)))}
 .ti-who{color:var(--muted);font-size:13px;font-weight:650}
@@ -601,7 +596,7 @@ body[data-page="program"] .card,body[data-page="admin"] .card, body[data-page="r
 .project-row-updated{color:var(--color-text-muted);font-size:13px;white-space:nowrap}
 .sb-report:hover,.sb-admin-row:hover{background:var(--color-surface)}
 button,a.chip,.chip{transition:background var(--motion-fast), border-color var(--motion-fast),color var(--motion-fast)}
-.skeleton,.timeline li::before,.trust-timeline li::before{box-shadow:none}
+.skeleton,.timeline li::before{box-shadow:none}
 #disputes-page,#receipt-page{max-width:760px;margin:16px auto}
 @media(max-width:899px){
   .project-mobile-cta{display:block;margin-top:18px;padding:10px;border:1px solid var(--line-2);border-radius:16px;position:sticky;z-index:40}}
@@ -721,10 +716,6 @@ body[data-page="login"] #real-app,body[data-page="signup"] #real-app, body[data-
 @media(max-width:640px){
   body:not([data-page="home"]) h1{font-size:26px}}
 .sealed-visual h4{margin:0 0 6px;font-size:15px}
-.trust-timeline::before{content:"";position:absolute;left:5px;top:6px;bottom:6px;width:2px;background:var(--line-2)}
-.trust-timeline li::before{content:"";position:absolute;left:-17px;top:5px;width:8px;height:8px;border-radius:50%;background:var(--card);border:2px solid var(--muted)}
-.trust-timeline li.trust-done::before{border-color:var(--accent);background:var(--accent)}
-.trust-timeline li.trust-pending::before{border-color:#e8b34b}
 body[data-page="privacy"] .hero{padding:36px 0 4px}
 body[data-page="privacy"] h1{font-size:clamp(30px,5vw,40px)}
 body[data-page="privacy"] .card h2{margin:0 0 12px;font-size:21px}
@@ -2182,4 +2173,307 @@ html body .project-tab{flex:0 0 auto;width:auto;min-width:0}
   html body footer.site-footer .footer-brand{order:1}
   html body footer.site-footer .footer-col:nth-of-type(2){order:2}
   html body footer.site-footer .footer-col:nth-of-type(3){order:3}
+}
+
+/* ===== clean13 (2027-01-02) — trio audit fixes, forward only.
+   Header grid aligned to the shell, tabs that never clip, detail
+   two-column layout on the layout row (not the card), bottom nav
+   off auth/detail, real checkbox rows, padded accordions, forms
+   capped at reading width, footer brand-left, flatter nesting. */
+:root{--muted:#ccd8e8;--faint:#b3c2d6;--radius-sm:10px;--radius-md:14px;
+ --radius:18px;--r:14px;--r-s:10px}
+html body .hint.small,html body .small,html body .row-sub,
+html body .queue-main small,html body .row-workflow{color:#c3d2e4}
+html body input::placeholder,html body textarea::placeholder{color:#a8bad0}
+html body .stat span,html body .aside-label,html body .project-fact span,
+html body .footer-col b,html body .rank-head,html body th{color:#b9c9dc}
+html body .box,html body .card{border-radius:18px}
+html body .box .box,html body .card .box,html body .dashboard .box,
+html body .workflow-bucket,html body .stat,html body .project-fact,
+html body .health-box,html body .submit-checklist{border-radius:14px}
+html body button{border-radius:12px}
+html body .chip,html body .pill,html body .badge,html body .simtag{border-radius:999px}
+/* flatten 3-layer nesting: inner panels keep a hairline, lose fill */
+html body .card .box,html body .box .box,html body .dashboard .box,
+html body .health-box,html body .submit-checklist,
+html body .submit-checklist .check-row{background:transparent}
+html body .workflow-bucket .queue-row{background:var(--card)}
+
+/* --- header: one grid, aligned to shell edges at every width --- */
+html body .topbar{box-sizing:border-box;width:auto;max-width:100%}
+html body .brand{flex:none;min-width:0;gap:9px}
+html body .logo{white-space:nowrap;overflow:visible;text-overflow:clip}
+html body .topbar-actions{display:flex;align-items:center;gap:8px;min-width:0}
+html body[data-page="login"] .header-create,
+html body[data-page="signup"] .header-create,
+html body[data-page="verify"] .header-create{display:none!important}
+@media(min-width:900px){
+ html body .topbar{display:grid!important;grid-template-columns:auto minmax(0,1fr) auto;
+  align-items:center;gap:16px}
+ html body .topbar-row{display:contents!important}
+ html body .brand{order:1}
+ html body .page-nav{order:2;justify-self:center;min-width:0;margin:0;
+  display:flex;flex-wrap:nowrap;gap:2px;overflow:visible}
+ html body .page-nav a{padding:8px 9px;font-size:14px;white-space:nowrap}
+ html body .topbar-actions{order:3;justify-self:end;margin-left:0}
+ html body .nav-toggle{display:none!important}
+}
+@media(max-width:1599px){html body .gh-link{display:none!important}}
+@media(max-width:1399px){html body .cmdk-trigger{display:none!important}}
+html body[data-auth="signed-in"] .gh-link,
+html body[data-auth="signed-in"] .cmdk-trigger,
+html body[data-page="auditor"] .gh-link,
+html body[data-page="auditor"] .cmdk-trigger{display:none!important}
+@media(max-width:899px){
+ html body .topbar-row{display:flex!important;align-items:center;gap:8px;
+  flex-wrap:nowrap;width:100%;min-width:0}
+ html body .brand{order:1}
+ html body .topbar-actions{order:2;margin-left:auto}
+ html body .nav-toggle{order:3;flex:none;width:44px;height:44px;
+  display:inline-flex;align-items:center;justify-content:center}
+ html body .page-nav.nav-open{top:calc(100% + 8px);left:16px;right:16px}
+}
+@media(max-width:640px){
+ /* signed-out public: bottom nav only; auth/detail: hamburger only */
+ html body[data-auth="signed-out"]:not([data-detail="1"]):not([data-page="login"]):not([data-page="signup"]):not([data-page="verify"]) .nav-toggle{display:none!important}
+ html body[data-page="login"] .bottom-nav,html body[data-page="signup"] .bottom-nav,
+ html body[data-page="verify"] .bottom-nav,html body[data-detail="1"] .bottom-nav,
+ html body[data-auth="signed-in"] .bottom-nav{display:none!important}
+ html body[data-page="login"] .wrap,html body[data-page="signup"] .wrap,
+ html body[data-page="verify"] .wrap,html body[data-detail="1"] .wrap{
+  padding-bottom:calc(40px + env(safe-area-inset-bottom))!important}
+}
+@media(max-width:420px){
+ html body .brand{gap:6px}
+ html body .brand-mark{width:28px!important;height:28px!important}
+ html body .logo{font-size:15px!important}
+ html body .nav-toggle,html body .notif-bell,html body .profile-avatar{
+  width:40px!important;height:40px!important;flex:none}
+ html body .topbar-row{gap:6px}
+ html body .topbar-actions{gap:6px}
+ html body .header-signin{padding:0 12px!important;font-size:13.5px;min-height:42px}
+}
+
+/* --- workspace tabs: grid, never clipped; auto width on desktop --- */
+html body .ws-tabs{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);
+ overflow:visible}
+html body .ws-tab{min-width:0;padding:10px 4px;font-size:14px;white-space:nowrap}
+@media(max-width:420px){html body .ws-tab{font-size:13px;padding-inline:2px}}
+@media(min-width:900px){
+ html body .ws-tabs{width:fit-content;max-width:100%;
+  grid-auto-columns:minmax(150px,auto)}
+ html body .ws-tab{padding-inline:20px}
+}
+/* action pills wrap as whole pills, never overflow the card */
+html body .app-actions{display:flex;flex-wrap:wrap;gap:8px}
+html body .app-action{flex:1 1 140px;justify-content:center;white-space:nowrap;
+ padding-inline:14px}
+html body .app-action.primary{flex:1 1 100%}
+@media(min-width:641px){html body .app-action.primary{flex:0 1 auto;padding-inline:22px}}
+html body .pill,html body .badge,html body .simtag{white-space:nowrap;flex:none}
+html body .badge-row,html body .project-row-chips{display:flex;flex-wrap:wrap;gap:6px}
+html body .filter-chips{display:flex;flex-wrap:wrap;gap:8px}
+html body .filter-chips .chip{flex:0 1 auto}
+html body .submission-tabs{display:flex;flex-wrap:wrap;gap:8px}
+html body .submission-tabs .chip{flex:0 1 auto;padding-inline:18px}
+
+/* --- detail: columns live on .project-layout, card stays one column --- */
+html body .project-detail{display:block}
+html body .project-detail-head{display:flex;align-items:center;gap:12px;margin:12px 0}
+html body .project-layout{display:grid;gap:24px;align-items:start;margin-top:16px}
+html body .project-main{min-width:0}
+html body .project-aside{align-self:start;height:auto;position:static}
+html body .watch-btn{width:auto}
+@media(min-width:900px){
+ html body .project-layout{grid-template-columns:minmax(0,1fr) 360px}
+ html body .project-aside{position:sticky;top:96px}
+ html body .project-mobile-cta{display:none!important}
+}
+@media(max-width:899px){
+ html body .project-mobile-cta{position:static;margin-top:16px;padding:0;
+  border:0;background:transparent}
+ html body .project-aside .aside-cta{display:none!important}
+ html body .watch-btn{width:100%}
+}
+html body .project-tabs{display:flex;flex-wrap:nowrap;overflow:visible;gap:4px}
+html body .project-tab{flex:1 1 0;min-width:0;padding:10px 6px;font-size:14px;
+ white-space:nowrap;text-align:center}
+@media(max-width:640px){
+ html body .project-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
+}
+html body .project-facts{display:grid;gap:10px;
+ grid-template-columns:repeat(auto-fit,minmax(160px,1fr))}
+html body .aside-facts{grid-template-columns:1fr 1fr}
+html body .aside-facts .project-fact-wide{grid-column:1/-1}
+html body .addr-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+
+/* --- checkbox rows: 18px box, 12px gap, label beside it --- */
+html body label.check-row{display:flex;justify-content:flex-start;
+ align-items:flex-start;gap:12px;text-align:left;cursor:pointer}
+html body label.check-row>input[type="checkbox"],
+html body label.check-row>input[type="radio"],
+html body input[type="checkbox"],html body input[type="radio"]{
+ width:18px;height:18px;min-height:0;flex:none;margin:2px 0 0;padding:0}
+html body label.check-row>span{flex:1;min-width:0}
+html body .submit-checklist .check-row{align-items:flex-start}
+html body .sb-report-wrap{display:flex;gap:10px;align-items:center;min-width:0}
+html body .sb-report-wrap .sb-report{flex:1;min-width:0}
+html body .bulk-check{display:flex;align-items:center;flex:none;padding:0 2px}
+html body .bulk-check input{width:18px;height:18px;margin:0}
+
+/* --- accordions: 16px inline padding everywhere --- */
+html body details.fold{padding-inline:16px}
+html body .ws-fold{padding:8px 16px 16px}
+html body details.fold.card-fold{padding:4px 16px 12px}
+html body #how-page details.fold{padding-inline:16px;border:1px solid var(--line);
+ border-radius:14px;background:var(--card);margin-bottom:10px}
+html body #how-page details.fold>summary{min-height:52px}
+html body .settings-panel details.fold{border:1px solid var(--line);
+ border-radius:14px;background:var(--bg-2);padding:4px 16px 16px;margin-top:12px}
+html body details.saved-search{padding:4px 16px 12px}
+html body #sbSavedSearchList:empty{display:none}
+
+/* --- forms capped at reading width; pages align to hero edge --- */
+html body #sbAuthForm{max-width:560px;width:100%;min-width:0}
+html body[data-page="login"] .hero,html body[data-page="signup"] .hero,
+html body[data-page="verify"] .hero{padding:24px 0 8px!important}
+html body[data-page="login"] #real-app,html body[data-page="signup"] #real-app,
+html body[data-page="verify"] #real-app{margin:8px 0 0;max-width:none;width:100%}
+@media(min-width:900px){
+ html body[data-page="login"] #real-app,html body[data-page="signup"] #real-app,
+ html body[data-page="verify"] #real-app{display:grid;
+  grid-template-columns:minmax(0,560px) minmax(280px,360px);gap:8px 48px;
+  align-items:start;justify-content:start}
+ html body #real-app>.auth-aside{height:auto;align-self:start}
+}
+html body .auth-aside{align-self:start;height:auto}
+html body #profile-page,html body #notifications-page,
+html body #disputes-page,html body #receipt-page,html body #auditor-panel{
+ margin-inline:0;max-width:980px;width:100%}
+html body #auditor-panel{max-width:860px}
+html body .settings-panel input,html body .settings-panel select,
+html body .settings-panel textarea,html body .settings-panel .btn-block,
+html body #auditor-panel input,html body #auditor-panel .btn-block{
+ max-width:560px}
+html body #sbApiKeyList .sb-admin-row,html body #sbWebhookList .sb-admin-row{
+ overflow-wrap:anywhere;font-size:14px;line-height:1.55}
+html body #sbApiKeyPlain,html body #sbWebhookSecret,html body #sbMfaSecret{
+ font-family:var(--mono);font-size:13.5px}
+
+/* --- footer: brand left, Product, Legal; Auditor under Product --- */
+html body footer.site-footer{display:grid;align-items:start;gap:24px 40px;
+ grid-template-columns:minmax(0,1.6fr) auto auto!important;margin-top:48px!important}
+html body footer.site-footer .footer-brand{order:1;grid-column:auto}
+html body footer.site-footer .footer-col[aria-label="Product"]{order:2}
+html body footer.site-footer .footer-col[aria-label="Legal"]{order:3}
+@media(max-width:640px){
+ html body footer.site-footer{grid-template-columns:1fr 1fr!important}
+ html body footer.site-footer .footer-brand{grid-column:1/-1}
+}
+
+/* --- grids without orphans; list rows wrap instead of ellipsis --- */
+html body .profile-stats{display:grid;gap:12px;
+ grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
+@media(max-width:640px){
+ html body .profile-stats{grid-template-columns:1fr 1fr!important}
+ html body .profile-stats>.stat:last-child:nth-child(odd){grid-column:1/-1}
+}
+html body .row-title,html body .row-sub{white-space:normal;overflow:visible;
+ text-overflow:clip;overflow-wrap:anywhere}
+html body .sb-report{align-items:center}
+html body .row-side{align-items:flex-end;flex:none}
+html body .project-row-head{display:grid;align-items:center}
+html body .project-row-name b{white-space:normal;overflow:visible;text-overflow:clip}
+html body .queue-more{grid-column:1/-1}
+
+/* --- owner project card hierarchy; vault panel joins its card --- */
+html body #sbMyProjects{display:grid;gap:0}
+html body #sbMyProjects .sb-admin-row{display:grid;gap:12px;margin-bottom:12px;
+ align-items:start}
+html body #sbMyProjects .sb-admin-row>span:first-child{font-weight:650;
+ line-height:1.55;overflow-wrap:anywhere}
+html body #sbMyProjects .row-workflow{display:block;margin-top:4px;font-weight:500}
+html body #sbMyProjects .acts{display:grid;gap:8px;width:100%;
+ grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
+html body #sbMyProjects .acts>*{min-width:0;width:100%;min-height:48px;
+ display:inline-flex;align-items:center;justify-content:center;text-align:center}
+html body #sbMyProjects .acts .fund-amt{grid-column:1/-1;text-align:left}
+html body #sbMyProjects .vault-controls{margin:-12px 0 12px;border-top:0;
+ border-radius:0 0 14px 14px;padding:12px 16px}
+
+/* --- home formula + envelope even at 320 --- */
+html body .formula-main{white-space:nowrap;font-size:clamp(17px,5.4vw,24px)}
+html body .ti-journey-track{display:grid;gap:6px;
+ grid-template-columns:repeat(6,minmax(0,1fr))}
+html body .ti-journey-node{grid-column:span 2;min-width:0}
+html body .ti-journey-node:nth-last-child(2),
+html body .ti-journey-node:last-child{grid-column:span 3}
+html body .ti-journey-arrow{display:none}
+@media(min-width:900px){
+ html body .ti-journey-track{grid-template-columns:repeat(5,minmax(0,1fr))}
+ html body .ti-journey-node,html body .ti-journey-node:nth-last-child(2),
+ html body .ti-journey-node:last-child{grid-column:auto}
+}
+@media(max-width:400px){
+ html body .formula-caps{grid-template-columns:1fr 1fr}
+ html body .formula-ex{grid-template-columns:1fr}
+}
+
+/* --- leaderboard / receipt / auditor / privacy alignment --- */
+html body #leaderboard-page>.box{background:transparent;border:0;padding:0!important}
+html body .lb-rank-placeholders{display:grid;gap:8px}
+html body .empty-cta-primary{background:var(--accent);color:var(--accent-ink);
+ border-color:var(--accent);font-weight:800}
+html body .rc-checks{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+html body .rc-checks span{white-space:nowrap}
+html body .workflow-auditor .workflow-steps{display:grid;gap:10px}
+@media(min-width:760px){
+ html body .workflow-auditor .workflow-steps{grid-template-columns:1fr 1fr}
+}
+html body #audDecrypt{white-space:normal;height:auto;line-height:1.35}
+html body[data-page="privacy"] .card p,html body[data-page="privacy"] .card li,
+html body[data-page="privacy"] .note,html body[data-page="privacy"] .hero .sub{
+ max-width:78ch}
+html body .privacy-toc{display:flex;flex-wrap:wrap;gap:8px}
+html body #sbUpPasswordMeter{display:flex;align-items:center;gap:10px;min-height:24px}
+html body #sbUpPasswordMeter .feat-meter{flex:1 1 160px;height:8px}
+html body .login-roles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+@media(max-width:640px){html body .login-roles{grid-template-columns:1fr}}
+
+@media(max-width:640px){
+ html body[data-page="login"] .nav-toggle,html body[data-page="signup"] .nav-toggle,
+ html body[data-page="verify"] .nav-toggle,html body[data-detail="1"] .nav-toggle,
+ html body[data-auth="signed-in"] .nav-toggle{display:inline-flex!important}
+}
+
+/* clean13 iteration 1 (screenshot QA): header fits the shell,
+   detail tabs grid beats the clean12 flex !important. */
+@media(min-width:900px){
+ html body .brand-mark{width:32px!important;height:32px!important}
+ html body .logo{font-size:17px!important}
+ html body .page-nav a{padding:7px 8px;font-size:13.5px}
+ html body .topbar{gap:12px}
+ html body .topbar-actions{gap:6px}
+ html body .header-create{font-size:13.5px;padding:7px 6px}
+ html body .header-signin{padding:8px 14px!important;font-size:13.5px}
+ html body .gh-link,html body .cmdk-trigger{font-size:13px;padding:6px 8px}
+ html body .wallet-btn{font-size:12.5px;padding:7px 10px}
+}
+html body .project-tabs{display:flex!important}
+@media(max-width:640px){
+ html body .project-tabs{display:grid!important;
+  grid-template-columns:repeat(3,minmax(0,1fr))}
+ html body .project-tab{font-size:13.5px;padding-inline:2px}
+}
+@media(min-width:641px) and (max-width:899px){
+ html body[data-page="privacy"] .nav-toggle{display:none!important}
+}
+html body #profile-page{margin-inline:0!important;max-width:980px!important}
+html body #notifications-page,html body #disputes-page,
+html body #receipt-page,html body #auditor-panel{margin-inline:0!important}
+
+@media(min-width:900px){
+ html body[data-auth="signed-in"] .wallet-topbar,
+ html body[data-auth="signed-in"] .page-nav a[data-nav-page="faq"]{display:none!important}
+ html body[data-auth="signed-in"] .page-nav a{padding:7px 7px;font-size:13px}
 }

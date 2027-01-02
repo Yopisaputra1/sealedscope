@@ -102,6 +102,21 @@
     if (a.getAttribute("href") !== c.href) a.setAttribute("href", c.href);
   }
 
+  // Privacy page has no pages.js: wire its hamburger here so the
+  // shell behaves the same (index keeps pages.js as the owner).
+  function wirePrivacyNav() {
+    if (global.SealedScopePages) return;
+    var nt = byId("navToggle"), nav = byId("pageNav");
+    if (!nt || !nav || nt.dataset.wired) return;
+    nt.dataset.wired = "1";
+    nt.addEventListener("click", function () {
+      var open = nav.classList.toggle("nav-open");
+      doc.body.classList.toggle("nav-menu-open", open);
+      nt.setAttribute("aria-expanded", open ? "true" : "false");
+      nt.setAttribute("aria-label", open ? "Close navigation" : "Open navigation");
+    });
+  }
+
   // ---------- How: flow first, simulator next, FAQ last ----------
   function arrangeHow() {
     var how = byId("how-page");
@@ -339,11 +354,11 @@
     });
   }
   function boot() {
-    syncHeaderCta(); arrangeHow(); decisionStrip(); wireSearchEnter();
+    syncHeaderCta(); wirePrivacyNav(); arrangeHow(); decisionStrip(); wireSearchEnter();
     wirePreflight(); wireScopeChecker(); wireReceiptGate(); wireReceiptExample();
     global.addEventListener("hashchange", function () {
       setTimeout(function () {
-        syncHeaderCta(); arrangeHow(); decisionStrip(); wireSearchEnter();
+        syncHeaderCta(); wirePrivacyNav(); arrangeHow(); decisionStrip(); wireSearchEnter();
         wirePreflight(); wireScopeChecker(); wireReceiptGate(); wireReceiptExample();
       }, 60);
     });

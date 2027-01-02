@@ -81,3 +81,36 @@ the frontend.
   live in one section at the end of `styles.css`; older layers remain
   only where behavior tests lock their cascade. Marker
   `20270102-clean11`, `frontend/` mirrored byte-identical to `docs/`.
+
+## clean13 audit fixes (2027-01-02)
+
+- Trio audit P0/P1 pass, forward from clean12, no push in this change.
+  Header is one grid (brand / nav / actions) aligned to the shell at
+  every width; hamburger sits right on tablet/phone and the wordmark
+  never clips at 320px (smaller mark/type, 40px icon buttons).
+  GitHub/Search utilities drop below 1600/1400px and when signed in,
+  so the header never leaves the container at 1920px. Login/signup
+  show one Create-account CTA, not two.
+- Workspace tabs are a grid (auto width on desktop) — Owner Overview
+  and Triager Notifications pill never clip; action pills wrap whole.
+  Bottom nav is public-pages-only: hidden on login/signup/verify and
+  project detail (hamburger there instead), so it never covers forms.
+- Project detail columns live on `.project-layout`
+  (`minmax(0,1fr) 360px` ≥900px, aside sticky/start-aligned); the card
+  itself is one column, so no 400px void or narrow main column.
+  Detail tabs flex equally (3×2 grid on phone); the mobile CTA is
+  static below 900px and never covers health/checklist content.
+- Checkbox rows are 18px box + 12px gap with the label beside it
+  (Settings API scopes included); accordions/folds carry 16px inline
+  padding; auth/settings/auditor forms cap at 560px and pages align
+  to the hero edge; footer is Brand–Product–Legal with Auditor under
+  Product; nested panels flatten to hairlines; small-text contrast
+  floor raised; radius scale 10/14/18 + pill.
+- Code: `clean12.js` renamed to `clean13.js`
+  (`SealedScopeClean13`, one-release `SealedScopeClean12` alias),
+  marker `20270102-clean13` (index 22 refs, privacy 3), dead CSS
+  `.trust-timeline`/`.ti-block`/`@keyframes sk` deleted,
+  `test/clean13.test.js`, QA `.e2e/qa-clean13.js` →
+  `.e2e/shots-clean13/` (full-page all POVs 320/390/768/1920 plus
+  viewport shots for the bottom-nav area). `frontend/` mirrored
+  byte-identical to `docs/`.
