@@ -186,20 +186,20 @@ for (const dir of ["frontend", "docs"]) {
   }
 
   // Phone 320/390/640: bottom nav public, no duplicate nav;
-  // auth/verify keep hamburger (nav never disappears).
+  // clean8 one nav: signed-out bottom bar everywhere, signed-in hamburger.
   for (const w of [320, 390, 640]) {
     ok(disp(w, out("home"), "bottom") === "grid", dir + " " + w + " signed-out bottom-nav grid");
     ok(disp(w, out("home"), "toggle") === "none", dir + " " + w + " no hamburger duplicate");
     ok(disp(w, out("home"), "page") === "none", dir + " " + w + " no page-nav duplicate");
-    ok(disp(w, out("login"), "bottom") === "none", dir + " " + w + " login bottom-nav none");
-    ok(disp(w, out("login"), "toggle") === "inline-flex", dir + " " + w + " login hamburger visible");
+    ok(disp(w, out("login"), "bottom") === "grid", dir + " " + w + " login bottom-nav grid");
+    ok(disp(w, out("login"), "toggle") === "none", dir + " " + w + " login no hamburger duplicate");
     ok(disp(w, out("login"), "page") === "none", dir + " " + w + " login page-nav closed (no duplicate)");
     ok(disp(w, out("login"), "page", { open: true }) === "flex", dir + " " + w + " login page-nav opens");
     ok(disp(w, inn("projects", "researcher"), "bottom") === "grid", dir + " " + w + " hunter bottom-nav grid");
     ok(disp(w, inn("program", "program"), "bottom") === "none", dir + " " + w + " owner bottom-nav none");
     ok(disp(w, inn("program", "program"), "toggle") === "inline-flex", dir + " " + w + " owner hamburger visible");
-    ok(disp(w, { ...out("projects"), "data-detail": "1" }, "bottom") === "none", dir + " " + w + " detail bottom-nav none");
-    ok(disp(w, { ...out("projects"), "data-detail": "1" }, "toggle") === "inline-flex", dir + " " + w + " detail hamburger visible");
+    ok(disp(w, { ...out("projects"), "data-detail": "1" }, "bottom") === "grid", dir + " " + w + " detail bottom-nav grid");
+    ok(disp(w, { ...out("projects"), "data-detail": "1" }, "toggle") === "none", dir + " " + w + " detail no hamburger duplicate");
   }
 
   // Desktop 900/1024/1280/1920: page-nav row, no bottom/hamburger;

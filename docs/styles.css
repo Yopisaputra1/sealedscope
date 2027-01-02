@@ -1538,3 +1538,117 @@ html body .project-more:hover,html body #sbReportsMore:hover{background:rgba(99,
 @media(min-width:641px){html body .mode-bar{width:fit-content;max-width:100%;border-radius:999px;padding-inline:16px}}
 @media(min-width:641px) and (max-width:899px){html body[data-page="privacy"] .page-nav{flex-direction:row;align-items:center}html body[data-page="privacy"] .topbar{flex-wrap:wrap}}
 html body .nav-toggle{padding:0}html body .nav-toggle .ic{width:20px;height:20px;flex:none}
+
+/* clean8: calmer hierarchy, one mobile nav, compact cards/workspaces.
+   Patterns: Immunefi opportunities/tabs, Cantina status chips,
+   Figma type tokens, Canva single-cover focus. */
+:root{--muted:#b8c4d4;--faint:#93a3b8;--ink:#f2f6fb;--line:#2b3a4f;--line-2:#3a4d68}
+html body{font-size:16px;line-height:1.55}
+html body .wrap{max-width:1240px}
+html body .sub,html body .note,html body .hint{color:var(--muted)}
+html body h1{letter-spacing:-.035em;line-height:1.05}
+html body h2,html body h3{letter-spacing:-.02em}
+html body .mode-bar{width:100%!important;max-width:none;border-radius:10px;border-left:3px solid var(--accent);background:rgba(99,184,166,.10);color:#cfe8df;text-align:left;padding:8px 14px;font-size:12.5px}
+html body .mode-bar b{color:var(--accent);text-transform:uppercase;letter-spacing:.06em}
+@media(min-width:900px){
+  html body .topbar-row{gap:18px}
+  html body .page-nav{background:rgba(255,255,255,.03);border:1px solid var(--line);border-radius:999px;padding:4px;gap:2px}
+  html body .page-nav a{padding:8px 13px;font-size:14.5px}
+  html body .hero{padding-block:52px 28px;gap:14px 48px;align-items:center}
+  html body[data-page="home"] .hero,html body[data-page="how"] .hero{grid-template-columns:minmax(0,1.25fr) minmax(320px,.75fr)}
+  html body .hero h1{font-size:58px;max-width:12ch}
+  html body:not([data-page="home"]):not([data-page="how"]) .hero h1{font-size:44px;max-width:24ch}
+  html body .hero .sub{font-size:18px;line-height:1.6;max-width:58ch}
+  html body .home-cta{justify-content:flex-start;margin:2px 0 26px}
+  html body .cta-primary,html body .cta-secondary{min-height:52px;display:inline-flex;align-items:center;padding:13px 24px;font-size:16px}
+  html body .home-limits{max-width:78ch;border-left:3px solid var(--line-2);padding-left:14px;margin-top:18px!important}
+  html body .lb-how{grid-template-columns:repeat(3,1fr)}
+  html body .workflow-panel{width:100%}
+  html body .workflow-buckets{grid-template-columns:repeat(3,minmax(0,1fr))}
+}
+html body .formula{border-radius:16px;padding:18px;background:linear-gradient(160deg,rgba(99,184,166,.10),rgba(255,255,255,.02));box-shadow:0 18px 44px rgba(0,0,0,.28)}
+html body .formula-main{font-size:23px}
+html body .formula-caps span{background:rgba(0,0,0,.22);padding:10px 6px}
+html body .formula-caps b{font-size:19px;font-variant-numeric:tabular-nums}
+html body .formula-ex{font-variant-numeric:tabular-nums}
+html body .box,html body .card{border-radius:16px}
+html body .ti-home{padding:20px}
+html body .project-row{border-radius:14px}
+html body .project-row-cap b{font-size:21px;font-variant-numeric:tabular-nums}
+html body .badge{letter-spacing:.04em}
+html body .saved-search{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+html body .lb-how>div{padding:16px}
+html body .lb-how b{font-size:26px;font-variant-numeric:tabular-nums}
+html body .workflow-panel{background:rgba(255,255,255,.025);border-radius:16px;padding:18px}
+html body .workflow-bucket{background:rgba(0,0,0,.18);border-radius:14px;padding:14px}
+html body .workflow-next{font-size:14.5px;overflow-wrap:anywhere}
+html body .workflow-steps li{font-size:13.5px}
+html body footer.site-footer{grid-template-columns:minmax(0,1.4fr) minmax(180px,.6fr)!important;gap:24px 64px}
+html body .footer-col{gap:4px}
+html body .footer-col a{padding-block:5px}
+@media(min-width:641px) and (max-width:899px){
+  html body .hero h1{font-size:42px}
+  html body .lb-how{grid-template-columns:repeat(3,1fr)!important}
+  html body .lb-how>div{padding:14px}
+  html body .workflow-buckets{grid-template-columns:1fr!important}
+  html body .project-feed{grid-template-columns:minmax(0,1fr)}
+}
+@media(max-width:640px){
+  /* One nav for signed-out: bottom bar on every public page incl.
+     detail/login/signup; hamburger only when signed in. */
+  html body[data-auth="signed-out"] .bottom-nav{display:grid!important}
+  html body[data-auth="signed-out"] .nav-toggle{display:none!important}
+  html body[data-auth="signed-in"] .bottom-nav{display:none!important}
+  html body .wrap{padding-bottom:calc(112px + env(safe-area-inset-bottom))!important}
+  html body[data-auth="signed-in"] .wrap{padding-bottom:calc(48px + env(safe-area-inset-bottom))!important}
+  html body .hero{padding-block:22px 14px!important;gap:12px}
+  html body .hero h1{font-size:38px!important;line-height:1.08}
+  html body .hero .sub{font-size:16.5px;line-height:1.6}
+  html body .formula{padding:16px}
+  html body .formula-caps{grid-template-columns:repeat(4,1fr);gap:6px}
+  html body .formula-caps span{font-size:11px;padding:8px 2px}
+  html body .formula-caps b{font-size:16px}
+  html body .formula-ex{grid-template-columns:1fr 1fr;font-size:12.5px}
+  html body .home-cta{gap:10px;margin-bottom:20px}
+  html body .cta-primary,html body .cta-secondary{min-height:52px;display:flex;align-items:center;justify-content:center}
+  html body .project-tabs{display:flex!important;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;gap:4px;padding-bottom:4px}
+  html body .project-tabs::-webkit-scrollbar{display:none}
+  html body .project-tab{flex:1 0 auto;min-width:72px;min-height:46px;padding:10px 12px;white-space:nowrap}
+  html body .project-mobile-cta{bottom:calc(84px + env(safe-area-inset-bottom));padding:8px}
+  html body[data-detail="1"] .wrap{padding-bottom:calc(176px + env(safe-area-inset-bottom))!important}
+  html body .lb-how{grid-template-columns:1fr!important;gap:10px}
+  html body .lb-how>div{padding:14px 16px}
+  html body .workflow-panel{padding:14px}
+  html body .workflow-bucket{padding:12px}
+  html body footer.site-footer{grid-template-columns:1fr!important;gap:18px}
+  html body .saved-search{font-size:14px}
+  html body .project-row{padding:14px}
+}
+@media(max-width:360px){
+  html body .formula-caps{grid-template-columns:1fr 1fr}
+  html body .formula-ex{grid-template-columns:1fr}
+  html body .hero h1{font-size:34px!important}
+}
+/* clean8.1 corrections from screenshot review */
+@media(min-width:900px){
+  html body .page-nav{width:fit-content;justify-self:center}
+  html body .hero h1{font-size:52px;max-width:17ch}
+  html body .hero .sub{margin-inline:0}
+  html body #sbApp,html body #sbApp>*{width:100%;max-width:none}
+  html body .workflow-buckets{grid-template-columns:repeat(3,minmax(0,1fr))!important}
+}
+html body #sbWho{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%}
+html body #sbStatus{margin:6px 0}
+@media(max-width:640px){
+  html body .project-tabs{display:grid!important;grid-template-columns:repeat(6,minmax(0,1fr));overflow:visible;gap:2px}
+  html body .project-tab{min-width:0;padding:10px 2px;font-size:13px}
+  html body .project-mobile-cta{position:static;margin-top:16px}
+  html body[data-detail="1"] .wrap{padding-bottom:calc(112px + env(safe-area-inset-bottom))!important}
+}
+@media(min-width:900px){
+  html body[data-auth="signed-in"] #real-app{display:block!important}
+  html body[data-auth="signed-in"] #sbApp{display:flex;width:100%}
+  html body .hero .sub{margin-left:0!important}
+  html body .page-nav{margin-inline:auto}
+}
+html body[data-auth="signed-in"] .auth-aside,html body[data-auth="signed-in"] #sbAuthForm,html body[data-auth="signed-in"] #sbGateNote{display:none!important}
