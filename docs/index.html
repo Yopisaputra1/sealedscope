@@ -16,7 +16,7 @@
 <meta name="twitter:description" content="Private bug-bounty payouts on BSC testnet: sealed ask, blind triage, payout = min(ask, cap).">
 <meta name="twitter:image" content="https://yopisaputra1.github.io/sealedscope/logo.svg">
 <link rel="icon" href="logo.svg" type="image/svg+xml">
-<link rel="stylesheet" href="styles.css?v=20270102-clean9">
+<link rel="stylesheet" href="styles.css?v=20270102-clean10">
 <script>/* Stamp the hash route before first paint: page blocks are
    CSS-gated on it, so Sign in never renders inside Projects (or any
    wrong page) while deferred scripts / CDNs are still loading. */
@@ -320,12 +320,12 @@ document.documentElement.dataset.route=(!h||h==="#"||h==="#/")?"home":(m&&ok[m[1
       <h3 id="sbDashTitle">My dashboard</h3>
       <p class="hint small" id="sbDashHint">Your projects and triage deadlines (submitted date + project SLA). Amounts stay sealed — never shown here.</p>
       <div id="sbDashStats" class="profile-stats"></div>
-      <section id="sbHunterTools" hidden aria-label="Hunter tools">
-        <h4>Reputation passport</h4>
+      <details id="sbHunterTools" hidden aria-label="Hunter tools">
+        <summary>Reputation passport</summary>
         <label class="check-row" for="sbPassportOptIn"><input id="sbPassportOptIn" type="checkbox"> Show my points-only passport card (opt-in, this device)</label>
         <div id="sbPassportCard" class="box"></div>
         <p class="hint small">Duplicate early-warning runs on the submit form against your own report history — a flag, never an auto-reject.</p>
-      </section>
+      </details>
       <section id="tiDashboard" hidden aria-label="Trio workspace tools"></section>
       <div id="sbClaimHistoryBlock" hidden>
       <h4>Payout / claim history</h4>
@@ -580,7 +580,7 @@ document.documentElement.dataset.route=(!h||h==="#"||h==="#/")?"home":(m&&ok[m[1
       </div>
       <p class="hint small">Approve is blind and encrypted. Claim pays min(ask, cap) once. Your wallet confirms every step.</p>
     </div>
-    <div class="chat" id="sbChatBlock">
+    <div class="chat" id="sbChatBlock" hidden>
       <h3>Report chat <span class="simtag">Realtime</span></h3>
       <div class="chat-thread" id="sbThread" aria-live="polite"></div>
       <label for="sbChatInput">Message</label>
@@ -612,19 +612,10 @@ document.documentElement.dataset.route=(!h||h==="#"||h==="#/")?"home":(m&&ok[m[1
         <a href="#/settings" data-settings-section="sbApiBlock">API &amp; webhooks</a>
       </nav>
       <p class="hint small">Role: <b id="sbProfileRole">Profile</b></p>
-      <h3 id="sbSettingsProfile">Profile</h3>
+      <div class="settings-panel" data-panel="sbSettingsProfile"><h3 id="sbSettingsProfile">Profile</h3>
       <div id="sbProfileCompleteness" class="feat-meter-wrap" aria-live="polite"></div>
       <label for="sbPseudonym" id="sbPseudonymLabel">Pseudonym</label>
       <input id="sbPseudonym" type="text" maxlength="60" placeholder="How you appear to the other side">
-      <h3 id="sbSettingsWallets">Wallets</h3>
-      <p class="hint small" id="sbSettingsWalletState" role="status">Saved wallet and connected wallet are shown here. Connecting shares your address only — no transaction, no signature.</p>
-      <label for="sbProfileWallet">Wallet address (BSC testnet)</label>
-      <input id="sbProfileWallet" type="text" placeholder="0x…">
-      <div class="btn-row profile-wallet-row">
-        <button type="button" id="sbProfileConnectWallet">Save wallet address</button>
-        <button type="button" id="sbProfileDisconnectWallet">Remove saved wallet</button>
-      </div>
-      <p class="hint small">Connect fills and saves your wallet address from MetaMask/an injected wallet — address only, no transaction or signature. Disconnect removes the saved address here; your wallet still lists this site until you revoke it in the wallet, and disconnecting does not sign you out.</p>
       <h4>Public profile</h4>
       <label for="sbBio">Bio</label>
       <input id="sbBio" type="text" maxlength="280" placeholder="Short bio (no amounts, no secrets)">
@@ -634,13 +625,22 @@ document.documentElement.dataset.route=(!h||h==="#"||h==="#/")?"home":(m&&ok[m[1
       <label class="check-row" for="sbEmailChatNotifications"><input id="sbEmailChatNotifications" type="checkbox" checked><span>Email me about SealedScope activity — new reports, status changes, disputes, attachments and chat (no report text, chat text or amounts in the email)</span></label>
       <button type="button" class="btn-block" id="sbSaveProfile">Save profile</button>
       <p class="hint small" id="sbProfileStatus" role="status"></p>
+      </div><div class="settings-panel" data-panel="sbSettingsWallets" hidden><h3 id="sbSettingsWallets">Wallets</h3>
+      <p class="hint small" id="sbSettingsWalletState" role="status">Saved wallet and connected wallet are shown here. Connecting shares your address only — no transaction, no signature.</p>
+      <label for="sbProfileWallet">Wallet address (BSC testnet)</label>
+      <input id="sbProfileWallet" type="text" placeholder="0x…">
+      <div class="btn-row profile-wallet-row">
+        <button type="button" id="sbProfileConnectWallet">Save wallet address</button>
+        <button type="button" id="sbProfileDisconnectWallet">Remove saved wallet</button>
+      </div>
+      <p class="hint small">Connect fills and saves your wallet address from MetaMask/an injected wallet — address only, no transaction or signature. Disconnect removes the saved address here; your wallet still lists this site until you revoke it in the wallet, and disconnecting does not sign you out.</p>
       <div id="sbProfileStats" class="profile-stats"></div>
       <div id="sbProfileDetail" class="sb-reports"></div>
       <p class="hint small">Ask and claim amounts are never shown here or publicly — reputation is flat points from valid reports (10 each, +2 per duplicate), never tier or money.</p>
-      <h3 id="sbSettingsPayments">Payments</h3>
+      </div><div class="settings-panel" data-panel="sbSettingsPayments" hidden><h3 id="sbSettingsPayments">Payments</h3>
       <div id="sbSettingsPaymentsBody" class="box"></div>
       <p class="hint small">No paid credits, no KYC form, no bank details here. Payout amounts stay sealed and are claimed once from the Hunter wallet when approved.</p>
-      <details class="fold" id="sbMfaBlock">
+      </div><div class="settings-panel" data-panel="sbMfaBlock" hidden><details class="fold" id="sbMfaBlock" open>
         <summary>Two-factor authentication (TOTP)</summary>
         <p class="hint small">Add an authenticator app as a second factor for this account. Enrolling shows the QR code and secret once — save them in your authenticator, then enter the 6-digit code to verify. Honest limit: this demo does not yet require the second factor at sign-in (no aal2 gate), so it protects the factor setup, not every session — that gate comes before mainnet.</p>
         <div id="sbMfaList" class="sb-reports"></div>
@@ -660,7 +660,7 @@ document.documentElement.dataset.route=(!h||h==="#"||h==="#/")?"home":(m&&ok[m[1
         </div>
         <p class="hint small" id="sbMfaStatus" role="status"></p>
       </details>
-      <details class="fold" id="sbApiBlock">
+      </div><div class="settings-panel" data-panel="sbApiBlock" hidden><details class="fold" id="sbApiBlock" open>
         <summary>API keys (read-only)</summary>
         <p class="hint small">Keys read projects, the leaderboard and your own report metadata through the platform API. There is no write scope. The full key is shown once at creation — only its hash is stored, so it can never be shown again. Revoke any key you no longer use.</p>
         <label for="sbApiKeyName">Key name</label>
@@ -704,6 +704,7 @@ document.documentElement.dataset.route=(!h||h==="#"||h==="#/")?"home":(m&&ok[m[1
         <div id="sbWebhookList" class="sb-reports"></div>
         <p class="hint small" id="sbWebhookStatus" role="status"></p>
       </details>
+      </div>
   </div>
 </section>
 
@@ -774,7 +775,7 @@ document.documentElement.dataset.route=(!h||h==="#"||h==="#/")?"home":(m&&ok[m[1
   </div>
   <p class="hint small" id="audTemplateStatus" role="status"></p>
   <div id="tiPassport" aria-live="polite"></div>
-  <details class="fold"><summary>Auditor profile — grant &amp; consent</summary>
+  <details class="fold auditor-grant" open><summary>Grant list — disclosed projects &amp; consent</summary>
   <p class="hint">Look up which active projects disclosed this wallet as auditor. Grant scope is <b>receipt-only</b>: entitlement/receipt decrypt, never severity, ask or tier. FHE ACL grants are <b>permanent</b> and cannot be revoked, so the auditor is disclosed on the project before anyone submits — submitting is consent to that receipt-only decrypt. This lookup shows public disclosure data only, no reports and no amounts.</p>
   <label for="audProfileWallet">Auditor wallet</label>
   <input id="audProfileWallet" type="text" placeholder="0x…">
@@ -975,26 +976,26 @@ document.documentElement.dataset.route=(!h||h==="#"||h==="#/")?"home":(m&&ok[m[1
 </footer>
 </main>
 
-<script src="config.js?v=20270102-clean9"></script>
+<script src="config.js?v=20270102-clean10"></script>
 <script src="https://cdn.jsdelivr.net/npm/ethers@6.18.0/dist/ethers.umd.min.js"></script>
-<script src="vault-artifact.js?v=20270102-clean9"></script>
-<script src="vault.js?v=20270102-clean9" defer></script>
-<script src="pages.js?v=20270102-clean9" defer></script>
-<script src="auditor.js?v=20270102-clean9" defer></script>
+<script src="vault-artifact.js?v=20270102-clean10"></script>
+<script src="vault.js?v=20270102-clean10" defer></script>
+<script src="pages.js?v=20270102-clean10" defer></script>
+<script src="auditor.js?v=20270102-clean10" defer></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="ux-batch.js?v=20270102-clean9" defer></script>
-<script src="simulator.js?v=20270102-clean9" defer></script>
-<script src="app.js?v=20270102-clean9" defer></script>
-<script src="profile.js?v=20270102-clean9" defer></script>
-<script src="auth-providers.js?v=20270102-clean9" defer></script>
-<script src="dashboard.js?v=20270102-clean9" defer></script>
-<script src="triage-intel.js?v=20270102-clean9" defer></script>
-<script src="role-features.js?v=20270102-clean9" defer></script>
-<script src="trio-ideas.js?v=20270102-clean9" defer></script>
-<script src="features.js?v=20270102-clean9" defer></script>
-<script src="supabase-app.js?v=20270102-clean9" defer></script>
-<script src="wallet.js?v=20270102-clean9" defer></script>
-<script src="shell.js?v=20270102-clean9" defer></script>
-<script src="modern.js?v=20270102-clean9" defer></script>
+<script src="ux-batch.js?v=20270102-clean10" defer></script>
+<script src="simulator.js?v=20270102-clean10" defer></script>
+<script src="app.js?v=20270102-clean10" defer></script>
+<script src="profile.js?v=20270102-clean10" defer></script>
+<script src="auth-providers.js?v=20270102-clean10" defer></script>
+<script src="dashboard.js?v=20270102-clean10" defer></script>
+<script src="triage-intel.js?v=20270102-clean10" defer></script>
+<script src="role-features.js?v=20270102-clean10" defer></script>
+<script src="trio-ideas.js?v=20270102-clean10" defer></script>
+<script src="features.js?v=20270102-clean10" defer></script>
+<script src="supabase-app.js?v=20270102-clean10" defer></script>
+<script src="wallet.js?v=20270102-clean10" defer></script>
+<script src="shell.js?v=20270102-clean10" defer></script>
+<script src="modern.js?v=20270102-clean10" defer></script>
 </body>
 </html>

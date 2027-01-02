@@ -1797,3 +1797,79 @@ html body .cta-primary,html body .cta-secondary{height:52px;min-height:52px;max-
  html body .acts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:100%}
  html body .acts button{width:100%;min-width:0;flex:none}
 }
+
+/* clean10: mobile top container — header/banner/hero one aligned column.
+   Fixes gutter mismatch (14px wrap vs clamp gutter header) that inset
+   the header, centered hero text, and wrapping formula. */
+@media(max-width:899px){
+ html body .wrap{padding-inline:16px!important}
+ html body .topbar{margin-inline:-16px;padding:10px 16px;box-sizing:border-box;width:auto}
+ html body .topbar-row{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:44px;flex-wrap:nowrap}
+ html body .brand{gap:8px;min-width:0;flex:0 1 auto}
+ html body .brand-mark{width:32px!important;height:32px!important;flex:none}
+ html body .logo{font-size:17px!important;white-space:nowrap}
+ html body .topbar-actions{margin-left:auto;gap:8px;flex:none;display:flex;align-items:center}
+ html body .header-signin{min-height:44px;padding:0 16px!important;display:inline-flex;align-items:center;justify-content:center;font-size:14px}
+ html body .mode-bar{margin:12px 0 0!important;padding:10px 12px;border-left-width:3px;border-radius:12px;font-size:12.5px;line-height:1.5;text-wrap:balance;box-sizing:border-box}
+ html body .hero,html body[data-page="home"] .hero{text-align:left!important;padding:24px 0 16px!important;margin-inline:0;max-width:none}
+ html body .hero h1{font-size:36px!important;line-height:1.1;max-width:16ch}
+ html body:not([data-page="home"]) .hero h1{font-size:32px!important;max-width:24ch}
+ html body .hero .sub{font-size:16px;line-height:1.6;margin:12px 0 0!important;max-width:60ch}
+ html body .formula{width:100%;box-sizing:border-box;padding:18px;text-align:left}
+ html body .formula-main{display:block;font-size:21px;white-space:nowrap;letter-spacing:-.01em}
+ html body .home-cta{justify-content:stretch;margin:16px 0 24px}
+}
+@media(max-width:640px){
+ html body .wrap{padding-inline:16px!important;padding-bottom:calc(112px + env(safe-area-inset-bottom))!important}
+ html body[data-auth="signed-in"] .wrap{padding-bottom:calc(40px + env(safe-area-inset-bottom))!important}
+ html body .bottom-nav{left:12px;right:12px;bottom:calc(10px + env(safe-area-inset-bottom))}
+ html body .hero h1{font-size:34px!important}
+ html body .formula-caps{grid-template-columns:repeat(4,minmax(0,1fr))}
+ html body .formula-ex{grid-template-columns:1fr 1fr}
+}
+@media(max-width:360px){
+ html body .wrap{padding-inline:14px!important}
+ html body .topbar{margin-inline:-14px;padding-inline:14px}
+ html body .logo{font-size:15px!important}
+ html body .brand-mark{width:28px!important;height:28px!important}
+ html body .header-signin{padding:0 12px!important;font-size:13px}
+ html body .hero h1{font-size:31px!important}
+ html body .formula-main{font-size:18px}
+ html body .formula-caps{grid-template-columns:repeat(2,minmax(0,1fr))}
+ html body .formula-ex{grid-template-columns:1fr}
+}
+@media(max-width:899px){html body .topbar{align-self:stretch;width:calc(100% + 32px)}}
+@media(max-width:360px){html body .topbar{width:calc(100% + 28px)}}
+
+/* clean10 login app shell: queue first, no marketing wall */
+html body #tiDashboard{display:none!important}
+html body .app-actions{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0}
+html body .app-action{display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border:1px solid var(--line);border-radius:999px;color:var(--text);text-decoration:none;font-weight:650}
+html body .app-action.primary{background:var(--accent);color:#06251f;border-color:transparent}
+html body .workflow-buckets{display:grid;grid-template-columns:1fr;gap:12px}
+html body .workflow-bucket{border:1px solid var(--line);border-radius:16px;padding:14px;background:var(--card-2);min-width:0}
+html body .workflow-bucket.is-now{border-color:var(--accent)}
+html body .queue-row{display:flex;justify-content:space-between;gap:12px;width:100%;text-align:left;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--text);margin-top:8px;box-sizing:border-box}
+html body .queue-main{display:grid;gap:4px;min-width:0}html body .queue-main b,html body .queue-main small{overflow-wrap:anywhere}
+html body .queue-meta{flex:none;color:var(--muted);font-size:12.5px;text-align:right;max-width:42%}
+html body .queue-empty{color:var(--muted);margin:8px 0 0}
+html body #sbApp{min-width:0}html body #sbApp>*{min-width:0;max-width:100%}
+html body .settings-nav a.on{background:var(--accent);color:#06251f;border-color:transparent}
+html body .settings-panel{min-width:0}
+html body #auditor-panel{display:flex;flex-direction:column;gap:12px}
+html body #auditor-panel .auditor-grant{order:-1}
+@media(min-width:641px) and (max-width:1099px){
+ html body .workflow-buckets{grid-template-columns:1fr 1fr}
+ html body .workflow-bucket.is-now{grid-column:1/-1}
+}
+@media(min-width:1100px){
+ html body .workflow-buckets{grid-template-columns:repeat(3,minmax(0,1fr))}
+ html body .queue-row{flex-direction:column}html body .queue-meta{max-width:none;text-align:left}
+}
+@media(max-width:640px){
+ html body .queue-row{flex-direction:column}html body .queue-meta{max-width:none;text-align:left}
+ html body .app-action{flex:1 1 140px;justify-content:center}
+ html body .settings-nav{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+ html body .settings-nav a{justify-content:center}
+}
+@media(max-width:899px){html body .acts{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:8px;width:100%}html body .acts>*{min-width:0!important;width:100%;box-sizing:border-box;white-space:normal}}

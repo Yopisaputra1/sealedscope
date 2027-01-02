@@ -151,7 +151,7 @@ for (const id of ["tiJourney",
   ok(html.includes('id="' + id + '"'), "mount " + id);
 ok(html.includes("trio-ideas.js"), "script tag");
 const app = fs.readFileSync("frontend/supabase-app.js", "utf8");
-ok(app.includes("SealedScopeTrio.renderDashboard"), "dashboard hook");
+ok(app.includes("tiDashboard") && app.includes("ti.hidden = true"), "trio panel removed from dashboard");
 ok(!app.includes("renderProjectBits(trioMount"), "detail duplicate bits removed (QA)");
 const css = fs.readFileSync("frontend/styles.css", "utf8");
 for (const cls of [".ti-journey-track", ".ti-passport-seal", "data-workspace-role"])

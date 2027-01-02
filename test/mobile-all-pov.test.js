@@ -60,7 +60,7 @@ ok(html.includes('id="notifications-page"') &&
    html.includes('id="auditor-panel"'), "all POV pages present");
 
 ok(css.includes("html body .nav-toggle{padding:0}") && css.includes("html body .nav-toggle .ic{width:20px;height:20px;flex:none}"), "hamburger icon not collapsed by button padding");
-ok(sb.includes('sum.you.length + (!top && setup ? 1 : 0)'), "owner setup counted in You act now");
+ok(sb.includes('youItems.unshift') && sb.includes('bucket("You act now", youItems'), "owner setup counted in You act now");
 ok(sb.includes('say("Signed in.");') && sb.includes('"sbSignInStatus", "sbSignUpStatus"'), "stale Signing in cleared when workspace shows");
 for (const f of ["index.html", "styles.css", "supabase-app.js"])
   ok(read("frontend/" + f) === read("docs/" + f), "mirror " + f);

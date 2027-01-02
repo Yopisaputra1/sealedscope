@@ -3113,78 +3113,48 @@
     head.appendChild(el("h3", null, "Workflow — next actions"));
     head.appendChild(el("span", "simtag", roleLabel[me.role] || me.role));
     mount.appendChild(head);
-    const steps = el("ol", "workflow-steps workflow-role-steps");
-    D.roleWorkflow(me.role).forEach((label, i) => {
-      const li = el("li");
-      li.append(el("b", null, (i + 1) + " · " + label));
-      steps.appendChild(li);
-    });
-    mount.appendChild(steps);
+    const sum = D.workflowSummary(reports, me.role, disputesByReport, Date.now(), me.id);
+    const actions = el("div", "app-actions");
+    const act = (label, href, primary) => { const a=el("a", primary?"app-action primary":"app-action", label); a.href=href; actions.appendChild(a); };
+    if (me.role === "researcher") { act("Submit new report", "#/projects", true); act("Watchlist", "#/projects"); act("Reputation", "#/leaderboard"); act("Receipt verifier", "#/receipt"); }
+    else if (me.role === "program") { act("Create / fund project", "#/program", true); act("Invite Hunters", "#/program"); act("Assign Triagers", "#/program"); act("Audit log", "#/notifications"); }
+    else { act("Open triage inbox", "#/admin", true); act("Disputes", "#/disputes"); act("Notifications", "#/notifications"); }
+    mount.appendChild(actions);
     if (me.role_status === "pending" && me.requested_role) {
       mount.appendChild(el("p", "workflow-next",
-        "Next: an approved Project Owner approves your " +
+        "Waiting: an approved Project Owner approves your " +
         (roleLabel[me.requested_role] || me.requested_role) +
-        " request · Who: Approved Project Owner · Deadline: no fixed deadline — privileged tools stay locked until then."));
+        " request · Who: Approved Project Owner · Terminal: approved or rejected."));
     }
-    const sum = D.workflowSummary(reports, me.role, disputesByReport, Date.now(), me.id);
     const grid = el("div", "workflow-buckets");
-    const bucket = (title, count, body) => {
-      const box = el("div", "workflow-bucket");
-      const h = el("h4", null, title + " ");
-      h.appendChild(el("span", "chip-count", String(count)));
-      box.appendChild(h);
-      if (body) box.appendChild(body);
+    const rowFor = (item, terminal) => {
+      const b = el("button", "queue-row"); b.type="button";
+      const main = el("span", "queue-main");
+      main.append(el("b", null, item.report.title),
+        el("small", null, item.workflow.label + " · " + item.workflow.next));
+      const meta = el("span", "queue-meta",
+        (terminal ? "Terminal · " : item.workflow.canAct ? "You · " : item.workflow.actor + " · ") + item.workflow.deadlineText);
+      b.append(main, meta); b.onclick=()=>{ if(item.report.id) openReport(item.report.id); }; return b;
+    };
+    const bucket = (title, items, empty, terminal) => {
+      const box = el("section", "workflow-bucket" + (title==="You act now"?" is-now":""));
+      const h = el("h4", null, title + " "); h.appendChild(el("span","chip-count",String(items.length))); box.appendChild(h);
+      if (!items.length) box.appendChild(el("p","queue-empty",empty));
+      items.slice(0,5).forEach(x=>box.appendChild(rowFor(x,terminal)));
+      if (items.length>5) box.appendChild(el("p","hint small","+"+(items.length-5)+" more in the list below."));
       return box;
     };
-    // Your move: most urgent report, or the Owner project setup step.
-    const youBody = el("div");
-    const top = sum.you[0];
-    const setup = me.role === "program"
-      ? myProjects.map(pr => ({ pr, w: D.projectWorkflow(pr, reports, Date.now()) }))
-          .find(x => x.w.canAct && x.w.actorKey === "owner")
-      : null;
-    if (top) {
-      youBody.appendChild(el("p", "workflow-next",
-        top.report.title + " — " + top.workflow.next +
-        " · Deadline: " + top.workflow.deadlineText));
-      const open = el("button", "retry", "Open most urgent");
-      open.type = "button";
-      open.onclick = () => openReport(top.report.id);
-      youBody.appendChild(open);
-    } else if (setup) {
-      youBody.appendChild(el("p", "workflow-next",
-        setup.pr.name + " — " + D.projectWorkflowLine(setup.pr, reports, Date.now())));
-    } else if (!reports.length && !myProjects.length) {
-      youBody.appendChild(el("p", "workflow-next",
-        me.role === "program"
-          ? "Next: create your first project below · Who: You · Deadline: none"
-          : me.role === "admin"
-            ? "Next: a Project Owner assigns you to a project · Who: Project Owner · Deadline: none"
-            : "Next: pick an in-scope project in Opportunities and submit sealed · Who: You · Deadline: project SLA starts at submit"));
-    } else {
-      youBody.appendChild(el("p", "workflow-next",
-        "Nothing needs you right now."));
+    let youItems = sum.you.slice();
+    if (me.role === "program") {
+      myProjects.map(pr=>({pr,w:D.projectWorkflow(pr,reports,Date.now())}))
+        .filter(x=>x.w.canAct && x.w.actorKey==="owner").slice(0,3)
+        .forEach(x=>youItems.unshift({report:{id:"",title:x.pr.name},workflow:{label:"Project setup",next:D.projectWorkflowLine(x.pr,reports,Date.now()),canAct:true,actor:"You",deadlineText:"no fixed deadline"}}));
     }
-    grid.appendChild(bucket("You act now", sum.you.length + (!top && setup ? 1 : 0), youBody));
-    const waitBody = el("div");
-    const waitLines = Object.keys(sum.waitingBy);
-    waitBody.appendChild(el("p", "workflow-next", waitLines.length
-      ? waitLines.map(k => k + ": " + sum.waitingBy[k]).join(" · ")
-      : "Nothing waiting on anyone else."));
-    if (sum.waiting[0])
-      waitBody.appendChild(el("p", "hint small",
-        "Soonest: " + sum.waiting[0].report.title + " — " +
-        sum.waiting[0].workflow.deadlineText));
-    grid.appendChild(bucket("Waiting on others", sum.waiting.length, waitBody));
-    const doneBody = el("div");
-    doneBody.appendChild(el("p", "workflow-next", sum.done.length
-      ? "Closed/decided — appeal or retest only where the report row says so."
-      : "Nothing closed yet."));
-    if (sum.nearest)
-      doneBody.appendChild(el("p", "hint small",
-        "Nearest deadline: " + sum.nearest.deadlineText +
-        " (" + sum.nearest.report.title + ")"));
-    grid.appendChild(bucket("Done", sum.done.length, doneBody));
+    if (!reports.length && !myProjects.length && !youItems.length)
+      youItems=[{report:{id:"",title:me.role==="program"?"Create your first project":me.role==="admin"?"Wait for project assignment":"Submit your first sealed report"},workflow:{label:"Start",next:me.role==="admin"?"A Project Owner assigns you to a project":"Use the primary action above",canAct:me.role!=="admin",actor:me.role==="admin"?"Project Owner":"You",deadlineText:"none"}}];
+    grid.appendChild(bucket("You act now", youItems, "Nothing needs you right now.", false));
+    grid.appendChild(bucket("Waiting on others", sum.waiting, "Nothing waiting on anyone else.", false));
+    grid.appendChild(bucket("Done", sum.done, "Nothing closed yet.", true));
     mount.appendChild(grid);
   }
   // Report detail stepper: Submitted → Triage → Decision →
@@ -3699,21 +3669,20 @@
     if (grid) {
       grid.textContent = "";
       const pct = v => v === null ? "—" : Math.round(v * 100) + "%";
-      grid.append(
-        statBox("Open", m.open), statBox("SLA overdue", m.overdue),
-        statBox("Due soon", m.dueSoon), statBox("Unassigned", m.unassigned),
-        statBox("Spam risk", m.spamRisk), statBox("Out-of-scope signal", m.outOfScope),
-        statBox("Duplicate risk", m.duplicateRisk), statBox("Escalate", m.escalate),
-        statBox("Reopen candidates", m.reopenable),
-        statBox("Mediation open", m.mediationOpen),
-        statBox("Valid rate", pct(m.validRate)),
-        statBox("SLA breach", pct(m.slaBreachRate)),
-        statBox("Avg first triage", m.avgFirstResponseHours === null ? "—"
+      [["Open", m.open], ["SLA overdue", m.overdue], ["Due soon", m.dueSoon],
+       ["Unassigned", m.unassigned], ["Spam risk", m.spamRisk],
+       ["Out-of-scope signal", m.outOfScope], ["Duplicate risk", m.duplicateRisk],
+       ["Escalate", m.escalate], ["Reopen candidates", m.reopenable],
+       ["Mediation open", m.mediationOpen], ["Valid rate", pct(m.validRate)],
+       ["SLA breach", pct(m.slaBreachRate)],
+       ["Avg first triage", m.avgFirstResponseHours === null ? "—"
           : m.avgFirstResponseHours < 48 ? Math.round(m.avgFirstResponseHours) + "h"
-          : Math.round(m.avgFirstResponseHours / 24) + "d"),
-        statBox("Vaults / no vault", m.vaults + " / " + m.noVault),
-        statBox("Paused programs", m.paused),
-        statBox("Payout ready / collected", m.payoutReady + " / " + m.payoutCollected));
+          : Math.round(m.avgFirstResponseHours / 24) + "d"],
+       ["Vaults / no vault", m.vaults + " / " + m.noVault],
+       ["Paused programs", m.paused],
+       ["Payout ready / collected", m.payoutReady + " / " + m.payoutCollected]]
+        .filter(([label,v],i)=>i===0 || !(v===0 || v==="0%" || v==="0 / 0"))
+        .forEach(([label,v])=>grid.appendChild(statBox(label,v)));
     }
     const sel = $("sbTriageTemplate");
     if (sel && !sel.options.length) {
@@ -4004,8 +3973,7 @@
     renderOwnerDashboard(D, fmt);
     if (window.SealedScopeRoleFeatures)
       window.SealedScopeRoleFeatures.render(me, reports, myProjects, openReport);
-    if (window.SealedScopeTrio)
-      window.SealedScopeTrio.renderDashboard(me, reports, myProjects, openReport);
+    const ti = $("tiDashboard"); if (ti) { ti.hidden = true; ti.textContent = ""; }
   }
 
   // Project Owner dashboard: lifecycle/SLA health per own project +
@@ -4061,9 +4029,10 @@
   }
 
   async function loadMessages() {
-    const thread = $("sbThread");
+    const thread = $("sbThread"), chatBlock = $("sbChatBlock");
+    if (chatBlock) chatBlock.hidden = !activeReport;
     thread.textContent = "";
-    if (!activeReport) { thread.textContent = "Pick a report to chat."; return; }
+    if (!activeReport) return;
     const { data, error } = await sb.from("messages")
       .select("id,sender_id,body,created_at")
       .eq("report_id", activeReport)
@@ -4354,9 +4323,13 @@
   document.querySelectorAll("[data-settings-section]").forEach(a => {
     a.addEventListener("click", ev => {
       ev.preventDefault();
-      const t = $(a.getAttribute("data-settings-section"));
-      if (t) { if (t.tagName === "DETAILS") t.open = true;
-        t.scrollIntoView({ behavior: "smooth", block: "start" }); }
+      const id = a.getAttribute("data-settings-section");
+      document.querySelectorAll(".settings-panel").forEach(panel => {
+        panel.hidden = panel.getAttribute("data-panel") !== id; });
+      document.querySelectorAll("[data-settings-section]").forEach(x =>
+        x.classList.toggle("on", x === a));
+      const t = $(id);
+      if (t && t.tagName === "DETAILS") t.open = true;
     });
   });
   const notifBellBtn = $("sbNotifBell");
