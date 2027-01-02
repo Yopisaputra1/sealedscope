@@ -191,6 +191,9 @@
       var pn = doc.getElementById("pageNav");
       if (pn && pn.classList && pn.classList.remove) pn.classList.remove("nav-open");
       doc.body.dataset.page = page;
+      // Detail state belongs to one project only; leaving Projects
+      // must restore the normal nav on every other page.
+      if (page !== "projects") delete doc.body.dataset.detail;
       // CSS gate: signed-in = no public bottom nav, clean header.
       doc.body.dataset.auth = (auth.known && !auth.demo && auth.role)
         ? "signed-in" : auth.known ? "signed-out" : "pending";

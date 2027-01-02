@@ -1502,3 +1502,39 @@ html body[data-page="privacy"] .card{margin-block:14px;padding:20px 24px!importa
   html body .header-signin{padding:8px 9px!important;font-size:12.5px}
   html body .bottom-nav a{font-size:9px;letter-spacing:-.03em;padding-inline:0}
   html body .profile-stats{grid-template-columns:1fr!important}}
+/* clean7: one mobile nav system, calm banner, even workflow grid,
+   compact project rows, matrix fits small screens, clear Load more. */
+html body .mode-bar{display:block;width:100%;margin:10px 0 0!important;padding:7px 12px;text-align:center;border-radius:12px;font-size:12px;line-height:1.45}
+html body .opp-meta{border:0;background:transparent;padding:2px 0}
+html body .saved-search{border:0;background:transparent;padding:6px 0}
+html body .project-more,html body #sbReportsMore{display:block;width:min(420px,100%);min-height:48px;margin:16px auto 4px;padding:12px 18px;border:1px solid rgba(99,184,166,.5);border-radius:999px;background:rgba(99,184,166,.12);color:var(--ink);font-weight:750;font-size:14.5px;cursor:pointer}
+html body .project-more:hover,html body #sbReportsMore:hover{background:rgba(99,184,166,.2)}
+@media(max-width:640px){
+  /* Signed-out: bottom nav on every public page, no hamburger.
+     Signed-in/detail/auth: hamburger only, no bottom nav. */
+  html body[data-auth="signed-out"]:not([data-detail="1"]):not([data-page="login"]):not([data-page="signup"]):not([data-page="verify"]) .bottom-nav{display:grid!important}
+  html body[data-auth="signed-out"]:not([data-detail="1"]):not([data-page="login"]):not([data-page="signup"]):not([data-page="verify"]) .nav-toggle{display:none!important}
+  html body[data-auth="signed-in"] .bottom-nav,html body[data-detail="1"] .bottom-nav,html body[data-page="login"] .bottom-nav,html body[data-page="signup"] .bottom-nav,html body[data-page="verify"] .bottom-nav{display:none!important}
+  html body .wrap{padding-bottom:calc(104px + env(safe-area-inset-bottom))!important}
+  html body[data-auth="signed-in"] .wrap,html body[data-page="login"] .wrap,html body[data-page="signup"] .wrap,html body[data-page="verify"] .wrap{padding-bottom:calc(40px + env(safe-area-inset-bottom))!important}
+  html body .workflow-steps{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  html body .workflow-steps li{flex:none;border-radius:12px;align-items:flex-start;padding:10px 12px;line-height:1.4}
+  html body .workflow-steps li:last-child{grid-column:1/-1}
+  html body .workflow-auditor .workflow-steps{grid-template-columns:1fr}
+  html body .matrix{min-width:0;width:100%;table-layout:fixed;font-size:12.5px}
+  html body .matrix th,html body .matrix td{padding:9px 6px;overflow-wrap:break-word}
+  html body .project-row{grid-template-areas:"avatar who chevron" "avatar cap chevron" "avatar updated chevron";gap:3px 12px;padding:14px}
+  html body .project-row-cap{grid-area:cap;flex-direction:row;align-items:baseline;gap:6px}
+  html body .project-row-updated{grid-area:updated}
+  html body .project-row-chips{gap:5px}
+  html body .project-row-chips .badge{font-size:10.5px;padding:2px 8px}
+  html body .hero h1{font-size:clamp(30px,9vw,40px);line-height:1.12}
+}
+@media(min-width:900px){
+  html body[data-page="projects"] .hero{padding-block:18px 8px}
+  html body .wrap>footer.site-footer{margin-top:56px}
+}
+@media(max-width:640px){html body .matrix-wrap{overflow-x:visible}html body table.matrix{display:table;width:100%!important;min-width:0!important;table-layout:fixed}}
+@media(min-width:641px){html body .mode-bar{width:fit-content;max-width:100%;border-radius:999px;padding-inline:16px}}
+@media(min-width:641px) and (max-width:899px){html body[data-page="privacy"] .page-nav{flex-direction:row;align-items:center}html body[data-page="privacy"] .topbar{flex-wrap:wrap}}
+html body .nav-toggle{padding:0}html body .nav-toggle .ic{width:20px;height:20px;flex:none}

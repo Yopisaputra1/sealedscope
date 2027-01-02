@@ -511,6 +511,12 @@
       pickedDirty = false;
     }
     renderAuth();
+    // Workspace is visible from here; never leave a stale
+    // "Signing in…" status above it while data loads.
+    say("Signed in.");
+    ["sbSignInStatus", "sbSignUpStatus"].forEach(id => {
+      const el = $(id); if (el) el.textContent = "";
+    });
     try {
       const back = window.sessionStorage.getItem(RETURN_KEY);
       if (back && /^#\/projects\/[A-Za-z0-9._~%-]+$/.test(back)) {
@@ -3159,7 +3165,7 @@
       youBody.appendChild(el("p", "workflow-next",
         "Nothing needs you right now."));
     }
-    grid.appendChild(bucket("You act now", sum.you.length, youBody));
+    grid.appendChild(bucket("You act now", sum.you.length + (!top && setup ? 1 : 0), youBody));
     const waitBody = el("div");
     const waitLines = Object.keys(sum.waitingBy);
     waitBody.appendChild(el("p", "workflow-next", waitLines.length
