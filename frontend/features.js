@@ -690,7 +690,10 @@
     var stats = doc.getElementById("sbDisputeStats");
     if (!mount) return;
     var s = disputeSummary(rows);
-    if (stats) {
+    if (disputeFilter === "open" && !s.open && rows.length)
+      disputeFilter = "all";
+    if (stats) stats.hidden = !rows.length;
+    if (stats && rows.length) {
       stats.textContent = "";
       [["Open", s.open], ["Upheld", s.upheld], ["Overturned", s.overturned],
        ["Oldest open", s.oldestOpenDays === null ? "—" : s.oldestOpenDays + "d"]]
@@ -701,7 +704,11 @@
         });
     }
     doc.querySelectorAll("[data-dispute-filter]").forEach(function (chip) {
-      var on = chip.dataset.disputeFilter === disputeFilter;
+      var f = chip.dataset.disputeFilter;
+      var n = f === "all" ? rows.length
+        : rows.filter(function (d) { return d.status === f; }).length;
+      chip.textContent = f.charAt(0).toUpperCase() + f.slice(1) + " " + n;
+      var on = f === disputeFilter;
       chip.classList.toggle("on", on);
       chip.setAttribute("aria-pressed", on ? "true" : "false");
     });

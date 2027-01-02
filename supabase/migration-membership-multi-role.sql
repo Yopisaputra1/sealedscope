@@ -1,4 +1,6 @@
 -- SealedScope multi-role membership (SPEC, not applied live).
+-- DO NOT RUN as-is: no policies/helpers/backfill yet; running it
+-- only creates a deny-all table and changes nothing for users.
 -- Problem: profiles.role is single-role; approving a Hunter as
 -- Project Owner replaces 'researcher' with 'program', so the Hunter
 -- workspace/reports access disappears (Villain finding, clean13).

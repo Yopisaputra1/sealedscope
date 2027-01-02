@@ -30,7 +30,7 @@ ok(sb.includes('addrFact("Vault",pr.vault_address') &&
    sb.includes('addrFact("Auditor",pr.auditor_address'),
   "vault + auditor facts use truncate+copy");
 ok(sb.includes('"chip addr-copy","Copy"') &&
-   sb.includes('copyText(addr,"Copied."') &&
+   sb.includes('copyWithFeedback(addr,"Copied."') &&
    sb.includes('"Copy full "+label.toLowerCase()+" address"'),
   "copy button copies full address with feedback");
 ok(!sb.includes('pr.vault_address+" (BSC testnet)"') &&
@@ -47,16 +47,15 @@ ok(css.includes(".addr-trunc{font-family:var(--mono)") &&
 
 // Leaderboard empty: rules + next actions, not a void (both paths).
 ok(sb.includes("function leaderboardEmpty(") &&
-   sb.includes('"lb-empty-steps"') &&
-   sb.includes("Valid report = 10 pts") &&
-   sb.includes("Rank is reputation only"),
-  "empty board explains ranking rules");
+   !sb.includes('"lb-rank-placeholders"') &&
+   !sb.includes('"lb-empty-steps"'),
+  "empty board: one line + CTA, no placeholder ranks (clean15)");
 ok((sb.match(/leaderboardEmpty\(/g) || []).length >= 3,
   "empty card used for empty rows and missing-RPC path");
 ok(!sb.includes('"rank-empty-row"'), "old empty row gone");
 ok(css.includes(".lb-empty{text-align:left}") &&
-   css.includes(".lb-empty-steps span{flex:1 1 100%;padding-left:38px}"),
-  "empty steps stack clean on mobile");
+   !css.includes(".lb-empty-steps"),
+  "empty board clean, dead steps CSS gone");
 
 // FAQ: compact 44px rows, no tall empty folds / dead status line.
 ok(css.includes("html body #how-page details.fold{margin:0;padding:0}"),

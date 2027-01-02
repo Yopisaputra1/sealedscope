@@ -39,7 +39,7 @@ ok(css.includes('body[data-detail="1"] .bottom-nav{display:none}') &&
 // Opp mobile card, nav, dedupe, leaderboard.
 ok(css.includes("html body .project-row-name b{white-space:normal;overflow:visible"),
    "opp mobile name visible");
-ok(css.includes(".project-row-head{display:none}"), "UPDATED head hidden mobile");
+ok(css.includes(".project-table-head{display:none}"), "UPDATED head hidden mobile");
 ok(css.includes("html body .topbar-row{display:flex!important;flex-wrap:nowrap!important"), "nav mobile no overflow");
 ok(sb.includes('b!=="Open"&&b!=="Sealed payout"'), "OPEN/sealed dedupe");
 ok(!sb.includes('"Score", "Points"') && sb.includes('"Rank / Hunter", "Points"'),
@@ -52,7 +52,7 @@ ok(css.includes(".login-roles{display:grid;grid-template-columns:repeat(3,1fr)")
    css.includes("html body .login-roles{grid-template-columns:repeat(3,minmax(0,1fr))}"),
    "segmented role picker 3 across, no orphan");
 ok(!css.includes(".status-dot") && css.includes(".chip-count") &&
-   css.includes("@keyframes skeleton-slide") &&
+   css.includes("@keyframes clean9pulse") &&
    css.includes("position:sticky;top:calc(var(--header-h) + var(--sp-4))"), "dot/count/skeleton/rail");
 
 // Health: unknown component is "not loaded", parts sum to total.

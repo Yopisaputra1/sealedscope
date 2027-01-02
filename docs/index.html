@@ -15,8 +15,8 @@
 <meta name="twitter:title" content="SealedScope — Sealed bug-bounty payouts">
 <meta name="twitter:description" content="Private bug-bounty payouts on BSC testnet: sealed ask, blind triage, payout = min(ask, cap).">
 <meta name="twitter:image" content="https://yopisaputra1.github.io/sealedscope/logo.svg">
-<link rel="icon" href="logo.svg?v=20270102-clean14" type="image/svg+xml">
-<link rel="stylesheet" href="styles.css?v=20270102-clean14">
+<link rel="icon" href="logo.svg?v=20270102-clean15" type="image/svg+xml">
+<link rel="stylesheet" href="styles.css?v=20270102-clean15">
 <script>/* Stamp the hash route before first paint: page blocks are
    CSS-gated on it, so Sign in never renders inside Projects (or any
    wrong page) while deferred scripts / CDNs are still loading. */
@@ -72,6 +72,7 @@ document.documentElement.dataset.route=(!h||h==="#"||h==="#/")?"home":(m&&ok[m[1
     <a class="cta-secondary" href="#/signup">Create account — Hunter or Owner</a>
     <span class="hint small">No account needed to look around.</span>
   </div>
+  <p class="proof-strip">Example vault <code>0xe95e…2c06</code> on BSC testnet · <a href="#/receipt">Verify a receipt →</a> · <a href="#/projects">Open the example program</a></p>
   <div class="box ti-home" id="tiJourney" aria-label="Sealed envelope journey — tap each hand-off"></div>
 </section>
 
@@ -604,17 +605,17 @@ document.documentElement.dataset.route=(!h||h==="#"||h==="#/")?"home":(m&&ok[m[1
         <a href="#/settings" data-settings-section="sbApiBlock">API &amp; webhooks</a>
       </nav>
       <p class="hint small">Role: <b id="sbProfileRole">Profile</b></p>
-      <div class="settings-panel" data-panel="sbSettingsProfile"><h3 id="sbSettingsProfile">Profile</h3>
+      <div class="settings-panel" data-panel="sbSettingsProfile"><h3 id="sbSettingsProfile" class="sr-only">Profile</h3>
       <div id="sbProfileCompleteness" class="feat-meter-wrap" aria-live="polite"></div>
       <label for="sbPseudonym" id="sbPseudonymLabel">Pseudonym</label>
       <input id="sbPseudonym" type="text" maxlength="60" placeholder="How you appear to the other side">
-      <h4>Public profile</h4>
+      
       <label for="sbBio">Bio</label>
       <input id="sbBio" type="text" maxlength="280" placeholder="Short bio (no amounts, no secrets)">
       <label for="sbSkills">Skills (comma-separated, max 10, each max 32 characters)</label>
       <input id="sbSkills" type="text" maxlength="340" placeholder="e.g. Solidity, FHE, access control">
-      <label class="check-row" for="sbPublicProfile"><input id="sbPublicProfile" type="checkbox"><span>Public profile — show my bio and skills in the hall of fame (off by default; reputation points are public either way, email/wallet/amounts never are)</span></label>
-      <label class="check-row" for="sbEmailChatNotifications"><input id="sbEmailChatNotifications" type="checkbox" checked><span>Email me about SealedScope activity — new reports, status changes, disputes, attachments and chat (no report text, chat text or amounts in the email)</span></label>
+      <label class="check-row" for="sbPublicProfile"><input id="sbPublicProfile" type="checkbox"><span>Show my bio and skills publicly (off by default; email, wallet and amounts never show)</span></label>
+      <label class="check-row" for="sbEmailChatNotifications"><input id="sbEmailChatNotifications" type="checkbox" checked><span>Email me about activity — reports, disputes, attachments, chat (no report/chat text or amounts)</span></label>
       <button type="button" class="btn-block" id="sbSaveProfile">Save profile</button>
       <p class="hint small" id="sbProfileStatus" role="status"></p>
       </div><div class="settings-panel" data-panel="sbSettingsWallets" hidden><h3 id="sbSettingsWallets">Wallets</h3>
@@ -632,7 +633,7 @@ document.documentElement.dataset.route=(!h||h==="#"||h==="#/")?"home":(m&&ok[m[1
       </div><div class="settings-panel" data-panel="sbSettingsPayments" hidden><h3 id="sbSettingsPayments">Payments</h3>
       <div id="sbSettingsPaymentsBody" class="box"></div>
       <p class="hint small">No paid credits, no KYC form, no bank details here. Payout amounts stay sealed and are claimed once from the Hunter wallet when approved. Owners fund vaults and Triagers decide blind — neither sees the amount.</p>
-      </div><div class="settings-panel" data-panel="sbMfaBlock" hidden><details class="fold" id="sbMfaBlock" open>
+      </div><div class="settings-panel" data-panel="sbMfaBlock" hidden><details class="fold" id="sbMfaFold" open>
         <summary>Two-factor authentication (TOTP)</summary>
         <p class="hint small">Add an authenticator app as a second factor for this account. Enrolling shows the QR code and secret once — save them in your authenticator, then enter the 6-digit code to verify. Honest limit: this demo does not yet require the second factor at sign-in (no aal2 gate), so it protects the factor setup, not every session — that gate comes before mainnet.</p>
         <div id="sbMfaList" class="sb-reports"></div>
@@ -652,7 +653,7 @@ document.documentElement.dataset.route=(!h||h==="#"||h==="#/")?"home":(m&&ok[m[1
         </div>
         <p class="hint small" id="sbMfaStatus" role="status"></p>
       </details>
-      </div><div class="settings-panel" data-panel="sbApiBlock" hidden><details class="fold" id="sbApiBlock" open>
+      </div><div class="settings-panel" data-panel="sbApiBlock" hidden><details class="fold" id="sbApiFold" open>
         <summary>API keys (read-only)</summary>
         <p class="hint small">Keys read projects, the leaderboard and your own report metadata through the platform API. There is no write scope. The full key is shown once at creation — only its hash is stored, so it can never be shown again. Revoke any key you no longer use.</p>
         <label for="sbApiKeyName">Key name</label>
@@ -973,27 +974,27 @@ document.documentElement.dataset.route=(!h||h==="#"||h==="#/")?"home":(m&&ok[m[1
 </footer>
 </main>
 
-<script src="config.js?v=20270102-clean14"></script>
+<script src="config.js?v=20270102-clean15"></script>
 <script src="https://cdn.jsdelivr.net/npm/ethers@6.18.0/dist/ethers.umd.min.js"></script>
-<script src="vault-artifact.js?v=20270102-clean14"></script>
-<script src="vault.js?v=20270102-clean14" defer></script>
-<script src="pages.js?v=20270102-clean14" defer></script>
-<script src="auditor.js?v=20270102-clean14" defer></script>
+<script src="vault-artifact.js?v=20270102-clean15"></script>
+<script src="vault.js?v=20270102-clean15" defer></script>
+<script src="pages.js?v=20270102-clean15" defer></script>
+<script src="auditor.js?v=20270102-clean15" defer></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="ux-batch.js?v=20270102-clean14" defer></script>
-<script src="simulator.js?v=20270102-clean14" defer></script>
-<script src="app.js?v=20270102-clean14" defer></script>
-<script src="profile.js?v=20270102-clean14" defer></script>
-<script src="auth-providers.js?v=20270102-clean14" defer></script>
-<script src="dashboard.js?v=20270102-clean14" defer></script>
-<script src="triage-intel.js?v=20270102-clean14" defer></script>
-<script src="role-features.js?v=20270102-clean14" defer></script>
-<script src="trio-ideas.js?v=20270102-clean14" defer></script>
-<script src="features.js?v=20270102-clean14" defer></script>
-<script src="supabase-app.js?v=20270102-clean14" defer></script>
-<script src="wallet.js?v=20270102-clean14" defer></script>
-<script src="shell.js?v=20270102-clean14" defer></script>
-<script src="modern.js?v=20270102-clean14" defer></script>
-<script src="clean14.js?v=20270102-clean14" defer></script>
+<script src="ux-batch.js?v=20270102-clean15" defer></script>
+<script src="simulator.js?v=20270102-clean15" defer></script>
+<script src="app.js?v=20270102-clean15" defer></script>
+<script src="profile.js?v=20270102-clean15" defer></script>
+<script src="auth-providers.js?v=20270102-clean15" defer></script>
+<script src="dashboard.js?v=20270102-clean15" defer></script>
+<script src="triage-intel.js?v=20270102-clean15" defer></script>
+<script src="role-features.js?v=20270102-clean15" defer></script>
+<script src="trio-ideas.js?v=20270102-clean15" defer></script>
+<script src="features.js?v=20270102-clean15" defer></script>
+<script src="supabase-app.js?v=20270102-clean15" defer></script>
+<script src="wallet.js?v=20270102-clean15" defer></script>
+<script src="shell.js?v=20270102-clean15" defer></script>
+<script src="modern.js?v=20270102-clean15" defer></script>
+<script src="clean15.js?v=20270102-clean15" defer></script>
 </body>
 </html>

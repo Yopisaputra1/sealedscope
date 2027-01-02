@@ -170,7 +170,7 @@ for (const dir of ["frontend", "docs"]) {
   ok(disp(768, out("home"), "page") === "none", dir + " 768 page-nav closed by default");
   ok(disp(768, out("home"), "page", { open: true }) === "flex", dir + " 768 page-nav opens");
   ok(disp(768, out("privacy"), "bottom") === "none", dir + " 768 privacy bottom-nav none");
-  ok(disp(768, out("privacy"), "page") === "flex", dir + " 768 privacy page-nav row visible");
+  ok(disp(768, out("privacy"), "page") === "none", dir + " 768 privacy same shell, page-nav closed (clean15)");
   ok(disp(768, inn("projects", "researcher"), "bottom") === "none", dir + " 768 hunter bottom-nav none");
   ok(disp(768, inn("projects", "researcher"), "toggle") === "inline-flex", dir + " 768 hunter hamburger visible");
   ok(disp(768, inn("projects", "researcher"), "page") === "none", dir + " 768 hunter page-nav closed (no duplicate)");

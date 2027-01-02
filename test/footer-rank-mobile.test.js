@@ -27,8 +27,8 @@ for(const dir of["frontend","docs"]){
  ok(v.includes("#rcCopyLink:disabled{opacity:1;")&&
     shell.includes("Copy share link — verify first"),
     dir+": verify disabled readable");
- ok(sb.includes("lb-rank-placeholders")&&sb.includes("Open rank #1")&&
-    v.includes(".lb-rank-placeholders li"),dir+": leaderboard rank placeholders");
+ ok(!sb.includes("lb-rank-placeholders")&&!sb.includes("Open rank #1")&&
+    !v.includes(".lb-rank-placeholders"),dir+": leaderboard placeholder ranks gone (clean15)");
  ok(html.includes("styles.css?v=20270102-clean")&&
     privacy.includes("styles.css?v=20270102-clean")&&
     html.includes("shell.js?v=20270102-clean"),dir+": cache-bust clean");

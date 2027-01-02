@@ -99,7 +99,7 @@ ok(html.includes("mock cUSDT") && !html.includes("mock cUSDCMock"), "token label
 const app = fs.readFileSync("frontend/supabase-app.js", "utf8");
 ok(!app.includes("renderProjectBits(trioMount"), "detail trio duplicate removed");
 ok(!app.includes("renderTrustTimeline(trustMount"), "detail trust duplicate removed");
-ok(app.includes("leaderboardEmpty(") && app.includes("lb-empty-steps"), "leaderboard empty next-step card");
+ok(app.includes("leaderboardEmpty(") && !app.includes("lb-rank-placeholders") && !app.includes("lb-empty-steps"), "leaderboard empty: one line, no placeholder ranks (clean15)");
 ok(app.includes("SealedScopeBridge") && app.includes("sealedscope:projects"), "bridge+event");
 ok(app.includes("Health ") && app.includes("healthScore"), "health badge wired");
 const css = fs.readFileSync("frontend/styles.css", "utf8");

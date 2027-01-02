@@ -114,3 +114,19 @@ the frontend.
   `.e2e/shots-clean13/` (full-page all POVs 320/390/768/1920 plus
   viewport shots for the bottom-nav area). `frontend/` mirrored
   byte-identical to `docs/`.
+
+## clean15 (2027-01-02, trio cross-check loop)
+- Header actions+hamburger one group at right ≤899px; privacy uses
+  the same shell (no two-row nav exception). Banner is a quiet pill.
+- Formula card is Home-only; How explains payout in steps/FAQ.
+  Home carries a one-line proof strip (example vault + receipt link).
+- Opportunities table is a real 4-column grid with its own
+  `.project-table-head` (never the card grid); detail submit CTA is
+  sticky ≤899px with safe-area, no void under it.
+- Report/queue rows are structured: title + status pill head, short
+  sub, flag chips, Next line, who/deadline line — no dot-soup.
+  Leaderboard empty is one line + CTA, no placeholder ranks.
+- One accent token (#63b8a6 desaturated teal everywhere; drift
+  #5eead4 removed). `clean15.js` (`SealedScopeClean15`, one-release
+  Clean14 alias), marker `20270102-clean15`, QA
+  `.e2e/qa-clean15.js` → `.e2e/shots-clean15/`, mirror identical.

@@ -102,7 +102,6 @@ html body #simulator .steps{display:grid;gap:10px}
 html body #simulator .result{display:grid;gap:0}
 html body #leaderboard-page,html body #leaderboard-page>.box{width:100%;max-width:none}
 html body #leaderboard-page>.box{padding:20px 22px}
-html body .lb-how>div{padding:14px 16px}
 html body #receipt-page{width:100%;max-width:none;padding:20px 22px;display:grid!important;gap:14px 20px;grid-template-columns:1fr}
 html body #receipt-page .field label{margin:0!important}
 html body #receipt-page .field input{width:100%;margin:0}
@@ -445,7 +444,7 @@ body[data-page="program"] .card,body[data-page="admin"] .card, body[data-page="r
 @media(max-width:640px){
   .sealed-row{grid-template-columns:86px 1fr 72px}}
 .project-table-wrap{display:block}
-.project-row-head{opacity:.75}
+.project-table-head{opacity:.75}
 @media(max-width:760px){
   .project-row{grid-template-columns:1.3fr .7fr .7fr .8fr}
   .project-row>*:nth-child(2),.project-row>*:nth-child(5),.project-row>*:nth-child(6),.project-row>*:nth-child(7){display:none}}
@@ -501,7 +500,6 @@ body[data-page="program"] .card,body[data-page="admin"] .card, body[data-page="r
 .ti-journey-detail p{margin:4px 0 0}
 @media(max-width:640px){
   .ti-journey-arrow{display:none}}
-.home-limits{margin-top:14px}
 .project-facets{flex-wrap:wrap;gap:8px;margin-top:10px}
 .project-feed{margin:12px 0}
 @media(min-width:640px){
@@ -590,7 +588,7 @@ body[data-page="program"] .card,body[data-page="admin"] .card, body[data-page="r
 .chip{border-radius:var(--radius-pill)}
 .project-table{display:flex;flex-direction:column;border:0;border-top:1px solid var(--color-border);border-radius:0;background:transparent;overflow:visible}
 .project-row:hover{background:var(--color-surface)}
-.project-row-head:hover{background:transparent}
+.project-table-head:hover{background:transparent}
 .project-row-name b{font-size:16px;letter-spacing:-.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .project-row-cap b{font-size:20px;letter-spacing:-.02em}
 .project-row-updated{color:var(--color-text-muted);font-size:13px;white-space:nowrap}
@@ -671,16 +669,12 @@ section{margin-top:32px}
 .shell-scope-row input{flex:1 1 240px;min-width:0}
 .shell-keys kbd{font-family:var(--mono);border:1px solid var(--line-2);border-bottom-width:2px;border-radius:6px;padding:1px 6px;background:var(--card-2)}
 footer{border-top:1px solid var(--line);line-height:1.7;display:flex;flex-wrap:wrap;gap:6px 18px;align-items:center;justify-content:space-between;padding:16px 0 4px;color:var(--muted);padding-top:28px;margin-top:var(--sp-5);padding-bottom:var(--sp-2)}
-.lb-how>div{border:1px solid var(--line);border-radius:12px;background:var(--card);padding:16px}
-.lb-how b{display:block;font-size:24px;color:var(--accent)}
-.lb-how span{color:var(--muted);font-size:14px;line-height:1.55}
 .rc-example p{flex:1 1 320px;margin:0;color:var(--muted);font-size:14px}
 .formula-caps b{color:var(--accent);font-size:16px}
 .formula-ex b{color:var(--ink)}
 .footer-mark{width:32px!important;height:32px!important}
 .footer-col b{font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:var(--faint)}
 .footer-col a{color:var(--muted);text-decoration:none;font-size:14.5px}
-.lb-rank-placeholders li{display:grid;align-items:center;gap:12px;grid-template-columns:44px minmax(0,1fr) auto;padding:12px 14px;border:1px dashed var(--line-2);border-radius:12px;color:var(--muted);background:transparent;text-align:left}
 img,svg,video,canvas{max-width:100%}
 
 /* ---------- 4. Pages ---------- */
@@ -746,8 +740,8 @@ body[data-page="home"] .hero{max-width:840px;margin-inline:auto;padding:64px 0 3
 body[data-page="home"] .hero .sub{max-width:680px;margin-inline:auto}.home-cta{justify-content:center}
 .feed-toolbar input[type=text]{height:44px;border-radius:var(--radius-pill);padding-inline:18px}
 .project-row{display:grid;align-items:center;gap:16px;width:100%;grid-template-columns:40px minmax(0,1fr) auto auto 20px;min-height:72px;padding:12px 8px;background:transparent;border:0;border-bottom:1px solid var(--color-border);border-radius:0;color:inherit;cursor:pointer;font:inherit;text-align:left}
-.project-row-head{min-height:40px;padding:8px;cursor:default;font-size:11.5px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--color-text-faint)}
-.project-row-head>span:first-child{grid-column:1/3}
+.project-table-head{min-height:40px;padding:8px;cursor:default;font-size:11.5px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--color-text-faint)}
+.project-table-head>span:first-child{grid-column:1/3}
 .project-row .project-avatar{width:40px;height:40px;font-size:14px}
 .project-row-who{display:flex;flex-direction:column;min-width:0}
 .project-row-name{display:flex;align-items:center;gap:8px;min-width:0}
@@ -785,7 +779,7 @@ body[data-page="projects"] .hero,body[data-detail="1"] .hero{padding-block:18px 
   .page-nav{display:none;flex-direction:column;gap:2px;margin:10px 0 4px;overflow:visible;padding:6px;border:1px solid var(--color-border);border-radius:12px;background:var(--color-surface)}
   .page-nav a.on{background:var(--accent-soft);color:var(--ink)}}
 @media(max-width:640px){
-  .project-row-head{display:none}
+  .project-table-head{display:none}
     .project-row .project-avatar{grid-area:avatar}
     .project-row-cap{grid-area:cap;flex-direction:row;align-items:baseline;gap:6px;justify-content:flex-start}
   .project-row-updated{display:block;grid-area:updated;justify-self:start;font-size:12.5px;white-space:nowrap}
@@ -1164,9 +1158,7 @@ html body .mode-bar{display:inline-flex;width:fit-content;max-width:100%;margin:
 @media(min-width:900px){
   html body .project-feed{grid-template-columns:repeat(auto-fill,minmax(400px,1fr))}
   html body .project-feed:has(>.project-card:only-child){grid-template-columns:minmax(0,880px)}}
-.lb-how{display:grid;gap:12px;margin:14px 0}
 @media(min-width:760px){
-  .lb-how{grid-template-columns:repeat(3,1fr)}}
 .rc-example{display:flex;flex-wrap:wrap;gap:10px;align-items:center;border:1px dashed var(--line-2);border-radius:12px;padding:14px 16px;margin-top:14px}
 @media(min-width:900px){
   html body[data-page="login"] #real-app, html body[data-page="signup"] #real-app, html body[data-page="verify"] #real-app{grid-template-columns:minmax(0,1.25fr) minmax(300px,.75fr);align-items:stretch}
@@ -1179,8 +1171,8 @@ html body #sbProjects.project-table-wrap{display:block!important}
 html body .project-table{width:100%;max-width:none!important;display:flex!important;flex-direction:column!important;border:1px solid var(--line);border-radius:var(--radius);background:var(--card);overflow:hidden}
 html body .project-row{display:grid!important;width:100%;grid-template-columns:48px minmax(0,1fr) minmax(150px,auto) minmax(130px,auto) 24px;gap:16px;align-items:center;padding:14px 18px;min-height:76px;border:0;border-bottom:1px solid var(--line);background:transparent;text-align:left}
 html body .project-row:last-child{border-bottom:0}
-html body .project-row-head{min-height:44px;padding-block:10px;background:var(--card-2);cursor:default}
-html body .project-row-head>span:first-child{grid-column:1/3}
+html body .project-table-head{min-height:44px;padding-block:10px;background:var(--card-2);cursor:default}
+html body .project-table-head>span:first-child{grid-column:1/3}
 html body .project-row>*{min-width:0;overflow:visible!important;text-overflow:clip!important;white-space:normal!important}
 html body .project-row-name{flex-wrap:wrap}
 html body .project-row-name b{white-space:normal;overflow:visible!important;text-overflow:clip;overflow-wrap:break-word;line-height:1.3}
@@ -1215,7 +1207,6 @@ html body .hero .formula{display:flex!important;flex-direction:column;gap:10px;a
   .sim-roles{grid-template-columns:1fr 1fr}}
 .sim-roles>div{border:1px solid var(--line);border-radius:12px;background:var(--card-2);padding:14px;display:flex;flex-direction:column;gap:5px}
 .sim-roles span{color:var(--muted);font-size:14px;line-height:1.55}
-html body .lb-how{margin:12px 0}
 html body .rank-head,html body .rank-row{width:100%;grid-template-columns:minmax(0,1fr) minmax(160px,auto) 90px 100px}
 html body #sbLeaderboard{min-height:0}
 .rc-checks{display:flex;flex-wrap:wrap;gap:8px;align-items:center;border:1px solid var(--line);border-radius:12px;padding:12px 16px;background:var(--card-2);font-size:13.5px;color:var(--muted)}
@@ -1229,7 +1220,7 @@ html body #sbLeaderboard{min-height:0}
 @media(max-width:640px){
   html body .project-row{grid-template-columns:40px minmax(0,1fr) 20px;grid-template-areas:"avatar who chevron" "avatar cap chevron" "avatar updated chevron";align-items:start;gap:4px 12px;padding:14px;border:1px solid var(--line);border-radius:12px;background:var(--card)}
   html body .project-table{gap:10px;border:0;background:transparent;overflow:visible}
-  html body .project-row-head{display:none!important}
+  html body .project-table-head{display:none!important}
   html body .project-row-cap{align-items:flex-start;text-align:left}
   html body .project-row-updated{text-align:left}}
 html:not([data-route="home"]):not([data-route="how"]) body:not([data-page="home"]):not([data-page="how"]) .hero .formula{display:none!important}
@@ -1252,7 +1243,7 @@ html body .shell-decision[hidden],html body #sbProjectControls[hidden], html bod
 .opp-meta p{margin:0!important}
 .opp-meta #sbProjectResultCount{font-weight:700;color:var(--ink)}
 .opp-meta #sbWatchNote:empty,.opp-meta #sbProjectResultCount:empty,html body .opp-meta:not(:has(>p:not(:empty))){display:none}
-html body .project-row-head>span:nth-child(2), html body .project-row-head>span:nth-child(3){text-align:right;justify-self:end;font-variant-numeric:tabular-nums}
+html body .project-table-head>span:nth-child(2), html body .project-table-head>span:nth-child(3){text-align:right;justify-self:end;font-variant-numeric:tabular-nums}
 html body .project-row-cap b{font-variant-numeric:tabular-nums}
 .sim-preset{display:grid;gap:10px;margin-top:14px;align-items:stretch}
 @media(min-width:760px){
@@ -1270,15 +1261,10 @@ html body .project-card-desc,html body .project-card-scope{max-width:none!import
 html body .project-card-head,html body .project-card-foot, html body .project-card .badge-row{flex-wrap:wrap;min-width:0}
 html body .project-card-who{min-width:0}
 html body .project-card-who b,html body .project-card-who small{white-space:normal;overflow-wrap:anywhere}
-html body .home-limits,html body #sbFaqSearch{margin:0!important}
 html body #sbFaqStatus{margin:4px 0!important;min-height:0}
 html body #sbFaqStatus:empty{display:none}
 html body[data-page="privacy"] .card p, html body[data-page="privacy"] .card li, html body[data-page="privacy"] .card ul.note, html body[data-page="privacy"] .note, html body[data-page="privacy"] .hero .sub{max-width:none}
 html body[data-page="privacy"] .card{margin-block:14px;padding:20px 24px!important}
-.lb-rank-placeholders{list-style:none;margin:14px 0;padding:0;display:grid;gap:8px;width:100%}
-.lb-rank-placeholders .rank-badge{display:inline-flex;align-items:center;justify-content:center;width:36px;height:36px;border-radius:50%;border:1px dashed var(--line-2);color:var(--accent);font-weight:800}
-.lb-rank-placeholders b{color:var(--ink)}
-.lb-rank-placeholders span:last-child{font-size:13.5px;white-space:nowrap}
 @media(max-width:899px){
   html body .topbar-row{display:flex!important;flex-wrap:nowrap!important;align-items:center;gap:8px;min-width:0;width:100%}
   html body .brand{flex:1 1 auto;min-width:0;gap:7px}
@@ -1291,7 +1277,6 @@ html body[data-page="privacy"] .card{margin-block:14px;padding:20px 24px!importa
   html body .hero{padding-block:18px 12px!important;gap:10px}
   html body .hero h1{font-size:clamp(28px,8.5vw,36px)!important;line-height:1.12}
   html body .formula-caps{grid-template-columns:1fr 1fr}
-  html body .login-role{min-height:44px;padding:8px 2px;font-size:13px}html body .lb-how,html body .sim-roles, html body .workflow-buckets{grid-template-columns:1fr!important}
   html body .profile-stats{grid-template-columns:1fr 1fr!important}
   html body .project-feed{grid-template-columns:minmax(0,1fr)}
   html body .project-row{grid-template-columns:40px minmax(0,1fr) 20px;grid-template-areas:"avatar who chevron" "avatar cap chevron" "avatar updated chevron";align-items:start;gap:4px 10px;padding:14px;border:1px solid var(--line);border-radius:12px;background:var(--card)}
@@ -1301,15 +1286,13 @@ html body[data-page="privacy"] .card{margin-block:14px;padding:20px 24px!importa
   html body .project-row>.project-row-updated{grid-area:updated;justify-self:start}
   html body .project-row>.project-row-chevron{grid-area:chevron;align-self:center}
   html body .project-table{gap:10px;border:0;background:transparent;overflow:visible}
-  html body .project-row-head{display:none!important}
+  html body .project-table-head{display:none!important}
   html body .project-row-cap,html body .project-row-updated{align-items:flex-start;text-align:left;white-space:normal!important}
   html body .rank-head{display:none}
   html body .rank-row{grid-template-columns:minmax(0,1fr) auto;gap:8px;padding:12px}
   html body .project-tabs{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
   html body .project-tab{min-height:44px;padding:8px 4px;text-align:center}
   html body .project-mobile-cta .btn-block{min-height:48px;margin:0}}
-@media(min-width:641px) and (max-width:899px){
-  html body[data-page="privacy"] .page-nav{display:flex!important;flex-wrap:wrap}}
 @media(max-width:640px){
   html body[data-auth="signed-out"]:not([data-detail="1"]):not([data-page="login"]):not([data-page="signup"]):not([data-page="verify"]) .page-nav, html body[data-auth="signed-out"]:not([data-detail="1"]):not([data-page="login"]):not([data-page="signup"]):not([data-page="verify"]) .nav-toggle{display:none}}
 
@@ -1414,9 +1397,6 @@ html body[data-page="privacy"] .card{margin-block:14px;padding:20px 24px!importa
   html body .wrap>footer.site-footer{grid-template-columns:1fr 1fr}
   html body .footer-brand{grid-column:1/-1;order:1}
   html body .footer-col{order:2}}
-@media(max-width:520px){
-  .lb-rank-placeholders li{grid-template-columns:40px minmax(0,1fr)}
-  .lb-rank-placeholders span:last-child{grid-column:2;white-space:normal}}
 @media(max-width:899px){
   html,body{overflow-x:clip!important;max-width:100%}
   html{scroll-padding-top:72px;scroll-padding-bottom:calc(96px + env(safe-area-inset-bottom))}
@@ -1504,8 +1484,8 @@ html body .project-more:hover,html body #sbReportsMore:hover{background:rgba(99,
   html body .wrap>footer.site-footer{margin-top:56px}
 }
 @media(max-width:640px){html body .matrix-wrap{overflow-x:visible}html body table.matrix{display:table;width:100%!important;min-width:0!important;table-layout:fixed}}
-@media(min-width:641px){html body .mode-bar{width:fit-content;max-width:100%;border-radius:999px;padding-inline:16px}}
-@media(min-width:641px) and (max-width:899px){html body[data-page="privacy"] .page-nav{flex-direction:row;align-items:center}html body[data-page="privacy"] .topbar{flex-wrap:wrap}}
+@media(min-width:641px){html body .mode-bar{width:fit-content!important;max-width:100%!important;border-radius:999px;padding-inline:16px}}
+
 html body .nav-toggle{padding:0}html body .nav-toggle .ic{width:20px;height:20px;flex:none}
 
 /* clean8: calmer hierarchy, one mobile nav, compact cards/workspaces.
@@ -1530,8 +1510,6 @@ html body .mode-bar b{color:var(--accent);text-transform:uppercase;letter-spacin
   html body .hero .sub{font-size:18px;line-height:1.6;max-width:58ch}
   html body .home-cta{justify-content:flex-start;margin:2px 0 26px}
   html body .cta-primary,html body .cta-secondary{min-height:52px;display:inline-flex;align-items:center;padding:13px 24px;font-size:16px}
-  html body .home-limits{max-width:78ch;border-left:3px solid var(--line-2);padding-left:14px;margin-top:18px!important}
-  html body .lb-how{grid-template-columns:repeat(3,1fr)}
   html body .workflow-panel{width:100%}
   html body .workflow-buckets{grid-template-columns:repeat(3,minmax(0,1fr))}
 }
@@ -1546,8 +1524,6 @@ html body .project-row{border-radius:14px}
 html body .project-row-cap b{font-size:21px;font-variant-numeric:tabular-nums}
 html body .badge{letter-spacing:.04em}
 html body .saved-search{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
-html body .lb-how>div{padding:16px}
-html body .lb-how b{font-size:26px;font-variant-numeric:tabular-nums}
 html body .workflow-panel{background:rgba(255,255,255,.025);border-radius:16px;padding:18px}
 html body .workflow-bucket{background:rgba(0,0,0,.18);border-radius:14px;padding:14px}
 html body .workflow-next{font-size:14.5px;overflow-wrap:anywhere}
@@ -1557,8 +1533,6 @@ html body .footer-col{gap:4px}
 html body .footer-col a{padding-block:5px}
 @media(min-width:641px) and (max-width:899px){
   html body .hero h1{font-size:42px}
-  html body .lb-how{grid-template-columns:repeat(3,1fr)!important}
-  html body .lb-how>div{padding:14px}
   html body .workflow-buckets{grid-template-columns:1fr!important}
   html body .project-feed{grid-template-columns:minmax(0,1fr)}
 }
@@ -1585,8 +1559,6 @@ html body .footer-col a{padding-block:5px}
   html body .project-tab{flex:1 0 auto;min-width:72px;min-height:46px;padding:10px 12px;white-space:nowrap}
   html body .project-mobile-cta{bottom:calc(84px + env(safe-area-inset-bottom));padding:8px}
   html body[data-detail="1"] .wrap{padding-bottom:calc(176px + env(safe-area-inset-bottom))!important}
-  html body .lb-how{grid-template-columns:1fr!important;gap:10px}
-  html body .lb-how>div{padding:14px 16px}
   html body .workflow-panel{padding:14px}
   html body .workflow-bucket{padding:12px}
   html body footer.site-footer{grid-template-columns:1fr!important;gap:18px}
@@ -1623,8 +1595,8 @@ html body[data-auth="signed-in"] .auth-aside,html body[data-auth="signed-in"] #s
 
 /* clean9 redesign: one calm system, no walls of nested panels.
    8pt spacing, flat navy/charcoal, single teal accent, tabular numbers. */
-:root{--bg:#0c111b;--bg-2:#101827;--card:#121b2a;--card-2:#182338;--ink:#f4f7fb;--muted:#c3cedd;--faint:#9fb0c4;--line:#24344c;--line-2:#344963;--accent:#5eead4;--accent-ink:#06231d;--shell-max:1180px;--gutter:clamp(16px,3vw,32px);--radius:16px;--radius-sm:12px;--radius-md:16px}
-html body{background:var(--bg);background-image:radial-gradient(900px 420px at 50% -160px,rgba(94,234,212,.08),transparent 70%);font-size:16px;line-height:1.6}
+:root{--bg:#0c111b;--bg-2:#101827;--card:#121b2a;--card-2:#182338;--ink:#f4f7fb;--muted:#c3cedd;--faint:#9fb0c4;--line:#24344c;--line-2:#344963;--accent:#63b8a6;--accent-ink:#06231d;--shell-max:1180px;--gutter:clamp(16px,3vw,32px);--radius:16px;--radius-sm:12px;--radius-md:16px}
+html body{background:var(--bg);background-image:radial-gradient(900px 420px at 50% -160px,rgba(99,184,166,.08),transparent 70%);font-size:16px;line-height:1.6}
 html body .wrap{max-width:1180px!important;padding-inline:var(--gutter)!important}
 html body .topbar{position:sticky;top:0;z-index:80;margin-inline:calc(var(--gutter)*-1);padding:12px var(--gutter);background:rgba(12,17,27,.94);backdrop-filter:blur(14px);border-bottom:1px solid var(--line)}
 html body .topbar-row{display:flex;align-items:center;gap:16px;min-height:48px}
@@ -1634,11 +1606,10 @@ html body .logo{font-size:19px!important}
 html body .page-nav{margin:0 auto;background:transparent;border:0;padding:0;gap:4px}
 html body .page-nav a{padding:9px 12px;border-radius:999px;font-size:14.5px;color:var(--muted);text-decoration:none}
 html body .page-nav a:hover{background:var(--card-2);color:var(--ink)}
-html body .page-nav a.on{background:rgba(94,234,212,.14)!important;color:var(--accent)!important;box-shadow:none}
+html body .page-nav a.on{background:rgba(99,184,166,.14)!important;color:var(--accent)!important;box-shadow:none}
 html body .topbar-actions{display:flex;align-items:center;gap:10px;margin-left:auto}
-html body .header-create{color:var(--ink);font-weight:700;font-size:14.5px;text-decoration:none;padding:9px 12px}
 html body .header-signin{background:var(--accent)!important;color:var(--accent-ink)!important;border:0!important;min-height:44px;padding:10px 18px}
-html body .mode-bar{margin:16px 0 0!important;padding:10px 16px;border:1px solid rgba(94,234,212,.35);border-left:4px solid var(--accent);border-radius:12px;background:rgba(94,234,212,.08);color:#d9fff6;font-size:13px;font-weight:650;text-align:left}
+html body .mode-bar{margin:16px 0 0!important;padding:10px 16px;border:1px solid rgba(99,184,166,.35);border-left:4px solid var(--accent);border-radius:12px;background:rgba(99,184,166,.08);color:#d9fff6;font-size:13px;font-weight:650;text-align:left}
 html body .hero{padding:40px 0 24px!important;gap:24px 56px}
 html body .hero h1{font-size:52px;max-width:15ch;margin:0}
 html body:not([data-page="home"]) .hero{padding:32px 0 16px!important}
@@ -1703,7 +1674,6 @@ html body footer.site-footer{margin-top:64px!important;padding:32px 0 24px;borde
 @media(max-width:899px){
  html body .page-nav{display:none}
  html body .page-nav.nav-open{display:flex;flex-direction:column;align-items:stretch;position:absolute;top:72px;left:16px;right:16px;background:var(--card);border:1px solid var(--line-2);border-radius:18px;padding:10px;z-index:90}
- html body .header-create{display:none}
  html body .hero{padding:28px 0 16px!important}
  html body .hero h1{font-size:40px!important}
  html body:not([data-page="home"]) .hero h1{font-size:34px!important}
@@ -1716,7 +1686,7 @@ html body footer.site-footer{margin-top:64px!important;padding:32px 0 24px;borde
  html body .bottom-nav{position:sticky;left:12px;right:12px;margin-top:32px;bottom:calc(10px + env(safe-area-inset-bottom));z-index:85;display:grid;grid-template-columns:repeat(5,1fr);gap:4px;padding:6px;background:rgba(18,27,42,.97);border:1px solid var(--line-2);border-radius:20px}
  html body[data-auth="signed-in"] .bottom-nav{display:none!important}
  html body .bottom-nav a{min-height:48px;display:flex;align-items:center;justify-content:center;border-radius:14px;color:var(--muted);text-decoration:none;font-size:12px;font-weight:750}
- html body .bottom-nav a.on{background:rgba(94,234,212,.16);color:var(--accent)}
+ html body .bottom-nav a.on{background:rgba(99,184,166,.16);color:var(--accent)}
  html body .hero h1{font-size:38px!important}
  html body .formula{padding:18px}
  html body .formula-caps{grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
@@ -1737,7 +1707,6 @@ html body .page-nav{flex-wrap:nowrap;white-space:nowrap}
 html body .acts{display:flex;flex-wrap:wrap;gap:8px}
 html body .acts button{flex:1 1 130px;min-width:120px;white-space:normal;overflow-wrap:normal;word-break:normal}
 @media(max-width:1199px){html body .gh-link,html body .cmdk-trigger{display:none!important}}
-@media(min-width:900px){html body .page-nav a{padding:8px 10px;font-size:14px}html body .header-create{padding:8px}}
 html body .acts{max-width:100%;min-width:0}
 html body .sb-report,html body .sb-admin-row,html body .profile-line{min-width:0;max-width:100%;flex-wrap:wrap}
 @media(max-width:360px){html body .project-tabs{gap:2px;padding:4px}html body .project-tab{min-width:0;padding-inline:8px;font-size:12.5px}}
@@ -1805,7 +1774,7 @@ html body .cta-primary,html body .cta-secondary{height:52px;min-height:52px;max-
    clean11.js; long lists live in their tab or a closed fold. */
 :root{--bg:#0b1019;--bg-2:#0f1622;--card:#121b2a;--card-2:#182338;
  --ink:#f5f8fc;--muted:#c7d2e0;--faint:#a9b8ca;--line:#24344c;--line-2:#354a68;
- --accent:#5eead4;--accent-ink:#05231c;--shell-max:1180px;--radius:16px;
+ --accent:#63b8a6;--accent-ink:#05231c;--shell-max:1180px;--radius:16px;
  --radius-sm:12px;--radius-md:16px;--gutter:clamp(16px,3vw,32px)}
 html body{font-size:16px;line-height:1.6;background:var(--bg)}
 html body .wrap{max-width:1180px!important;padding-inline:var(--gutter)!important}
@@ -1851,7 +1820,7 @@ html body .app-action{display:inline-flex;align-items:center;min-height:48px;pad
 html body .app-action.primary{background:var(--accent);color:var(--accent-ink);border-color:transparent}
 html body .workflow-buckets{display:grid;gap:16px}
 html body .workflow-bucket{background:var(--bg-2);border:1px solid var(--line);border-radius:16px;padding:20px;min-width:0}
-html body .workflow-bucket.is-now{border-color:rgba(94,234,212,.55)}
+html body .workflow-bucket.is-now{border-color:rgba(99,184,166,.55)}
 html body .workflow-bucket h4,html body .workflow-fold>summary{font-size:17px;font-weight:800;display:flex;align-items:center;gap:8px;cursor:pointer;list-style:none}
 html body .workflow-fold>summary::-webkit-details-marker{display:none}
 html body .workflow-fold>summary::after{content:"+";margin-left:auto;color:var(--muted);font-size:20px}
@@ -1958,7 +1927,6 @@ html body .settings-panel{min-width:0}
 @media(max-width:899px){
  html body .page-nav{display:none}
  html body .page-nav.nav-open{display:flex;flex-direction:column;align-items:stretch;position:absolute;top:72px;left:16px;right:16px;background:var(--card);border:1px solid var(--line-2);border-radius:18px;padding:10px;z-index:90}
- html body .header-create{display:none}
  html body .hero{padding:24px 0 16px!important}
  html body .hero h1{font-size:38px!important}
  html body:not([data-page="home"]) .hero h1{font-size:34px!important}
@@ -1971,7 +1939,7 @@ html body .settings-panel{min-width:0}
  html body .bottom-nav{position:sticky;left:12px;right:12px;margin-top:32px;bottom:calc(10px + env(safe-area-inset-bottom));z-index:85;display:grid;grid-template-columns:repeat(5,1fr);gap:4px;padding:6px;background:rgba(15,22,34,.97);border:1px solid var(--line-2);border-radius:20px}
  html body[data-auth="signed-in"] .bottom-nav{display:none!important}
  html body .bottom-nav a{min-height:48px;display:flex;align-items:center;justify-content:center;border-radius:14px;color:var(--muted);text-decoration:none;font-size:13px;font-weight:750}
- html body .bottom-nav a.on{background:rgba(94,234,212,.16);color:var(--accent)}
+ html body .bottom-nav a.on{background:rgba(99,184,166,.16);color:var(--accent)}
  html body .hero h1{font-size:36px!important}
  html body .home-cta{display:grid;grid-template-columns:1fr}
  html body .home-cta>*{width:100%;min-width:0}
@@ -2014,10 +1982,9 @@ html body button:disabled{opacity:.45;filter:saturate(.35);cursor:not-allowed}
 html body .btn-warn-row{background:transparent;color:var(--warn);
   border:1px solid rgba(245,196,81,.55);font-weight:750}
 /* Header: no Create account once signed in; nav density Linear. */
-html body[data-auth="signed-in"] .header-create{display:none!important}
 html body .page-nav a{padding:8px 10px;font-size:14.5px;min-height:40px;
   display:inline-flex;align-items:center}
-html body .page-nav a.on{background:rgba(94,234,212,.14);color:var(--accent)}
+html body .page-nav a.on{background:rgba(99,184,166,.14);color:var(--accent)}
 /* Testnet banner: a note, not a billboard. */
 html body .mode-bar{background:transparent;border:0;border-left:3px solid var(--accent);
   border-radius:0;padding:6px 12px;font-size:12.5px;color:var(--muted);margin-top:12px!important}
@@ -2077,9 +2044,6 @@ html body .health-box,html body .submit-checklist{background:transparent;
   border:1px solid var(--line);border-radius:16px;padding:16px}
 html body .submit-checklist .check-row{padding:10px 12px}
 /* Leaderboard: rules strip compact under the one table. */
-html body .lb-how{display:grid;gap:10px;margin-top:16px}
-html body .lb-how>div{padding:12px 14px;font-size:14px}
-@media(min-width:760px){html body .lb-how{grid-template-columns:repeat(3,1fr)}}
 /* Simulator locked: compact card, roles folded. */
 html body #simulator-locked{padding:20px}
 html body .sim-roles{display:grid;grid-template-columns:1fr 1fr;gap:10px}
@@ -2133,7 +2097,7 @@ html body input::placeholder{color:#93a7bf}
   html body .bottom-nav a{min-height:48px;display:flex;align-items:center;
     justify-content:center;border-radius:14px;color:var(--muted);
     text-decoration:none;font-size:13px;font-weight:750;min-width:0}
-  html body .bottom-nav a.on{background:rgba(94,234,212,.16);color:var(--accent)}
+  html body .bottom-nav a.on{background:rgba(99,184,166,.16);color:var(--accent)}
 }
 /* clean12 iteration 1 (screenshot QA): beat earlier !important /
    higher-specificity rules that kept hero centred, identity
@@ -2204,9 +2168,6 @@ html body .topbar{box-sizing:border-box;width:auto;max-width:100%}
 html body .brand{flex:none;min-width:0;gap:9px}
 html body .logo{white-space:nowrap;overflow:visible;text-overflow:clip}
 html body .topbar-actions{display:flex;align-items:center;gap:8px;min-width:0}
-html body[data-page="login"] .header-create,
-html body[data-page="signup"] .header-create,
-html body[data-page="verify"] .header-create{display:none!important}
 @media(min-width:900px){
  html body .topbar{display:grid!important;grid-template-columns:auto minmax(0,1fr) auto;
   align-items:center;gap:16px}
@@ -2382,7 +2343,7 @@ html body .row-title,html body .row-sub{white-space:normal;overflow:visible;
  text-overflow:clip;overflow-wrap:anywhere}
 html body .sb-report{align-items:center}
 html body .row-side{align-items:flex-end;flex:none}
-html body .project-row-head{display:grid;align-items:center}
+html body .project-table-head{display:grid;align-items:center}
 html body .project-row-name b{white-space:normal;overflow:visible;text-overflow:clip}
 html body .queue-more{grid-column:1/-1}
 
@@ -2421,7 +2382,6 @@ html body .ti-journey-arrow{display:none}
 
 /* --- leaderboard / receipt / auditor / privacy alignment --- */
 html body #leaderboard-page>.box{background:transparent;border:0;padding:0!important}
-html body .lb-rank-placeholders{display:grid;gap:8px}
 html body .empty-cta-primary{background:var(--accent);color:var(--accent-ink);
  border-color:var(--accent);font-weight:800}
 html body .rc-checks{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
@@ -2454,7 +2414,6 @@ html body .login-roles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr)
  html body .page-nav a{padding:7px 8px;font-size:13.5px}
  html body .topbar{gap:12px}
  html body .topbar-actions{gap:6px}
- html body .header-create{font-size:13.5px;padding:7px 6px}
  html body .header-signin{padding:8px 14px!important;font-size:13.5px}
  html body .gh-link,html body .cmdk-trigger{font-size:13px;padding:6px 8px}
  html body .wallet-btn{font-size:12.5px;padding:7px 10px}
@@ -2494,12 +2453,9 @@ html body .ti-home{margin-top:20px}
 /* project card: logo top-left, title beside it, chips below */
 html body .project-row{display:grid;grid-template-columns:44px minmax(0,1fr) auto;
  gap:6px 14px;align-items:start;padding:18px}
-html body .project-row .project-logo,html body .project-row .proj-logo{
  grid-row:1/span 3;width:44px;height:44px}
-html body .project-row-head{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+html body .project-table-head{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 html body .project-row-chips{grid-column:2}
-html body .project-row-meta{grid-column:2;display:flex;flex-wrap:wrap;gap:6px 18px}
-html body .project-row .row-chev{grid-column:3;grid-row:1}
 @media(max-width:480px){
  html body .project-row{grid-template-columns:40px minmax(0,1fr) auto;padding:16px}
 }
@@ -2522,18 +2478,14 @@ html body .shell-flow li{border:1px solid var(--line);border-radius:14px;
 @media(min-width:760px){html body .shell-flow{grid-template-columns:1fr 1fr}}
 /* detail: less nested-card weight */
 html body .project-detail .box{border:0;background:transparent;padding:0}
-html body .project-health,html body .project-aside .box{
- border:1px solid var(--line);background:var(--card);border-radius:16px;padding:16px}
 html body .project-tabs{margin:14px 0}
 /* leaderboard empty ranks quieter, no duplicate how-cards */
-html body .lb-rank-placeholders .sb-report{border-style:dashed;opacity:.92}
 /* tablet grids */
 @media(min-width:641px) and (max-width:899px){
  html body .profile-stats{grid-template-columns:repeat(3,1fr)!important}
  html body .ws-stats .profile-stats{grid-template-columns:repeat(3,1fr)!important}
  html body footer.site-footer{grid-template-columns:1.4fr auto auto!important}
  html body .project-feed{display:grid;grid-template-columns:1fr 1fr;gap:14px}
- html body .lb-how{grid-template-columns:repeat(3,1fr)}
 }
 /* footer compact */
 html body footer.site-footer{padding:28px 0 8px}
@@ -2561,4 +2513,177 @@ html body .formula-main{display:block;max-width:100%;box-sizing:border-box;font-
 @media(min-width:900px){
  html body .hero:has(.formula){grid-template-columns:minmax(0,1.2fr) minmax(400px,.8fr)}
  html body .formula-main{font-size:19px!important}
+}
+
+/* ===== clean15 (2027-01-02) — trio cross-check loop, forward only.
+   Header group right, table alignment, sticky detail CTA, formula
+   home-only, structured report rows, one accent, no placeholders. */
+/* header: actions + hamburger one group at right, nav never eats space */
+@media(max-width:899px){
+ html body .topbar,html body .topbar-row{display:flex!important;align-items:center}
+ html body .brand{order:1}
+ html body .topbar-actions{order:2;margin-left:auto!important;flex:none}
+ html body .nav-toggle{order:3;margin-left:8px;flex:none}
+ html body .page-nav{order:4;flex:1 1 100%}
+}
+/* banner: quiet pill, not a billboard */
+html body .mode-bar{width:fit-content!important;max-width:100%!important;border-radius:12px;
+ padding:8px 14px;font-size:13px;margin:14px 0 0}
+/* formula belongs to Home only — How/others explain in words */
+html body[data-page="how"] .hero .formula,html body[data-page="projects"] .hero .formula,html body[data-page="leaderboard"] .hero .formula,html body[data-page="receipt"] .hero .formula,html body[data-page="login"] .hero .formula,html body[data-page="signup"] .hero .formula{display:none!important}
+html body .formula-main{white-space:normal;text-wrap:balance;overflow-wrap:anywhere}
+html body .hero .formula{overflow:visible}
+/* proof strip under home CTA */
+html body .proof-strip{margin:14px 0 0;color:var(--muted);font-size:14px}
+html body .proof-strip a{font-weight:700;white-space:nowrap}
+/* opportunities table: real 4-column grid, head never wraps */
+html body .project-table{max-width:960px}
+html body .project-table-head{display:grid;
+ grid-template-columns:44px minmax(0,1fr) 150px 130px 24px;gap:6px 14px;
+ align-items:center;padding:12px 18px;font-size:11.5px;font-weight:800;
+ letter-spacing:.06em;text-transform:uppercase;color:var(--muted);
+ background:var(--card-2);border-bottom:1px solid var(--line)}
+html body .project-table-head>span:first-child{grid-column:1/3}
+html body .project-table .project-row{grid-template-columns:44px minmax(0,1fr) 150px 130px 24px;align-items:center}
+html body .project-row-cap{grid-column:3;text-align:right}
+html body .project-row-updated{grid-column:4;text-align:right;white-space:nowrap}
+html body .project-row-chevron{grid-column:5;text-align:right}
+@media(max-width:760px){
+ html body .project-table-head{display:none}
+ html body .project-table .project-row{grid-template-columns:40px minmax(0,1fr) auto}
+ html body .project-row-cap{grid-column:2;text-align:left}
+ html body .project-row-updated{grid-column:2;text-align:left}
+ html body .project-row-chevron{grid-column:3;grid-row:1}
+ html body .project-row .badge{font-size:10.5px;padding:2px 8px;white-space:nowrap}
+ html body .project-row-chips{display:flex;flex-wrap:wrap;gap:6px}
+}
+/* detail: sticky submit CTA on mobile/tablet, no void under it */
+@media(max-width:899px){
+ html body .project-mobile-cta{position:sticky;
+  bottom:calc(10px + env(safe-area-inset-bottom));z-index:70;
+  background:rgba(11,16,25,.97);padding:10px;border:1px solid var(--line-2);
+  border-radius:16px;margin-top:16px}
+ html body .project-detail{padding-bottom:16px;min-height:0}
+}
+/* envelope journey: no orphan third */
+@media(max-width:640px){
+ html body .ti-journey-track{grid-template-columns:1fr 1fr!important}
+ html body .ti-journey-node{grid-column:auto!important}
+ html body .ti-journey-node:last-child{grid-column:1/-1!important}
+}
+@media(min-width:641px) and (max-width:899px){
+ html body .ti-journey-track{grid-template-columns:repeat(5,1fr)!important}
+ html body .ti-journey-node{grid-column:auto!important}
+}
+/* structured report/queue rows */
+html body .row-head{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
+html body .row-head .pill{flex:none;margin-top:2px}
+html body .row-main{display:grid;gap:4px;min-width:0;width:100%}
+html body .row-flags{display:flex;flex-wrap:wrap;gap:6px;margin-top:2px}
+html body .row-flag{font-size:11px;padding:2px 8px;color:var(--muted);border-color:var(--line)}
+html body .row-next{color:var(--ink);font-size:14px}
+html body .row-meta-line{color:var(--muted);font-size:13px}
+html body .sb-report{text-align:left}
+html body .admin-row-main{display:grid;gap:2px;min-width:0}
+html body .workflow-facts{display:grid;gap:6px;margin:12px 0 0}
+html body .workflow-fact{display:grid;grid-template-columns:84px minmax(0,1fr);gap:10px}
+html body .workflow-fact dt{color:var(--muted);font-size:12px;font-weight:800;
+ letter-spacing:.05em;text-transform:uppercase;padding-top:2px}
+html body .workflow-fact dd{margin:0}
+/* workspace tabs fit content on desktop, queue fills its grid */
+@media(min-width:900px){
+ html body .ws-tabs{width:fit-content!important;max-width:100%}
+ html body .workflow-bucket.is-now .queue-row{width:100%}
+}
+/* stats: no orphan tile */
+html body .ws-stats .profile-stats,html body .profile-stats{
+ grid-template-columns:repeat(auto-fit,minmax(140px,1fr))!important}
+@media(max-width:640px){
+ html body .ws-stats .profile-stats,html body .profile-stats{
+  grid-template-columns:1fr 1fr!important}
+}
+/* footer mobile balanced */
+@media(max-width:640px){
+ html body footer.site-footer{grid-template-columns:1.4fr .6fr!important;gap:16px 24px}
+ html body .footer-col a{white-space:nowrap;padding:5px 0}
+}
+/* palette: mint fill only primary CTA; sign-in outline; caps ink */
+html body .formula-caps b{color:var(--ink)}
+html body .pill{border-color:var(--line);background:var(--card-2)}
+/* settings: panel heading is sr-only (nav already names it) */
+html body .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;
+ clip:rect(0 0 0 0);white-space:nowrap}
+html body .settings-nav a{min-height:48px}
+/* leaderboard empty: one line, one CTA row */
+html body .lb-empty{padding:24px;text-align:left}
+html body .lb-empty .empty-cta-row{justify-content:flex-start}
+
+@media(max-width:380px){
+ html body .header-signin{padding:8px 10px!important;font-size:13px}
+ html body .brand .logo,html body .logo{font-size:15px!important}
+ html body .topbar-row{gap:8px}
+}
+@media(min-width:900px){
+ html body .workflow-bucket.is-now{grid-template-columns:repeat(auto-fit,minmax(280px,1fr))!important}
+}
+@media(max-width:899px){
+ html body[data-auth="signed-in"] .bottom-nav,html body[data-detail="1"] .bottom-nav,
+ html body[data-page="login"] .bottom-nav,html body[data-page="signup"] .bottom-nav,
+ html body[data-page="verify"] .bottom-nav{display:none!important}
+ html body .page-nav:not(.nav-open){display:none}
+ html body .page-nav.nav-open{display:flex;flex-direction:column;align-items:stretch}
+}
+
+/* clean15 iteration: mobile public nav lives in the header flow.
+   The old fixed bottom bar overlaid the hero formula / CTA in the
+   first viewport (and mid-page in full-page captures). As a sticky
+   header row it reserves its own space, so Browse/Create are never
+   covered or clipped; signed-in/auth/detail keep it hidden. */
+@media(max-width:640px){
+ html body .wrap>*{order:2}
+ html body .wrap>.topbar{order:0}
+ html body .wrap>.bottom-nav{order:1;position:sticky;top:64px;left:auto;right:auto;
+  bottom:auto;width:100%;height:auto;margin:10px 0 2px;z-index:79;
+  display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;
+  padding:6px;background:rgba(15,22,34,.97);border:1px solid var(--line-2);
+  border-radius:16px;box-shadow:0 8px 24px rgba(0,0,0,.35)}
+ html body .bottom-nav a{min-height:44px;display:flex;align-items:center;
+  justify-content:center;border-radius:12px;color:var(--muted);
+  text-decoration:none;font-size:12.5px;font-weight:750;min-width:0;
+  padding:6px 2px;white-space:nowrap}
+ html body .bottom-nav a.on{background:rgba(99,184,166,.16);color:var(--accent)}
+ html body:not([data-auth="signed-in"]) .wrap{
+  padding-bottom:calc(40px + env(safe-area-inset-bottom))!important}
+ html body .home-cta{scroll-margin-top:132px}
+}
+@media(max-width:640px){
+ /* Restore home essentials swallowed by malformed nested cascade
+    layers above: no GitHub pill crowding the header, banner and
+    hero left-aligned, formula caps as tiles, receipt stays off
+    the home page. */
+ html body .gh-link,html body .cmdk-trigger{display:none!important}
+ html body .mode-bar{display:block;width:auto!important;text-align:left}
+ html body .hero,html body .hero h1,html body .hero .sub{text-align:left}
+ html body .formula{display:flex;flex-direction:column;gap:12px}
+ html body .formula-caps{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:0}
+ html body .formula-caps span{display:flex;flex-direction:column;gap:2px;
+  border:1px solid var(--line);border-radius:12px;background:var(--bg-2);
+  padding:10px 6px;text-align:center;font-size:12.5px;color:var(--muted)}
+ html body .formula-ex{display:grid;grid-template-columns:1fr 1fr;gap:6px 12px;
+  text-align:center;font-size:13px;color:var(--muted)}
+ html body .formula-note{text-align:center;color:var(--muted);font-size:13.5px}
+ html body:not([data-page="receipt"]) #receipt-page{display:none!important}
+}
+@media(max-width:360px){
+ html body .formula-ex{grid-template-columns:1fr}
+}
+@media(max-width:640px){
+ html body footer.site-footer{display:grid;grid-template-columns:1fr 1fr!important;
+  gap:20px 24px;align-items:start}
+ html body footer.site-footer .footer-brand{grid-column:1/-1}
+ html body footer.site-footer .footer-col{display:grid;gap:6px;align-content:start}
+}
+@media(max-width:640px){
+ html body .footer-brand{display:grid;gap:8px;justify-items:start}
+ html body .footer-brand .brand{display:inline-flex;align-items:center;gap:8px}
 }

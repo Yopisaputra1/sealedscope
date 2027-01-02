@@ -51,15 +51,14 @@ for (const dir of ["frontend", "docs"]) {
      dir + ": Verify mint primary, copy outline");
   ok(v.includes("background:var(--accent)!important;color:var(--accent-ink)!important"),
      dir + ": Sign in solid mint incl. Home");
-  ok(v.includes(".proof-step{display:inline-flex;flex-direction:column;gap:3px") &&
+  ok(!v.includes(".proof-step") &&
      !v.includes(".proof-theatre") && v.includes(".ti-journey-track"),
-     dir + ": proof label air");
+     dir + ": proof label air, dead proof-step CSS gone");
   ok(v.includes('body[data-page="login"] #sbStatus:empty{display:none}') &&
      v.includes("#sbSignInForm>label:first-child{margin-top:0}"),
      dir + ": Login no empty band above Email");
-  ok(v.includes(".lb-empty-steps li{display:grid;height:100%") &&
-     v.includes("grid-template-rows:auto 1fr"),
-     dir + ": leaderboard 3 steps aligned");
+  ok(!v.includes(".lb-empty-steps") && !v.includes(".lb-rank-placeholders"),
+     dir + ": leaderboard no placeholder ranks/steps (clean15)");
   ok(html.includes("styles.css?v=20270102-clean") &&
      html.includes("dashboard.js?v=20270102-clean") &&
      html.includes("trio-ideas.js?v=20270102-clean"),

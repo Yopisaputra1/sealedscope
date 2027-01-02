@@ -29,7 +29,7 @@ for (const dir of ["frontend", "docs"]) {
      dir + ": saved searches before results, empty pill hidden");
   ok(v.includes(".opp-meta{") && v.includes("#sbWatchNote:empty"),
      dir + ": Watching in meta container");
-  ok(v.includes(".project-row-head>span:nth-child(2)") &&
+  ok(v.includes(".project-table-head>span:nth-child(2)") &&
      v.includes("text-align:right;justify-self:end"),
      dir + ": MAX CAP head aligns with value");
   ok(v.includes("html body .project-feed:has(>.project-card:only-child){grid-template-columns:minmax(0,1fr)}"),
@@ -64,7 +64,7 @@ for (const dir of ["frontend", "docs"]) {
   ok(sb.includes("multi-role membership ships (backend)"),
      dir + ": multi-role backend warning honest in UI");
   ok(v.includes("@media(max-width:899px)") &&
-     v.includes(".project-row-head{display:none}"),
+     v.includes(".project-table-head{display:none}"),
      dir + ": table cards below 900, no truncation");
   ok(html.includes("styles.css?v=20270102-clean") &&
      privacy.includes("styles.css?v=20270102-clean") &&

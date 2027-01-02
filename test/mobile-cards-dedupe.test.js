@@ -6,7 +6,7 @@ const html=read("frontend/index.html"),css=read("frontend/styles.css"),
  trio=read("frontend/trio-ideas.js");
 let n=0;const ok=(c,m)=>{if(!c){console.log("FAIL",m);process.exitCode=1}else n++};
 ok(html.includes('id="navToggle"')&&html.includes('id="pageNav"')&&pages.includes("nav-open"),"hamburger nav");
-ok(css.includes("grid-template-areas:\"avatar who chevron\"")&&css.includes(".project-row-head{display:none}"),"opp mobile card, head hidden");
+ok(css.includes("grid-template-areas:\"avatar who chevron\"")&&css.includes(".project-table-head{display:none}"),"opp mobile card, head hidden");
 ok(sb.includes('el("small",null,"Updated ")')&&css.includes(".project-row-updated{display:block"),"name+date visible mobile");
 ok(sb.includes("projects.length<4")&&!sb.includes('" open project"'),"stats/open dedupe");
 ok(!sb.includes('"Score", "Points"')&&sb.includes("rank-points"),"score/points dedupe");
