@@ -1,6 +1,8 @@
-// SealedScope UX batch (2027-01-01): sealed-ask visual,
-// who-sees-what matrix, report quality meter,
-// project trust timeline. Presentation only — no gating, no amounts
+// SealedScope UX batch (2027-01-01, pruned clean12): sealed-ask
+// visual + report quality meter only — the who-sees-what matrix
+// and trust timeline renders had no browser caller and are gone
+// (the static matrix in index.html is the one copy).
+// Presentation only — no gating, no amounts
 // beyond public caps and the Hunter's own simulator ask (Hunter view
 // only; other roles get a sealed placeholder with no ask-derived
 // width or number). Pure helpers shared with tests.
@@ -8,16 +10,6 @@
   "use strict";
   var CAPS = [0, 100, 500, 2000, 10000];
   var TIER_NAMES = ["Reject", "Low", "Medium", "High", "Critical"];
-
-  // Generic matrix: no amounts, no report titles, assignment-scoped.
-  var WHO_SEES_WHAT = [
-    ["Project Owner", "Own projects, status, SLA", "Reports in own projects", "Sealed", "Sealed", "Sealed"],
-    ["Triager (assigned)", "Assigned projects", "Assigned reports + chat", "Sealed", "Assigns it, encrypted", "Sealed"],
-    ["Hunter", "Public projects", "Own reports only", "Own only", "Sealed — status only", "Own receipt only"],
-    ["Auditor (disclosed)", "Public projects", "No", "Sealed", "Sealed", "Receipt only, if granted"],
-    ["Public", "Scope, caps, rules", "No", "Sealed", "Sealed", "Sealed — status only"],
-  ];
-  var MATRIX_HEAD = ["Role", "Project info", "Report & chat", "Ask / severity", "Tier", "Claim amount"];
 
   // Quality meter from the triage-intel checklist counts. Ask and
   // severity are never inputs — quality is about readable proof only.
@@ -64,37 +56,9 @@
           { day: "numeric", month: "short", year: "numeric" })
       : null;
   }
-  // Trust timeline from public project fields only: no report counts,
-  // no amounts, no wallet linkage beyond the disclosed vault/auditor.
-  function trustTimeline(pr) {
-    pr = pr || {};
-    var caps = Array.isArray(pr.tier_caps) ? pr.tier_caps : [];
-    var events = [];
-    events.push({ label: "Project listed", detail: fmtDate(pr.created_at) || "date not disclosed",
-      state: pr.created_at ? "done" : "unknown" });
-    events.push({ label: "Scope + caps published",
-      detail: caps.length ? "caps " + caps.map(fmtNum).join(" / ") + " (public ceilings)" : "caps not disclosed",
-      state: caps.length ? "done" : "unknown" });
-    events.push({ label: "Vault deployed",
-      detail: pr.vault_address ? "BSC testnet · " + String(pr.vault_address).slice(0, 6) + "…" + String(pr.vault_address).slice(-4) : "not deployed yet",
-      state: pr.vault_address ? "done" : "pending" });
-    events.push({ label: "Auditor disclosed",
-      detail: pr.auditor_address ? "receipt-only decrypt, disclosed pre-submit" : "no auditor disclosed",
-      state: pr.auditor_address ? "done" : "unknown" });
-    var open = pr.status === "active" && pr.submissions_open !== false;
-    events.push({ label: open ? "Submissions open" : "Submissions not open",
-      detail: (pr.visibility === "private" ? "private, invite-only" : "public") +
-        (pr.sla_days ? " · triage SLA " + pr.sla_days + " days" : ""),
-      state: open ? "done" : "pending" });
-    if (fmtDate(pr.updated_at) && fmtDate(pr.updated_at) !== fmtDate(pr.created_at))
-      events.push({ label: "Last updated", detail: fmtDate(pr.updated_at), state: "done" });
-    return events;
-  }
-
-  var api = { CAPS: CAPS, WHO_SEES_WHAT: WHO_SEES_WHAT,
-    MATRIX_HEAD: MATRIX_HEAD, qualityMeter: qualityMeter,
+  var api = { CAPS: CAPS, qualityMeter: qualityMeter,
     fmtNum: fmtNum, fmtDate: fmtDate,
-    sealedAskVisual: sealedAskVisual, trustTimeline: trustTimeline };
+    sealedAskVisual: sealedAskVisual };
   global.SealedScopeUx = api;
   if (typeof module !== "undefined" && module.exports) module.exports = api;
 
@@ -106,44 +70,6 @@
     if (text != null) n.textContent = text;
     return n;
   }
-
-  // ---- who-sees-what matrix (DOM builder, textContent only) ----
-  api.renderMatrix = function (mount) {
-    if (!mount) return;
-    mount.textContent = "";
-    var wrap = el("div", "matrix-wrap");
-    var table = el("table", "matrix");
-    var head = el("tr");
-    MATRIX_HEAD.forEach(function (h) { head.appendChild(el("th", null, h)); });
-    table.appendChild(head);
-    WHO_SEES_WHAT.forEach(function (row) {
-      var tr = el("tr");
-      row.forEach(function (cell, i) {
-        var td = el("td");
-        if (i === 0) td.appendChild(el("b", null, cell)); else td.textContent = cell;
-        tr.appendChild(td);
-      });
-      table.appendChild(tr);
-    });
-    wrap.appendChild(table);
-    mount.append(wrap, el("p", "note",
-      "Triager access is assignment-scoped. Report text/chat are access-controlled plaintext in the database, not end-to-end encrypted — amounts and severity stay FHE-sealed on-chain."));
-  };
-
-  // ---- trust timeline ----
-  api.renderTrustTimeline = function (mount, pr) {
-    if (!mount) return;
-    mount.textContent = "";
-    mount.appendChild(el("h3", null, "Trust timeline"));
-    var ol = el("ol", "trust-timeline");
-    trustTimeline(pr).forEach(function (ev) {
-      var li = el("li", "trust-" + ev.state);
-      li.append(el("b", null, ev.label), el("span", null, ev.detail));
-      ol.appendChild(li);
-    });
-    mount.append(ol, el("p", "hint small",
-      "Public facts only — no report counts, no amounts. Caps lock when the vault is bound."));
-  };
 
   // ---- sealed-ask visual (simulator + rewards tab) ----
   api.renderSealedVisual = function (mount, role, ask, caps) {

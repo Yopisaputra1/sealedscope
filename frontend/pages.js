@@ -212,10 +212,10 @@
     });
     doc.querySelectorAll("[data-nav-page]").forEach(function (a) {
       var navPage = a.getAttribute("data-nav-page");
-      // Before login: Home + Projects + How it works + Leaderboard.
-      // After login: public nav gone — Owner/Triager only their role
-      // page; Hunter role page + Projects + Leaderboard. Auditor
-      // shows only on the Auditor page itself. Demo: everything.
+      // One shell for every POV (clean12, Linear pattern): the
+      // public nav is identical signed-out and for every role;
+      // signed-in adds Disputes + exactly your own role page.
+      // Auditor shows only on the Auditor page itself.
       var signedInNav = auth.known && !auth.demo && !!auth.role;
       a.hidden = ROLE_PAGES.indexOf(navPage) !== -1
         ? !(auth.demo || (auth.known && auth.role === navPage))
@@ -223,12 +223,7 @@
           ? !(auth.demo || page === "auditor")
           : navPage === "disputes"
             ? !(auth.demo || signedInNav)
-            : navPage === "receipt"
-              ? false
-              : signedInNav
-                ? !(auth.role === "researcher" &&
-                    (navPage === "projects" || navPage === "leaderboard"))
-                : false;
+            : false;
       var on = navPage === page;
       a.classList.toggle("on", on);
       if (on) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current");

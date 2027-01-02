@@ -455,44 +455,6 @@
       note: "Passport seal pattern + copyable QR-ready payload. Amount, severity and tier are not in the payload." };
   }
 
-  // ---- proof strip ----
-  var PROOF = [
-    { label: "Vault on BscScan ↗", href: "https://testnet.bscscan.com/address/0xe95eb427c9c3106177d86ab22858d791617e2c06" },
-    { label: "Claim tx ↗", href: "https://testnet.bscscan.com/tx/0x356a467995726e037b75bb8b21af7f748127a077cbdd066fe99e038d6c6f5985" },
-    { label: "Code on GitHub ↗", href: "https://github.com/Yopisaputra1/sealedscope" },
-    { label: "Docs ↗", href: "https://github.com/Yopisaputra1/sealedscope#readme" }
-  ];
-
-  // ---- export audit pack (sanitized, own RLS-scoped rows only) ----
-  function buildAuditPack(me, reports, projects, now) {
-    function cleanReport(r) {
-      return { id: r.id, title: r.title, status: r.status,
-        project: (r.projects && r.projects.name) || r.project_id || null,
-        created_at: r.created_at || null,
-        dispute_status: r.dispute_status || null };
-    }
-    function cleanProject(p) {
-      var h = bountyHealth(p, now);
-      return { name: p.name, slug: p.slug || null, status: p.status,
-        visibility: p.visibility || "public",
-        submissions_open: p.submissions_open !== false,
-        tier_caps: Array.isArray(p.tier_caps) ? p.tier_caps : null,
-        sla_days: p.sla_days || null,
-        vault_address: p.vault_address || null,
-        auditor_address: p.auditor_address || null,
-        health: h.done + "/" + h.total + " " + h.band,
-        freshness: h.freshness.label, safe_harbor: h.safe.safeHarbor };
-    }
-    return { kind: "sealedscope-audit-pack", version: 1,
-      generated_at: new Date(now || Date.now()).toISOString(),
-      network: "BSC testnet (97), mock cUSDT, not audited, no real funds",
-      role: (me && me.role) || "public",
-      note: "Ask, severity, tier, amounts, emails and report bodies are excluded by design.",
-      projects: (projects || []).map(cleanProject),
-      reports: (reports || []).map(cleanReport),
-      proof: PROOF.map(function (p) { return p.href; }) };
-  }
-
   var api = { CAPS: CAPS, ROLE_THEMES: ROLE_THEMES, JOURNEY: JOURNEY,
     envelopeJourney: envelopeJourney, privacyXray: privacyXray, roleLens: roleLens,
     freshnessPulse: freshnessPulse, safeBadge: safeBadge, trustVisual: trustVisual,
@@ -503,7 +465,7 @@
     disputeTimeline: disputeTimeline, capFundGauge: capFundGauge,
     canonicalDraft: canonicalDraft, commitmentPreview: commitmentPreview,
     sha256Commitment: sha256Commitment, receiptPassport: receiptPassport,
-    PROOF: PROOF, buildAuditPack: buildAuditPack, fmtNum: fmtNum };
+    fmtNum: fmtNum };
   global.SealedScopeTrio = api;
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   if (typeof document === "undefined") return;
@@ -522,7 +484,7 @@
     wrap.appendChild(fill);
     return wrap;
   }
-  var lastReports = [], lastProjects = [], lastMe = null, openReportFn = null;
+  var lastReports = [];
 
   // ---- DOM: sealed-envelope journey (interactive) ----
   // Click a step: the envelope moves and the detail panel explains
@@ -687,47 +649,15 @@
     draw();
   }
 
-  // ---- DOM: dashboard export pack ----
+  // ---- DOM: workspace accent (clean12: dead dashboard/export
+  // render pruned — tiDashboard mount is gone, nothing called it) ----
   function applyWorkspace(role) {
     var theme = ROLE_THEMES[role] || ROLE_THEMES.public;
     doc.body.dataset.workspaceRole = ROLE_THEMES[role] ? role : "public";
     doc.body.style.setProperty("--ws-accent", theme.accent);
     doc.body.style.setProperty("--ws-soft", theme.soft);
   }
-  function renderDashboard(me, reports, projects, openReport) {
-    lastMe = me || null; lastReports = reports || [];
-    lastProjects = projects || []; openReportFn = openReport || null;
-    applyWorkspace(me && me.role);
-    var mount = doc.getElementById("tiDashboard");
-    if (!mount) return;
-    mount.textContent = "";
-    if (!me) { mount.hidden = true; return; }
-    mount.hidden = false;
-    // One utility only: journey/queue/dispute/cap panels duplicated
-    // the workflow panel, reports list, Dispute Center and Owner
-    // dashboard, so they are gone. Export stays — nothing else does it.
-    var exportBlock = el("div", "ti-block");
-    exportBlock.append(el("h4", null, "Export audit pack"),
-      el("p", "hint small",
-        "Sanitized JSON of your visible projects/reports + public proof links. Ask, severity, tier, amounts, emails and report bodies are excluded."));
-    var dl = el("button", "btn-secondary", "Download audit pack (.json)");
-    dl.type = "button";
-    dl.onclick = function () {
-      var pack = buildAuditPack(lastMe, lastReports, lastProjects, Date.now());
-      var blob = new Blob([JSON.stringify(pack, null, 2)],
-        { type: "application/json" });
-      var a = el("a");
-      a.href = URL.createObjectURL(blob);
-      a.download = "sealedscope-audit-pack.json";
-      doc.body.appendChild(a); a.click(); a.remove();
-      setTimeout(function () { URL.revokeObjectURL(a.href); }, 4000);
-    };
-    exportBlock.appendChild(dl);
-    mount.appendChild(exportBlock);
-  }
-
   api.renderJourney = renderJourney;
-  api.renderDashboard = renderDashboard;
   api.applyWorkspace = applyWorkspace;
 
   function init() {

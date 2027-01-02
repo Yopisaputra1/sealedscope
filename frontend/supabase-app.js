@@ -343,6 +343,16 @@
         const el = $(id); if (el) el.textContent = "";
       });
       const pd = $("sbProfileDetail"); if (pd) pd.textContent = "";
+      // Report detail/chat/on-chain/tools: previous user's report
+      // must not survive logout or a user switch (clean12).
+      ["sbReportDetail", "sbChatBlock", "sbOnchain", "sbStaffTools",
+       "sbRetestTools", "sbDispute"].forEach(id => {
+        const el = $(id); if (el) el.hidden = true;
+      });
+      const rd = $("sbReportDetail"); if (rd) rd.textContent = "";
+      const oc = $("sbOnchainStatus");
+      if (oc) oc.textContent = "Pick a report to see its on-chain status.";
+      activeReport = null; activeReportRow = null;
       const dupPanel = $("sbPossibleDuplicates");
       if (dupPanel) { dupPanel.hidden = true; dupPanel.textContent = ""; }
       const prev = $("sbSubmitPreview"); if (prev) prev.textContent = "";
@@ -424,6 +434,18 @@
     const pam = $("sbProgramAdmins");
     if (pam) pam.hidden = !(me && me.role === "program" &&
       me.role_status === "approved");
+    // Pending Owner jump buttons point at locked/hidden tools:
+    // disable them (status text above explains why) instead of
+    // landing on an empty Projects pane.
+    const ownerLocked = !!(me && me.role === "program" &&
+      me.role_status !== "approved");
+    ["sbOwnerGoCreate", "sbOwnerGoVault", "sbOwnerGoTriagers",
+     "sbOwnerGoAssign"].forEach(id => {
+      const b = $(id); if (!b) return;
+      b.disabled = ownerLocked;
+      b.title = ownerLocked
+        ? "Locked until your Project Owner approval lands" : "";
+    });
     const pend = $("sbPendingNote");
     if (pend) {
       const isPending = !!(me && me.role_status === "pending" && me.requested_role);
@@ -662,7 +684,8 @@
           input.type = "text"; input.maxLength = 1000;
           input.placeholder = "Resolution reason (written)";
           input.setAttribute("aria-label", "Resolution reason");
-          const acts = document.createElement("span"); acts.className = "acts";
+          const acts = document.createElement("span");
+      acts.className = "acts " + (pr.vault_address ? "acts-vault" : "acts-novault");
           [["upheld", "Uphold decision"], ["overturned", "Overturn"]].forEach(([outcome, label]) => {
             const b = document.createElement("button");
             b.type = "button"; b.textContent = label;
@@ -807,7 +830,10 @@
   // gate sessions on aal2 (that would lock out every existing
   // session); the copy in the profile says so plainly.
   function mfaSay(t) { const el = $("sbMfaStatus"); if (el) el.textContent = t; }
-  async function copyText(text, doneMsg, sayFn) {
+  // copyWithFeedback: (text, doneMsg, sayFn). The template copier
+  // below is copyText(text, statusId, ok) — different signature,
+  // different name, so neither shadows the other (clean12).
+  async function copyWithFeedback(text, doneMsg, sayFn) {
     try {
       await navigator.clipboard.writeText(text);
       sayFn(doneMsg);
@@ -900,7 +926,7 @@
   };
   const mfaCopyBtn = $("sbMfaCopySecret");
   if (mfaCopyBtn) mfaCopyBtn.onclick = () =>
-    copyText($("sbMfaSecret")?.value || "", "TOTP secret copied.", mfaSay);
+    copyWithFeedback($("sbMfaSecret")?.value || "", "TOTP secret copied.", mfaSay);
   const mfaVerifyBtn = $("sbMfaVerify");
   if (mfaVerifyBtn) mfaVerifyBtn.onclick = async () => {
     if (!pendingMfaFactorId) {
@@ -1027,7 +1053,7 @@
   };
   const apiCopyBtn = $("sbApiKeyCopy");
   if (apiCopyBtn) apiCopyBtn.onclick = () =>
-    copyText($("sbApiKeyPlain")?.value || "", "API key copied.", apiSay);
+    copyWithFeedback($("sbApiKeyPlain")?.value || "", "API key copied.", apiSay);
   const apiDismissBtn = $("sbApiKeyDismiss");
   if (apiDismissBtn) apiDismissBtn.onclick = () => {
     const plain = $("sbApiKeyPlain"); if (plain) plain.value = "";
@@ -1109,7 +1135,7 @@
   };
   const webhookCopyBtn = $("sbWebhookCopy");
   if (webhookCopyBtn) webhookCopyBtn.onclick = () =>
-    copyText($("sbWebhookSecret")?.value || "", "Webhook secret copied.", webhookSay);
+    copyWithFeedback($("sbWebhookSecret")?.value || "", "Webhook secret copied.", webhookSay);
   const webhookDismissBtn = $("sbWebhookDismiss");
   if (webhookDismissBtn) webhookDismissBtn.onclick = () => {
     const secret = $("sbWebhookSecret"); if (secret) secret.value = "";
@@ -1363,14 +1389,11 @@
   // Leaderboard empty is a next-step card, not a void: how ranking
   // works (real rules) + the two actions that can change it.
   function leaderboardEmpty(text) {
+    // Cantina pattern: one table, info once. The points rules live
+    // in the compact strip under the board — the empty state is
+    // just the open ranks + one CTA, no repeated explainer cards.
     const box=emptyCta(text);
     box.classList.add("lb-empty");
-    const steps=el("ol","lb-empty-steps");
-    [["Submit in scope","Pick an open project, read its rules, seal severity + ask."],
-     ["Valid report = 10 pts","Duplicate of a known root cause = 2 pts (max 3)."],
-     ["Rank is reputation only","Ask, tier and payout stay sealed."]]
-     .forEach(([t,b])=>{ const li=el("li");
-       li.append(el("b",null,t),el("span",null,b)); steps.appendChild(li); });
     const ranks=el("ol","lb-rank-placeholders");
     ranks.setAttribute("aria-label","Open leaderboard ranks");
     [["1","Open rank #1","First valid report takes it"],
@@ -1380,7 +1403,6 @@
        li.append(el("span","rank-badge",n),el("b",null,t),el("span",null,b));
        ranks.appendChild(li); });
     box.insertBefore(ranks,box.querySelector(".empty-cta-row"));
-    box.insertBefore(steps,box.querySelector(".empty-cta-row"));
     return box;
   }
   // Status pill: one glanceable lifecycle state per row, like every
@@ -1711,7 +1733,7 @@
         const copy=el("button","chip addr-copy","Copy");
         copy.type="button";
         copy.setAttribute("aria-label","Copy full "+label.toLowerCase()+" address");
-        copy.onclick=()=>copyText(addr,"Copied.",msg=>{
+        copy.onclick=()=>copyWithFeedback(addr,"Copied.",msg=>{
           copy.textContent=/failed/i.test(msg)?"Copy failed":"Copied";
           setTimeout(()=>{copy.textContent="Copy";},1600);
         });
@@ -2521,17 +2543,22 @@
         (isPriv(pr) ? " · private" : " · public") +
         (pr.submissions_open === false ? " · submissions paused" : " · submissions open") +
         (pr.vault_address ? ` · vault ${pr.vault_address.slice(0,6)}…${pr.vault_address.slice(-4)}` : " · no vault yet");
-      const acts = document.createElement("span"); acts.className = "acts";
+      const acts = document.createElement("span");
+      acts.className = "acts " + (pr.vault_address ? "acts-vault" : "acts-novault");
       if (!pr.vault_address) {
         const dep = document.createElement("button"); dep.type = "button";
+        dep.className = "btn-primary-row";
         dep.textContent = "Deploy vault (wallet)";
         dep.onclick = () => deployProjectVault(pr, dep);
         acts.appendChild(dep);
       } else {
         const fundAmt = document.createElement("input");
-        fundAmt.type = "number"; fundAmt.min = "1"; fundAmt.placeholder = "Fund amount";
-        fundAmt.style.width = "110px"; fundAmt.setAttribute("aria-label", "Fund amount for " + pr.name);
+        fundAmt.type = "number"; fundAmt.min = "1";
+        fundAmt.placeholder = "Amount (mock cUSDT)";
+        fundAmt.className = "fund-amt";
+        fundAmt.setAttribute("aria-label", "Fund amount for " + pr.name);
         const fund = document.createElement("button"); fund.type = "button";
+        fund.className = "btn-primary-row";
         fund.textContent = "Fund vault";
         fund.onclick = () => fundProjectVault(pr, fundAmt.value, fund);
         const link = document.createElement("a");
@@ -2540,6 +2567,7 @@
         acts.append(fundAmt, fund, link);
       }
       const pauseBtn = document.createElement("button"); pauseBtn.type = "button";
+      pauseBtn.className = "btn-warn-row";
       pauseBtn.textContent = pr.submissions_open === false ? "Resume submissions" : "Pause submissions";
       pauseBtn.onclick = async () => {
         pauseBtn.disabled = true;
@@ -2580,7 +2608,13 @@
         if ($("sbProjDisclosure")) $("sbProjDisclosure").value = pr.disclosure_policy || "";
         if ($("sbProjSla")) $("sbProjSla").value = pr.sla_days || 7;
         if ($("sbProjVisibility")) $("sbProjVisibility").value = pr.visibility || "public";
-        $("sbSaveProject").textContent = "Save project"; };
+        $("sbSaveProject").textContent = "Save project";
+        // Edit lands in the (now open) form: scroll + focus name.
+        const nameEl = $("sbProjName");
+        if (nameEl) setTimeout(() => {
+          nameEl.scrollIntoView({ behavior: "smooth", block: "center" });
+          nameEl.focus({ preventScroll: true });
+        }, 60); };
       acts.appendChild(e);
       const Dwf = window.SealedScopeDashboard;
       if (Dwf && Dwf.projectWorkflowLine) {
@@ -2688,7 +2722,8 @@
       const row = document.createElement("div"); row.className = "sb-admin-row";
       const label = document.createElement("span");
       label.textContent = `${personLabel(ad, "Triager")} → ${pr ? pr.name : "project"}`;
-      const acts = document.createElement("span"); acts.className = "acts";
+      const acts = document.createElement("span");
+      acts.className = "acts " + (pr.vault_address ? "acts-vault" : "acts-novault");
       const rm = document.createElement("button"); rm.type="button"; rm.textContent="Remove";
       rm.onclick = async () => {
         const { error } = await sb.from("project_admins").delete()
@@ -2887,7 +2922,8 @@
       const label = document.createElement("span");
       label.textContent = `${personLabel(hu, "Invited Hunter")} → ${pr ? pr.name : "project"}` +
         (pr && !isPriv(pr) ? " (project is public — invite takes effect if made private)" : "");
-      const acts = document.createElement("span"); acts.className = "acts";
+      const acts = document.createElement("span");
+      acts.className = "acts " + (pr.vault_address ? "acts-vault" : "acts-novault");
       const rm = document.createElement("button"); rm.type="button"; rm.textContent="Remove invite";
       rm.onclick = async () => {
         const { error } = await sb.from("project_hunters").delete()
@@ -3108,6 +3144,12 @@
   function renderWorkflow() {
     const mount = $("sbWorkflow"), D = window.SealedScopeDashboard;
     if (!mount || !D || !me || !D.workflowSummary) return;
+    // Waiting/Done fold open-state survives re-renders.
+    const foldOpen = {};
+    mount.querySelectorAll(".workflow-fold").forEach(d => {
+      const t = d.querySelector("summary");
+      if (t) foldOpen[t.textContent.replace(/\s*\d+\s*$/, "").trim()] = d.open;
+    });
     mount.hidden = false; mount.textContent = "";
     const head = el("div", "workflow-head");
     head.appendChild(el("h3", null, "Next actions"));
@@ -3133,7 +3175,17 @@
         el("small", null, item.workflow.label + " · " + item.workflow.next));
       const meta = el("span", "queue-meta",
         (terminal ? "Terminal · " : item.workflow.canAct ? "You · " : item.workflow.actor + " · ") + item.workflow.deadlineText);
-      b.append(main, meta); b.onclick=()=>{ if(item.report.id) openReport(item.report.id); }; return b;
+      b.append(main, meta);
+      b.onclick=()=>{
+        if (item.report.id) { openReport(item.report.id); return; }
+        // No report id (Owner setup / starter): still navigate to
+        // the real destination — never a dead click.
+        const a = item.action || {};
+        if (a.hash) { location.hash = a.hash; return; }
+        const C = window.SealedScopeClean12;
+        if (C && C.go) C.go(a.tab || "reports", a.fold || null,
+          a.focus || null);
+      }; return b;
     };
     // clean11: Act now is one short list (max 3). Waiting/Done are
     // closed folds with counts — the full list lives in its tab.
@@ -3153,6 +3205,7 @@
       const s = el("summary", null, title + " ");
       s.appendChild(el("span","chip-count",String(items.length)));
       d.appendChild(s);
+      if (foldOpen[title]) d.open = true;
       if (!items.length) d.appendChild(el("p","queue-empty",empty));
       items.slice(0,5).forEach(x=>d.appendChild(rowFor(x,terminal)));
       if (items.length>5) {
@@ -3163,12 +3216,21 @@
     };
     let youItems = sum.you.slice();
     if (me.role === "program") {
-      myProjects.map(pr=>({pr,w:D.projectWorkflow(pr,reports,Date.now())}))
+      // Setup rows keep project order (no unshift reversal) and
+      // lead the list; click lands on Projects + the project list.
+      const setup = myProjects
+        .map(pr=>({pr,w:D.projectWorkflow(pr,reports,Date.now())}))
         .filter(x=>x.w.canAct && x.w.actorKey==="owner").slice(0,3)
-        .forEach(x=>youItems.unshift({report:{id:"",title:x.pr.name},workflow:{label:"Project setup",next:D.projectWorkflowLine(x.pr,reports,Date.now()),canAct:true,actor:"You",deadlineText:"no fixed deadline"}}));
+        .map(x=>({report:{id:"",title:x.pr.name},
+          action:{tab:"projects",focus:"sbMyProjects"},
+          workflow:{label:"Project setup",next:D.projectWorkflowLine(x.pr,reports,Date.now()),canAct:true,actor:"You",deadlineText:"no fixed deadline"}}));
+      youItems = setup.concat(youItems);
     }
     if (!reports.length && !myProjects.length && !youItems.length)
-      youItems=[{report:{id:"",title:me.role==="program"?"Create your first project":me.role==="admin"?"Wait for project assignment":"Submit your first sealed report"},workflow:{label:"Start",next:me.role==="admin"?"A Project Owner assigns you to a project":"Use the primary action above",canAct:me.role!=="admin",actor:me.role==="admin"?"Project Owner":"You",deadlineText:"none"}}];
+      youItems=[{report:{id:"",title:me.role==="program"?"Create your first project":me.role==="admin"?"Wait for project assignment":"Submit your first sealed report"},
+        action:me.role==="program"?{tab:"projects",fold:"wsCreateFold",focus:"sbProjName"}
+          :me.role==="admin"?{tab:"reports"}:{hash:"#/projects"},
+        workflow:{label:"Start",next:me.role==="admin"?"A Project Owner assigns you to a project — open the queue":"Use the primary action above",canAct:true,actor:"You",deadlineText:"none"}}];
     grid.appendChild(bucket("You act now", youItems, "Nothing needs you right now.", false));
     const folds = el("div", "workflow-folds");
     folds.appendChild(foldBucket("Waiting on others", sum.waiting, "Nothing waiting on anyone else.", false));
@@ -3298,7 +3360,14 @@
     const rows = D.claimHistory(reports, me.id);
     listEl.textContent = "";
     if (!rows.length) {
-      listEl.textContent = "No payouts yet — an approved report appears here ready to claim, then stays as collected history.";
+      const empty = el("div", "empty-state overview-empty");
+      empty.append(el("b", null, "No payouts yet"),
+        el("p", "hint small",
+          "An approved report appears here ready to claim once, then stays as collected history. Amounts stay sealed — only you can decrypt your receipt."));
+      const browse = el("a", "dash-cta empty-cta", "Browse opportunities");
+      browse.href = "#/projects";
+      empty.appendChild(browse);
+      listEl.appendChild(empty);
       return;
     }
     rows.forEach(({ report: r, state, at }) => {
@@ -3857,7 +3926,9 @@
       b.setAttribute("data-report-id", String(r.id));
       // Approved tier is never shown: it stays sealed (see AUDIT.md).
       const ageD = D ? D.ageDays(r) : Math.max(0, Math.floor((Date.now() - new Date(r.created_at)) / 864e5));
-      const sla = D && D.isOpen(r.status) ? " · SLA " + D.deadlineLabel(r) : "";
+      // No separate SLA meta: the workflow line already ends with
+      // the deadline — showing both was the same fact twice.
+      const sla = "";
       const asg = r.assigned_to ? (r.assigned_to === me.id ? " · assigned to you" : " · assigned") :
         (D && D.TRIAGE_OPEN.includes(r.status) ? " · unassigned" : "");
       const dup = r.status === "duplicate" && r.duplicate_of
@@ -3978,7 +4049,20 @@
     if (sum.nearest) statsEl.appendChild(statBox("Nearest deadline",
       fmt(sum.nearest.deadline) + " (" + sum.nearest.label + ")"));
     projEl.textContent = "";
-    if (!sum.projects.length) projEl.textContent = copy.emptyProjects;
+    if (!sum.projects.length) {
+      const empty = el("div", "empty-state overview-empty");
+      empty.append(el("b", null, copy.emptyProjects),
+        el("p", "hint small", me.role === "researcher"
+          ? "Projects you report on show up here with open counts and nearest triage deadline."
+          : "Nothing to summarise yet — this fills in as reports arrive."));
+      if (me.role === "researcher") {
+        const browse = el("a", "dash-cta empty-cta",
+          "Browse opportunities");
+        browse.href = "#/projects";
+        empty.appendChild(browse);
+      }
+      projEl.appendChild(empty);
+    }
     sum.projects.forEach(pr => {
       const row = document.createElement("div"); row.className = "sb-admin-row";
       const label = document.createElement("span");
@@ -3992,7 +4076,6 @@
     renderOwnerDashboard(D, fmt);
     if (window.SealedScopeRoleFeatures)
       window.SealedScopeRoleFeatures.render(me, reports, myProjects, openReport);
-    const ti = $("tiDashboard"); if (ti) { ti.hidden = true; ti.textContent = ""; }
   }
 
   // Project Owner dashboard: lifecycle/SLA health per own project +
@@ -4146,7 +4229,8 @@
       label.textContent = a.file_name + " · " + formatBytes(a.size_bytes) +
         (a.sha256 ? " · sha256 " + a.sha256.slice(0, 12) + "…" : "") +
         " · " + fmtDate(a.created_at);
-      const acts = document.createElement("span"); acts.className = "acts";
+      const acts = document.createElement("span");
+      acts.className = "acts " + (pr.vault_address ? "acts-vault" : "acts-novault");
       const dl = document.createElement("button");
       dl.type = "button"; dl.textContent = "Download";
       dl.onclick = async () => {
@@ -4345,8 +4429,11 @@
       const id = a.getAttribute("data-settings-section");
       document.querySelectorAll(".settings-panel").forEach(panel => {
         panel.hidden = panel.getAttribute("data-panel") !== id; });
-      document.querySelectorAll("[data-settings-section]").forEach(x =>
-        x.classList.toggle("on", x === a));
+      document.querySelectorAll("[data-settings-section]").forEach(x => {
+        x.classList.toggle("on", x === a);
+        if (x === a) x.setAttribute("aria-current", "true");
+        else x.removeAttribute("aria-current");
+      });
       const t = $(id);
       if (t && t.tagName === "DETAILS") t.open = true;
     });
@@ -4389,7 +4476,8 @@
         " · " + c.report.status + " · " + fmtDate(c.report.created_at) +
         (c.reasons.length ? " · " + c.reasons.join("; ") : "") +
         (c.resolvedOriginal ? " · resolved original: still reproducible = bypass/new report, not duplicate" : "");
-      const acts = document.createElement("span"); acts.className = "acts";
+      const acts = document.createElement("span");
+      acts.className = "acts " + (pr.vault_address ? "acts-vault" : "acts-novault");
       const open = document.createElement("button"); open.type = "button"; open.textContent = "Open original";
       open.onclick = () => openReport(c.report.id);
       acts.appendChild(open);

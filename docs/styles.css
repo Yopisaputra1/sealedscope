@@ -19,17 +19,16 @@
 
 /* ---------- 1. Tokens ---------- */
 :root{
-  --font:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif; --mono:ui-monospace,"SF Mono",Menlo,Consolas,monospace; --c-text-50:#f2f5f9;
-  --space-2:8px;
+  --font:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif; --mono:ui-monospace,"SF Mono",Menlo,Consolas,monospace;   --space-2:8px;
   --space-3:12px; --space-4:16px; --space-5:20px;
-  --text-sm:13px; --text-md:14.5px; --text-display:clamp(34px,5vw,50px);
+  --text-md:14.5px; --text-display:clamp(34px,5vw,50px);
   --leading-tight:1.12; --leading-loose:1.65; --tracking-display:-.03em;
   --motion-fast:150ms; --btn-h:44px; --input-h:44px;
   --chip-h:32px; --warn:var(--color-warn); --danger:var(--color-danger);
   --r:var(--radius-md); --r-s:var(--radius-sm); --c-amber-400:#f5c451;
   --c-red-400:#f87171; --color-warn:var(--c-amber-400); --color-danger:var(--c-red-400);
   --pad-page:32px; --row-h:48px; --radius-sm:10px;
-  --radius-md:14px; --radius-lg:14px; --hairline:1px solid var(--color-border);
+  --radius-md:14px; --hairline:1px solid var(--color-border);
   --bg:#141922; --bg-2:#171d28; --card:#1c2330;
   --card-2:#232c3d; --ink:#eef2f7; --muted:#c2ccd9;
   --faint:#a7b4c6; --line:#2c3648; --line-2:#3b4a61;
@@ -544,9 +543,6 @@ body[data-page="program"] .card,body[data-page="admin"] .card, body[data-page="r
   .gh-link{display:inline-flex;align-items:center;padding:6px 9px;font-size:12px}
   .page-nav{justify-content:flex-start}
   .page-nav a{padding:7px 10px;font-size:13px}}
-.proof-step{min-width:0}
-@media(max-width:640px){
-  .proof-step{flex-direction:column;gap:0}}
 .ti-journey-track{align-items:stretch;margin:14px 0 10px;display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
 .ti-journey-arrow{align-self:center;color:var(--faint);font-weight:900;flex:0 0 auto;display:none}
 .ti-journey-node{flex:1;display:flex;flex-direction:column;align-items:center;text-align:center;border:1px solid var(--line);border-radius:var(--r-s);background:var(--card-2);color:var(--ink);font:inherit;cursor:pointer;min-width:0;padding:10px 4px;gap:2px;min-height:84px;justify-content:flex-start}
@@ -631,7 +627,6 @@ section{margin-top:32px}
 .cmdk-backdrop[hidden]{display:none}
 .cmdk-input:focus{outline:none}
 .cmdk-item span{color:var(--color-text-muted);font-size:13px;text-align:right}
-@keyframes skeleton-slide{to{background-position:-200% 0}}
 .pw-row .chip{min-height:44px;align-self:stretch}
 .sheet-backdrop[hidden]{display:none}
 @media(max-width:640px){
@@ -641,14 +636,10 @@ section{margin-top:32px}
 #home-summary{display:grid;margin-top:24px;gap:20px}
 .health-list li{display:flex;justify-content:space-between;gap:12px;border-top:var(--hairline);font-size:15px;padding:9px 0}
 .auth-aside p{color:var(--muted);font-size:15px;line-height:1.65}
-.lb-empty-steps li{counter-increment:lb;display:flex;gap:12px;align-items:baseline;border-top:1px solid var(--line)}
-.lb-empty-steps b{flex:0 0 150px;color:var(--ink)}
-.lb-empty-steps span{color:var(--muted);min-width:0}
 .lb-empty .empty-cta-row{justify-content:flex-start}
 @media(max-width:640px){
   .project-detail[data-active-tab="submit"]{padding-bottom:16px}
-  .lb-empty-steps li{flex-wrap:wrap;gap:4px 12px;padding:9px 0}
-  .lb-empty-steps span{flex:1 1 100%;padding-left:38px}}
+}
 .submission-tabs .chip{min-height:44px;padding:8px 16px}
 .submission-filters label{display:block;margin:0 0 4px}
 .submission-filters select{width:100%;min-height:44px}
@@ -664,17 +655,14 @@ section{margin-top:32px}
 @media(max-width:760px){
   .workflow-steps li{flex:1 1 44%}}
 .page-nav a{white-space:nowrap}
-.lb-empty-steps li{padding:8px 0}
 @media(min-width:900px){
   #leaderboard-page{max-width:980px}
   .aside-facts .project-fact{padding:10px 12px}}
 #rcVerify{background:var(--accent);color:var(--accent-ink);border-color:var(--accent);font-weight:800}
 #rcVerify:hover:not(:disabled){filter:brightness(1.07)}
 #rcCopyLink{background:transparent;border:1px solid var(--line-2);color:var(--ink);font-weight:650}
-.proof-step span{line-height:1.25;letter-spacing:.06em}
 @media(min-width:760px){
-  .lb-empty-steps li{display:grid;height:100%;grid-template-columns:26px minmax(0,1fr);grid-template-rows:auto 1fr;column-gap:10px;row-gap:4px;align-content:start;align-items:start;border-top:0;border-left:1px solid var(--line);padding:2px 0 2px 14px}
-  .lb-empty-steps span{grid-column:2;grid-row:2;flex:none;padding-left:0;line-height:1.55}}
+}
 .page-nav a,.bottom-nav a{border-radius:var(--radius-pill);text-decoration:none}
 .shell-flow li{border:1px solid var(--line);border-radius:var(--radius);background:var(--card);padding:var(--sp-3);display:flex;flex-direction:column;gap:4px}
 .shell-flow span{color:var(--muted);font-size:13px}
@@ -701,9 +689,6 @@ footer{border-top:1px solid var(--line);line-height:1.7;display:flex;flex-wrap:w
 img,svg,video,canvas{max-width:100%}
 
 /* ---------- 4. Pages ---------- */
-@media(max-width:640px){
-  #sbDashRole{display:none}
-}
 #sbPendingNote{border:1px solid rgba(245,196,81,.45);background:rgba(245,196,81,.08);color:var(--warn);border-radius:12px;padding:12px 14px}
 #sbApp{display:flex;flex-direction:column;min-width:0;max-width:100%}
 #sbApp[hidden]{display:none}
@@ -715,7 +700,7 @@ body[data-page="researcher"] #sbNewReport, body[data-page="admin"] #sbReportsBlo
 @media(max-width:560px){
   .project-detail-head h2{font-size:24px}}
 .auth-divider::before,.auth-divider::after{content:"";flex:1;border-top:1px solid var(--line)}
-html[data-route]:not([data-route="home"]) #home-summary,html[data-route]:not([data-route="how"]) #how-page,html[data-route]:not([data-route="leaderboard"]) #leaderboard-page,html[data-route]:not([data-route="notifications"]) #notifications-page,html[data-route]:not([data-route="projects"]) #project-directory,html[data-route]:not([data-route="login"]):not([data-route="signup"]):not([data-route="verify"]):not([data-route="program"]):not([data-route="admin"]):not([data-route="researcher"]) #real-app,html[data-route]:not([data-route="auditor"]) #auditor-panel,html[data-route]:not([data-route="how"]) #workflow, html[data-route]:not([data-route="how"]) #proof-section, html[data-route]:not([data-route="how"]) #matrix-section, html[data-route]:not([data-route="how"]) #hidden-section,html[data-route]:not([data-route="researcher"]) #demo-login,html[data-route]:not([data-route="how"]) #simulator, html[data-route]:not([data-route="how"]) #simulator-locked,#sbSubmitHome{display:none}
+html[data-route]:not([data-route="home"]) #home-summary,html[data-route]:not([data-route="how"]) #how-page,html[data-route]:not([data-route="leaderboard"]) #leaderboard-page,html[data-route]:not([data-route="notifications"]) #notifications-page,html[data-route]:not([data-route="projects"]) #project-directory,html[data-route]:not([data-route="login"]):not([data-route="signup"]):not([data-route="verify"]):not([data-route="program"]):not([data-route="admin"]):not([data-route="researcher"]) #real-app,html[data-route]:not([data-route="auditor"]) #auditor-panel,html[data-route]:not([data-route="how"]) #workflow, html[data-route]:not([data-route="how"]) #proof-section, html[data-route]:not([data-route="how"]) #matrix-section,html[data-route]:not([data-route="researcher"]) #demo-login,html[data-route]:not([data-route="how"]) #simulator, html[data-route]:not([data-route="how"]) #simulator-locked,#sbSubmitHome{display:none}
 .project-chat .msg{position:relative}
 .sealed-preview .col b{display:block;margin-bottom:6px}
 .card h2,section h2{letter-spacing:-.02em}
@@ -867,7 +852,7 @@ body[data-page="login"] #sbGateNote,body[data-page="signup"] #sbGateNote, body[d
 .toast-stack{position:fixed;right:16px;bottom:16px;z-index:110;display:flex;flex-direction:column;gap:8px}
 .toast{padding:11px 16px;border-radius:12px;background:var(--color-surface-raised);border:1px solid var(--color-border-strong);box-shadow:var(--shadow-pop);font-size:14px;transition:opacity .3s,transform .3s}
 .toast-out{opacity:0;transform:translateY(6px)}
-.skeleton{min-height:72px;border-radius:var(--radius-md);background:linear-gradient(100deg,var(--color-surface) 40%, var(--color-surface-raised) 50%,var(--color-surface) 60%);background-size:200% 100%;animation:skeleton-slide 1.4s infinite}
+.skeleton{min-height:72px;border-radius:var(--radius-md);background:linear-gradient(100deg,var(--color-surface) 40%, var(--color-surface-raised) 50%,var(--color-surface) 60%);background-size:200% 100%;animation:clean9pulse 1.4s infinite}
 .empty-state{border:1px dashed var(--color-border-strong);border-radius:var(--radius-md);background:transparent;text-align:center;padding:28px 18px}
 @media(min-width:900px){
   .project-layout{grid-template-columns:minmax(0,1fr) 320px;gap:24px}}
@@ -968,8 +953,6 @@ body[data-page="login"] #sbGateNote,body[data-page="signup"] #sbGateNote, body[d
 .addr-copy{flex:0 0 auto;min-height:44px;padding:8px 14px;cursor:pointer}
 .addr-note{display:block;margin-top:4px;color:var(--muted);font-size:13px}
 .lb-empty{text-align:left}
-.lb-empty-steps{list-style:none;counter-reset:lb;padding:0;display:grid;gap:0}
-.lb-empty-steps li::before{content:counter(lb);flex:0 0 auto;width:26px;height:26px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;align-self:center;border:1px solid var(--line-2);color:var(--accent);font-weight:800;font-size:13px}
 @media(max-width:640px){
   .project-detail{padding-bottom:calc(84px + env(safe-area-inset-bottom))}
   #sbFaqSearch{margin-bottom:4px}
@@ -1015,7 +998,6 @@ body[data-page="auditor"] .wallet-status{display:none}
 @media(max-width:899px){
   .page-nav{flex-wrap:nowrap;padding-bottom:6px}}
 .lb-empty{padding:20px}
-.lb-empty-steps{margin:10px 0 2px}
 .lb-empty .empty-cta-row{margin-top:12px}
 .project-feed:has(>.project-card:only-child){grid-template-columns:minmax(0,660px)}
 .project-card-desc{-webkit-line-clamp:3}
@@ -1077,14 +1059,12 @@ body[data-page="projects"] .wrap,body[data-page="leaderboard"] .wrap{min-height:
   body:not([data-auth="signed-in"]):not([data-detail="1"])[data-page="projects"] .wrap, body:not([data-auth="signed-in"]):not([data-detail="1"])[data-page="leaderboard"] .wrap, body[data-auth="signed-in"][data-role="researcher"][data-page="projects"]:not([data-detail="1"]) .wrap, body[data-auth="signed-in"][data-role="researcher"][data-page="leaderboard"]:not([data-detail="1"]) .wrap{padding-bottom:calc(92px + env(safe-area-inset-bottom))}}
 body[data-page="home"] .header-signin{background:transparent;color:var(--ink);border:1px solid var(--line-2);font-weight:700}
 body[data-page="home"] .header-signin:hover{filter:none;border-color:var(--accent);color:var(--accent)}
-.proof-step{display:inline-flex;flex-direction:column;gap:3px;align-items:flex-start;line-height:1.15}
-.proof-step b{line-height:1}
 body[data-page="login"] .hero{padding-top:18px}
 body[data-page="login"] #real-app{margin-top:12px;padding-top:20px}
 body[data-page="login"] #sbStatus:empty{display:none}
 #sbSignInForm>label:first-child{margin-top:0}
 @media(min-width:760px){
-  .lb-empty-steps{grid-template-columns:repeat(3,1fr);gap:0 20px;align-items:stretch}}
+}
 @media(max-width:640px){
   .topbar{box-sizing:border-box;max-width:100%}
   .topbar-row{display:flex;flex-wrap:nowrap;align-items:center;gap:clamp(6px,2vw,12px);min-width:0;width:100%}
@@ -1190,7 +1170,6 @@ html body .mode-bar{display:inline-flex;width:fit-content;max-width:100%;margin:
   html body .hero{grid-template-columns:minmax(0,860px)}
   html body .hero:has(.formula){grid-template-columns:minmax(0,1.5fr) minmax(280px,.6fr)}
   html body .hero .formula{align-self:stretch;display:flex;align-items:center;justify-content:center;font-size:20px;min-height:104px}}
-html body .proof-step{display:flex;flex-direction:column;gap:3px;padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:var(--card)}
 @media(min-width:900px){
   html body .project-feed{grid-template-columns:repeat(auto-fill,minmax(400px,1fr))}
   html body .project-feed:has(>.project-card:only-child){grid-template-columns:minmax(0,880px)}}
@@ -1321,7 +1300,7 @@ html body[data-page="privacy"] .card{margin-block:14px;padding:20px 24px!importa
   html body .hero{padding-block:18px 12px!important;gap:10px}
   html body .hero h1{font-size:clamp(28px,8.5vw,36px)!important;line-height:1.12}
   html body .formula-caps{grid-template-columns:1fr 1fr}
-  html body .login-role{min-height:44px;padding:8px 2px;font-size:13px}html body .lb-how,html body .sim-roles, html body .workflow-buckets,html body .lb-empty-steps{grid-template-columns:1fr!important}
+  html body .login-role{min-height:44px;padding:8px 2px;font-size:13px}html body .lb-how,html body .sim-roles, html body .workflow-buckets{grid-template-columns:1fr!important}
   html body .profile-stats{grid-template-columns:1fr 1fr!important}
   html body .project-feed{grid-template-columns:minmax(0,1fr)}
   html body .project-row{grid-template-columns:40px minmax(0,1fr) 20px;grid-template-areas:"avatar who chevron" "avatar cap chevron" "avatar updated chevron";align-items:start;gap:4px 10px;padding:14px;border:1px solid var(--line);border-radius:12px;background:var(--card)}
@@ -1360,10 +1339,10 @@ html body[data-page="privacy"] .card{margin-block:14px;padding:20px 24px!importa
   .page-nav{order:2}
   .topbar-actions{order:3;margin-left:auto}}
 @media(max-width:640px){
-  :root{--pad-card:var(--space-4);--pad-page:16px;--section-y:40px}
+  :root{--pad-page:16px}
   .feed-toolbar input[type=text]{flex:1 1 100%}}
 @media(min-width:641px) and (max-width:899px){
-  :root{--pad-page:24px;--section-y:48px}}
+  :root{--pad-page:24px}}
 @media(max-width:640px){
   input,select,textarea{font-size:16px}}
 @media(prefers-reduced-motion:reduce){
@@ -1383,7 +1362,7 @@ html body[data-page="privacy"] .card{margin-block:14px;padding:20px 24px!importa
   body[data-auth="signed-in"] .wrap{padding-bottom:calc(56px + env(safe-area-inset-bottom))}
   body[data-detail="1"] .bottom-nav{display:none}
   .project-mobile-cta{bottom:max(10px,env(safe-area-inset-bottom))}
-  .lb-empty-steps b{flex-basis:118px}}
+}
 @media(max-width:640px){
   #how-page{margin-top:14px}
   #how-page h3{margin:18px 0 8px}
@@ -1391,7 +1370,7 @@ html body[data-page="privacy"] .card{margin-block:14px;padding:20px 24px!importa
   #how-page details.fold .note{margin:0 0 14px}
   #how-page details.fold:last-child{border-bottom:1px solid var(--line)}
   #leaderboard-page{margin-top:14px}
-  .lb-empty-steps b{flex:1 1 auto}}
+}
 @media (max-width:760px){
   .draft-acts button{flex:1}}
 @media(max-width:640px){
@@ -1399,7 +1378,7 @@ html body[data-page="privacy"] .card{margin-block:14px;padding:20px 24px!importa
 @media(max-width:899px){
   .page-nav a.on{box-shadow:none}}
 @media(min-width:760px){
-  .lb-empty-steps li{flex-wrap:wrap}}
+}
 @media(max-width:899px){
   html:has(body[data-detail="1"]){scroll-padding-bottom:calc(112px + env(safe-area-inset-bottom))}}
 @media(max-width:640px){
@@ -1415,8 +1394,7 @@ html body[data-page="privacy"] .card{margin-block:14px;padding:20px 24px!importa
 @media(min-width:900px){
   .submit-checklist .hint.small{font-size:13.5px;line-height:1.5;margin:6px 0 0}}
 @media(min-width:760px){
-  .lb-empty-steps li::before{grid-column:1;grid-row:1;align-self:center}
-  .lb-empty-steps b{grid-column:2;grid-row:1;flex:none;align-self:center;line-height:1.3}}
+}
 @media(max-width:360px){
   .logo{letter-spacing:-.03em}}
 @media(min-width:641px){
@@ -2028,3 +2006,180 @@ html body .settings-panel{min-width:0}
  html body .profile-stats{grid-template-columns:1fr 1fr}
 }
 
+
+/* ===== clean12 (2027-01-02) — forward fixes, Linear density,
+   Immunefi list-first, Cantina one-table, Mobbin bottom nav ===== */
+/* CTA solid + contrast: primary is bright accent, secondary is an
+   outline, disabled is visibly disabled — never three shades of
+   the same dull teal. */
+html body .btn-block,html body .cta-primary,html body button.next,
+html body .btn-primary-row,html body #rcVerify,html body #audRead{
+  background:var(--accent);color:var(--accent-ink);border:1px solid var(--accent);
+  font-weight:800;min-height:52px}
+html body .btn-secondary,html body .cta-secondary{
+  background:transparent;color:var(--ink);border:1px solid var(--line-2);
+  font-weight:750;min-height:52px}
+html body button:disabled{opacity:.45;filter:saturate(.35);cursor:not-allowed}
+html body .btn-warn-row{background:transparent;color:var(--warn);
+  border:1px solid rgba(245,196,81,.55);font-weight:750}
+/* Header: no Create account once signed in; nav density Linear. */
+html body[data-auth="signed-in"] .header-create{display:none!important}
+html body .page-nav a{padding:8px 10px;font-size:14.5px;min-height:40px;
+  display:inline-flex;align-items:center}
+html body .page-nav a.on{background:rgba(94,234,212,.14);color:var(--accent)}
+/* Testnet banner: a note, not a billboard. */
+html body .mode-bar{background:transparent;border:0;border-left:3px solid var(--accent);
+  border-radius:0;padding:6px 12px;font-size:12.5px;color:var(--muted);margin-top:12px!important}
+html body .mode-bar b{color:var(--accent);text-transform:uppercase;letter-spacing:.06em;font-size:11.5px}
+/* Hero: left-aligned at every width; formula one deliberate line
+   on desktop, stacked rows on mobile. */
+html body .hero{text-align:left}
+html body .hero h1,html body .hero .sub{margin-inline:0}
+html body .home-cta{justify-content:flex-start}
+@media(min-width:900px){
+  html body .formula-main{white-space:nowrap;font-size:24px}
+  html body .formula-ex{display:flex;gap:16px;flex-wrap:nowrap;white-space:nowrap}
+  html body .formula-caps{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+}
+/* Identity line wraps — role always readable, never ellipsised. */
+html body .ws-who{white-space:normal;overflow:visible;text-overflow:clip;
+  overflow-wrap:anywhere;line-height:1.45}
+/* Owner project actions: symmetric 2-col grid, fund amount full
+   width (placeholder never clips), Edit full width with vault. */
+html body #sbMyProjects .acts{display:grid;grid-template-columns:1fr 1fr;gap:8px;width:100%}
+html body #sbMyProjects .acts>*{min-width:0;width:100%;min-height:48px;box-sizing:border-box;
+  display:inline-flex;align-items:center;justify-content:center;text-align:center}
+html body #sbMyProjects .acts .fund-amt{grid-column:1/-1;text-align:left}
+html body #sbMyProjects .acts-vault>*:last-child{grid-column:1/-1}
+/* How accordions: real padding, never flush to the card edge. */
+html body details.fold.card-fold{padding:4px 20px 12px;margin-bottom:16px}
+html body #how-page details.fold{padding-inline:4px}
+html body #how-page details.fold>summary{min-height:52px}
+/* Auditor template textarea: full text visible, resizable. */
+html body #audTemplate{min-height:144px;resize:vertical;line-height:1.55}
+html body details.auditor-fold{margin-top:16px}
+/* Settings: active state solid; API & webhooks spans the row
+   instead of orphan-wrapping on mobile. */
+html body .settings-nav a.on{background:var(--accent);color:var(--accent-ink);border-color:transparent}
+@media(max-width:640px){
+  html body .settings-nav a:last-child{grid-column:1/-1}
+}
+/* Saved searches: compact fold under the list, small device tag. */
+html body details.saved-search{margin-top:16px;padding:4px 16px 12px}
+html body details.saved-search>summary{display:flex;align-items:center;gap:8px;
+  font-size:15px;min-height:48px}
+html body .simtag{font-size:11px;padding:2px 8px;letter-spacing:.04em}
+/* Project rows/cards: badges inline, chevron centred, no dead air. */
+html body .project-row{align-items:center;padding:14px 16px;gap:12px}
+html body .project-row-chevron{align-self:center;color:var(--muted);font-size:20px}
+html body .badge-row{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+html body .project-row-chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+html body .project-row-cap{text-align:right;align-self:center}
+html body .project-row-updated{align-self:center}
+/* Detail: one tab row (scrolls), flatter panels, even resources. */
+html body .project-tabs{display:flex;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}
+html body .project-tabs::-webkit-scrollbar{display:none}
+html body .project-tab{flex:1 0 auto;min-height:44px;padding:8px 14px;font-size:14.5px;white-space:nowrap}
+html body .project-facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+html body .project-fact{padding:12px 14px}
+html body .health-box,html body .submit-checklist{background:transparent;
+  border:1px solid var(--line);border-radius:16px;padding:16px}
+html body .submit-checklist .check-row{padding:10px 12px}
+/* Leaderboard: rules strip compact under the one table. */
+html body .lb-how{display:grid;gap:10px;margin-top:16px}
+html body .lb-how>div{padding:12px 14px;font-size:14px}
+@media(min-width:760px){html body .lb-how{grid-template-columns:repeat(3,1fr)}}
+/* Simulator locked: compact card, roles folded. */
+html body #simulator-locked{padding:20px}
+html body .sim-roles{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+html body .sim-preset{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+html body .sim-locked-cta{margin:16px 0 0}
+/* Reports: Next line muted (status pill carries the colour),
+   secondary filters folded by clean12.js. */
+html body .row-workflow{color:#a9bcd2;font-size:13.5px;line-height:1.5}
+html body .sb-report{padding:14px 16px}
+html body .filter-chips .chip{flex:1 1 auto;text-align:center;min-height:40px}
+html body .submission-tabs{display:flex;gap:8px}
+html body .submission-tabs .chip{flex:1;text-align:center;min-height:44px}
+/* At a glance: compact cards, deadline never dwarfs the numbers. */
+html body .stat{padding:12px 14px}
+html body .stat b{font-size:clamp(17px,4vw,22px)}
+@media(max-width:640px){
+  html body .profile-stats{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+  html body .stat{padding:10px}
+  html body .stat b{font-size:17px}
+  html body .stat span{font-size:10.5px}
+}
+@media(max-width:360px){
+  html body .profile-stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+/* Overview empty states: explained, with a next action. */
+html body .overview-empty{text-align:left;display:grid;gap:8px;justify-items:start;padding:20px}
+/* Footer: brand + Product + Legal, no sparse void. */
+html body footer.site-footer{display:grid;grid-template-columns:minmax(0,1.6fr) auto auto;
+  gap:24px 40px;align-items:start}
+html body .footer-col{display:grid;gap:8px}
+html body .footer-col a{min-height:32px;display:inline-flex;align-items:center}
+@media(max-width:640px){
+  html body footer.site-footer{grid-template-columns:1fr 1fr}
+  html body .footer-brand{grid-column:1/-1}
+}
+/* Small-text contrast floor. */
+html body .hint.small,html body .row-sub,html body .queue-main small{color:#b6c4d8}
+html body input::placeholder{color:#93a7bf}
+/* Bottom nav (Mobbin): fixed, safe-area aware, 48px targets;
+   page padding reserves nav height + safe area so the last
+   content is never covered. Signed-in keeps no bottom nav. */
+@media(max-width:640px){
+  html body:not([data-auth="signed-in"]) .wrap{
+    padding-bottom:calc(112px + env(safe-area-inset-bottom))!important}
+  html body .bottom-nav{position:fixed;left:12px;right:12px;
+    bottom:calc(10px + env(safe-area-inset-bottom));margin-top:0;z-index:85;
+    display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;
+    padding:6px;background:rgba(15,22,34,.97);border:1px solid var(--line-2);
+    border-radius:20px;box-shadow:0 12px 32px rgba(0,0,0,.45)}
+  html body[data-auth="signed-in"] .bottom-nav{display:none!important}
+  html body .bottom-nav a{min-height:48px;display:flex;align-items:center;
+    justify-content:center;border-radius:14px;color:var(--muted);
+    text-decoration:none;font-size:13px;font-weight:750;min-width:0}
+  html body .bottom-nav a.on{background:rgba(94,234,212,.16);color:var(--accent)}
+}
+/* clean12 iteration 1 (screenshot QA): beat earlier !important /
+   higher-specificity rules that kept hero centred, identity
+   ellipsised, footer single-column and stats 2-col. */
+html body[data-page="home"] .hero{text-align:left}
+html body .hero h1,html body .hero .sub{text-align:left}
+html body #sbWho{white-space:normal;overflow:visible;text-overflow:clip;overflow-wrap:anywhere}
+html body footer.site-footer{grid-template-columns:minmax(0,1.6fr) auto auto!important}
+@media(max-width:640px){
+  html body footer.site-footer{grid-template-columns:1fr 1fr!important}
+  html body .profile-stats{grid-template-columns:repeat(3,minmax(0,1fr))!important}
+}
+@media(max-width:360px){
+  html body .profile-stats{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+}
+/* clean12 iteration 2: list first (saved searches after the
+   project list), detail tabs one scrolling row. */
+html body #sbSavedSearch{order:9;}
+html body .project-tabs{display:flex!important;flex-wrap:nowrap;overflow-x:auto}
+/* clean12 iteration 3: formula fits its card, footer 3 columns. */
+@media(min-width:900px){
+  html body .formula{padding:20px;overflow:hidden}
+  html body .formula-main{font-size:19px}
+  html body .formula-ex{flex-wrap:wrap;white-space:normal;font-size:12.5px;gap:4px 12px}
+  html body .footer-brand{grid-column:auto}
+  html body footer.site-footer .footer-col{order:initial}
+}
+/* clean12 iteration 4: detail tabs natural width in the row. */
+html body .project-tab{flex:0 0 auto;width:auto;min-width:0}
+@media(max-width:640px){
+  html body[data-auth="signed-out"]:not([data-detail="1"]) .wrap,
+  html body[data-auth="pending"]:not([data-detail="1"]) .wrap{
+    padding-bottom:calc(112px + env(safe-area-inset-bottom))!important}
+}
+/* clean12 iteration 5: footer column order brand/product/legal. */
+@media(min-width:641px){
+  html body footer.site-footer .footer-brand{order:1}
+  html body footer.site-footer .footer-col:nth-of-type(2){order:2}
+  html body footer.site-footer .footer-col:nth-of-type(3){order:3}
+}

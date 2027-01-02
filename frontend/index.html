@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>SealedScope — Sealed bug-bounty payouts</title>
 <meta name="description" content="Try SealedScope: a sealed bug-bounty payout demo on BNB Smart Chain testnet with Zama FHE.">
 <meta property="og:type" content="website">
@@ -16,7 +16,7 @@
 <meta name="twitter:description" content="Private bug-bounty payouts on BSC testnet: sealed ask, blind triage, payout = min(ask, cap).">
 <meta name="twitter:image" content="https://yopisaputra1.github.io/sealedscope/logo.svg">
 <link rel="icon" href="logo.svg" type="image/svg+xml">
-<link rel="stylesheet" href="styles.css?v=20270102-clean11">
+<link rel="stylesheet" href="styles.css?v=20270102-clean12">
 <script>/* Stamp the hash route before first paint: page blocks are
    CSS-gated on it, so Sign in never renders inside Projects (or any
    wrong page) while deferred scripts / CDNs are still loading. */
@@ -89,12 +89,12 @@ document.documentElement.dataset.route=(!h||h==="#"||h==="#/")?"home":(m&&ok[m[1
         <option value="accepted">Sort: accepted ratio</option>
       </select>
     </div>
+    <div id="sbLeaderboard" class="sb-reports" aria-live="polite"><div class="skeleton" aria-label="Loading leaderboard"></div></div>
     <div class="lb-how" aria-label="How points work">
       <div><b>10 pts</b><span>per valid report. Flat — tier and amount never multiply points.</span></div>
       <div><b>+2 pts</b><span>per duplicate of a valid original, max 3. First valid report wins.</span></div>
       <div><b>Sealed</b><span>Amounts are never ranked or shown. Points, pseudonym, valid count only.</span></div>
     </div>
-    <div id="sbLeaderboard" class="sb-reports" aria-live="polite"><div class="skeleton" aria-label="Loading leaderboard"></div></div>
     <div id="sbHunterProfile" hidden></div>
   </div>
 </section>
@@ -154,6 +154,13 @@ document.documentElement.dataset.route=(!h||h==="#"||h==="#/")?"home":(m&&ok[m[1
         <option value="">Health: any</option><option value="40">Health ≥ 40</option><option value="60">Health ≥ 60</option><option value="80">Health ≥ 80</option>
       </select>
     </div>
+    <div class="opp-meta"><p class="hint small" id="sbProjectResultCount" aria-live="polite"></p><p class="hint small" id="sbWatchNote" role="status"></p></div>
+    <div class="box public-seed" id="sbPublicSeed" hidden>
+      <h4>New here? Start with the example program</h4>
+      <p class="hint small">Read real scope, caps and rules on the testnet example before signing up. No fake listings, no seeded payouts.</p>
+      <div class="btn-row"><a class="dash-cta empty-cta" href="#/projects/sealedscope-example">Open the example program</a></div>
+    </div>
+    <div id="sbProjects" class="project-feed"><div class="skeleton" aria-label="Loading projects"></div><div class="skeleton" aria-hidden="true"></div></div>
     <details class="fold saved-search" id="sbSavedSearch">
       <summary>Saved searches &amp; alerts <span class="simtag">This device</span></summary>
       <p class="hint small">Save the current search + filters. When this directory loads and a new project matches, you get an alert here (browser notification optional). Device-local only — no email, no server copy.</p>
@@ -164,13 +171,6 @@ document.documentElement.dataset.route=(!h||h==="#"||h==="#/")?"home":(m&&ok[m[1
       <p class="hint small" id="sbSavedSearchStatus" role="status"></p>
       <div id="sbSavedSearchList" class="sb-reports"></div>
     </details>
-    <div class="opp-meta"><p class="hint small" id="sbProjectResultCount" aria-live="polite"></p><p class="hint small" id="sbWatchNote" role="status"></p></div>
-    <div class="box public-seed" id="sbPublicSeed" hidden>
-      <h4>New here? Start with the example program</h4>
-      <p class="hint small">Read real scope, caps and rules on the testnet example before signing up. No fake listings, no seeded payouts.</p>
-      <div class="btn-row"><a class="dash-cta empty-cta" href="#/projects/sealedscope-example">Open the example program</a></div>
-    </div>
-    <div id="sbProjects" class="project-feed"><div class="skeleton" aria-label="Loading projects"></div><div class="skeleton" aria-hidden="true"></div></div>
   </div>
   <div id="sbProjectDetail" class="project-detail" hidden></div>
   <div id="sbSubmitHome" hidden>
@@ -326,7 +326,6 @@ document.documentElement.dataset.route=(!h||h==="#"||h==="#/")?"home":(m&&ok[m[1
         <div id="sbPassportCard" class="box"></div>
         <p class="hint small">Duplicate early-warning runs on the submit form against your own report history — a flag, never an auto-reject.</p>
       </details>
-      <section id="tiDashboard" hidden aria-label="Trio workspace tools"></section>
       <div id="sbClaimHistoryBlock" hidden>
       <h4>Payout / claim history</h4>
       <p class="hint small">Approved reports ready to claim and payouts already collected once. Amounts stay sealed on-chain — only you can decrypt your receipt.</p>
@@ -443,7 +442,7 @@ document.documentElement.dataset.route=(!h||h==="#"||h==="#/")?"home":(m&&ok[m[1
     <p class="hint small" id="sbProgramNote" hidden>Project Owner view: you fund the vault and set caps/scope. You cannot approve reports, change caps after deploy, or decrypt asks/tiers — that separation is the product. The assigned Triager assigns the tier blind, with a written reason.</p>
     <div id="sbProgramProjects" hidden>
       <h3>My projects — create, deploy vault, fund</h3>
-      <p class="hint small">Create projects, set them Active, then <b>Deploy vault</b> — your wallet deploys the locked template on BSC testnet and the address saves itself. Mock token, no real funds. <b>Before you fund:</b> new vaults can be paused by the Project Owner wallet, and the remaining balance refunded only after every live report passes its deadline (approved Hunters keep a 30-day claim window) — refund closes the vault for good. Legacy vaults have no pause/refund, so their funds stay locked. Fund only mock amounts you are happy to leave locked until those windows pass.</p>
+      <p class="hint small"><b>Before you fund:</b> new vaults can be paused by the Project Owner wallet, and the remaining balance refunded only after every live report passes its deadline (approved Hunters keep a 30-day claim window) — refund closes the vault for good. Legacy vaults have no pause/refund, so their funds stay locked. Fund only mock amounts you are happy to leave locked until those windows pass.</p>
       <div id="sbMyProjects" class="sb-reports"></div>
       <details class="fold" id="sbOwnerTemplates">
         <summary>Scope / rewards templates</summary>
@@ -605,7 +604,7 @@ document.documentElement.dataset.route=(!h||h==="#"||h==="#/")?"home":(m&&ok[m[1
 <section class="card login-card" id="profile-page" style="display:none" aria-label="Settings">
   <div id="sbProfile" hidden>
       <nav class="settings-nav" aria-label="Settings sections">
-        <a href="#/settings" data-settings-section="sbSettingsProfile">Profile</a>
+        <a href="#/settings" class="on" aria-current="true" data-settings-section="sbSettingsProfile">Profile</a>
         <a href="#/settings" data-settings-section="sbSettingsWallets">Wallets</a>
         <a href="#/settings" data-settings-section="sbSettingsPayments">Payments</a>
         <a href="#/settings" data-settings-section="sbMfaBlock">Security</a>
@@ -756,7 +755,7 @@ document.documentElement.dataset.route=(!h||h==="#"||h==="#/")?"home":(m&&ok[m[1
   <button type="button" class="btn-block btn-secondary" id="audDecrypt">Decrypt receipt (auditor wallet)</button>
   <p class="hint small">Decrypting asks the auditor wallet set at deploy to sign a permit — no transaction, no gas. Only entitlement/receipt open; severity, ask and tier stay sealed.</p>
   <p class="hint small" id="audStatus" role="status"></p>
-  <h3>Receipt binding verifier</h3>
+  <details class="fold auditor-fold"><summary>Receipt binding verifier (public, no wallet)</summary>
   <p class="hint small">Check the public binding before trusting a receipt: locked caps, three separate wallets, disclosed auditor, sealed receipt handle. No amount is opened.</p>
   <label for="audExpectedAuditor">Expected auditor wallet (optional)</label>
   <input id="audExpectedAuditor" type="text" placeholder="0x…">
@@ -764,16 +763,18 @@ document.documentElement.dataset.route=(!h||h==="#"||h==="#/")?"home":(m&&ok[m[1
   <input id="audClaimTx" type="text" placeholder="0x… (64 hex)">
   <button type="button" class="btn-block btn-secondary" id="audVerifyBinding">Verify receipt binding</button>
   <div id="audBindingResult" aria-live="polite"></div>
-  <h3>Auditor quick actions</h3>
+  </details>
+  <details class="fold auditor-fold"><summary>Auditor quick actions — templates</summary>
   <p class="hint small">Vault and mediation boundaries: verify binding publicly, decrypt receipt only with the disclosed auditor wallet, and send mediation back to the Hunter/Triager dispute lane — Auditors do not mediate and cannot open severity, ask or tier.</p>
   <label for="audTemplate">Template</label>
-  <textarea id="audTemplate" rows="4" readonly>Auditor receipt request: please share the vault address, on-chain report ID and claim tx hash. I can verify binding publicly and decrypt receipt only — severity, ask and tier stay sealed.</textarea>
+  <textarea id="audTemplate" rows="6" readonly>Auditor receipt request: please share the vault address, on-chain report ID and claim tx hash. I can verify binding publicly and decrypt receipt only — severity, ask and tier stay sealed.</textarea>
   <div class="btn-row">
     <button type="button" id="audCopyTemplate">Copy receipt request</button>
     <button type="button" class="retry" id="audMediationTemplate">Mediation boundary template</button>
     <button type="button" class="retry" id="audVaultTemplate">Vault check template</button>
   </div>
   <p class="hint small" id="audTemplateStatus" role="status"></p>
+  </details>
   <div id="tiPassport" aria-live="polite"></div>
   <details class="fold auditor-grant"><summary>Grant list — disclosed projects &amp; consent</summary>
   <p class="hint">Look up which active projects disclosed this wallet as auditor. Grant scope is <b>receipt-only</b>: entitlement/receipt decrypt, never severity, ask or tier. FHE ACL grants are <b>permanent</b> and cannot be revoked, so the auditor is disclosed on the project before anyone submits — submitting is consent to that receipt-only decrypt. This lookup shows public disclosure data only, no reports and no amounts.</p>
@@ -810,13 +811,15 @@ document.documentElement.dataset.route=(!h||h==="#"||h==="#/")?"home":(m&&ok[m[1
 <div class="card" id="simulator-locked" style="display:none">
   <h2>Simulator <span class="simtag">Sign-in required</span></h2>
   <p class="hint" id="simulatorLockedText">The role simulator unlocks after sign-in. Use <b>Sign in</b> at the top right, then come back to How it works — each role gets different controls and sees different numbers, exactly like the vault. No wallet, no transaction.</p>
+  <details class="fold sim-locked-fold"><summary>What each role sees</summary>
   <div class="sim-roles" aria-label="What each role sees in the simulator">
     <div><b>Project Owner</b><span>Funds the vault, locks caps. Cannot decrypt ask or tier.</span></div>
     <div><b>Hunter</b><span>Seals severity + ask, claims once. Sees own numbers only.</span></div>
     <div><b>Triager</b><span>Judges proof, approves a tier blind. Ask stays sealed.</span></div>
     <div><b>Auditor</b><span>Decrypts the granted receipt only. Never severity or ask.</span></div>
   </div>
-  <div class="sim-preset" aria-label="Simulator preset matching the testnet proof"><span><b>500</b> funded</span><span><b>400</b> sealed ask</span><span><b>blind</b> tier 2 · cap 500</span><span><b>400</b> claimed once</span><a class="chip sim-signin" href="#/login">Sign in to try it</a></div>
+  <div class="sim-preset" aria-label="Simulator preset matching the testnet proof"><span><b>500</b> funded</span><span><b>400</b> sealed ask</span><span><b>blind</b> tier 2 · cap 500</span><span><b>400</b> claimed once</span></div></details>
+  <p class="sim-locked-cta"><a class="chip sim-signin" href="#/login">Sign in to try it</a></p>
 </div>
 
 <div class="card" id="simulator" style="display:none" hidden>
@@ -972,31 +975,32 @@ document.documentElement.dataset.route=(!h||h==="#"||h==="#/")?"home":(m&&ok[m[1
 </nav>
 <footer class="site-footer">
   <div class="footer-brand"><a class="brand" href="#/home" aria-label="SealedScope home"><svg class="brand-mark footer-mark" viewBox="0 0 48 48" aria-hidden="true"><rect width="48" height="48" rx="11" fill="#26344a"/><path d="M10 16v-3a3 3 0 0 1 3-3h3M32 10h3a3 3 0 0 1 3 3v3M38 32v3a3 3 0 0 1-3 3h-3M16 38h-3a3 3 0 0 1-3-3v-3" fill="none" stroke="#c9d8ea" stroke-width="3" stroke-linecap="round"/><rect x="14" y="17" width="20" height="14" rx="2.5" fill="none" stroke="#ffffff" stroke-width="3"/><path d="M15.5 19.5 24 26l8.5-6.5" fill="none" stroke="#84d8c2" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><circle cx="24" cy="26" r="2.6" fill="#84d8c2"/></svg><span class="logo">Sealed<b>Scope</b></span></a><span>Sealed bug-bounty payouts · BNB Privacy Hackathon, Zama track.</span></div>
+  <nav class="footer-col footer-links" aria-label="Product"><b>Product</b><a href="#/projects">Opportunities</a><a href="#/how">How it works</a><a href="#/leaderboard">Leaderboard</a><a href="#/receipt">Verify receipt</a></nav>
   <nav class="footer-col footer-links" aria-label="Legal"><b>Legal</b><a href="#/auditor">Auditor (wallet only)</a><a href="privacy.html">Privacy</a><a href="privacy.html#terms">Terms</a></nav>
 </footer>
 </main>
 
-<script src="config.js?v=20270102-clean11"></script>
+<script src="config.js?v=20270102-clean12"></script>
 <script src="https://cdn.jsdelivr.net/npm/ethers@6.18.0/dist/ethers.umd.min.js"></script>
-<script src="vault-artifact.js?v=20270102-clean11"></script>
-<script src="vault.js?v=20270102-clean11" defer></script>
-<script src="pages.js?v=20270102-clean11" defer></script>
-<script src="auditor.js?v=20270102-clean11" defer></script>
+<script src="vault-artifact.js?v=20270102-clean12"></script>
+<script src="vault.js?v=20270102-clean12" defer></script>
+<script src="pages.js?v=20270102-clean12" defer></script>
+<script src="auditor.js?v=20270102-clean12" defer></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="ux-batch.js?v=20270102-clean11" defer></script>
-<script src="simulator.js?v=20270102-clean11" defer></script>
-<script src="app.js?v=20270102-clean11" defer></script>
-<script src="profile.js?v=20270102-clean11" defer></script>
-<script src="auth-providers.js?v=20270102-clean11" defer></script>
-<script src="dashboard.js?v=20270102-clean11" defer></script>
-<script src="triage-intel.js?v=20270102-clean11" defer></script>
-<script src="role-features.js?v=20270102-clean11" defer></script>
-<script src="trio-ideas.js?v=20270102-clean11" defer></script>
-<script src="features.js?v=20270102-clean11" defer></script>
-<script src="supabase-app.js?v=20270102-clean11" defer></script>
-<script src="wallet.js?v=20270102-clean11" defer></script>
-<script src="shell.js?v=20270102-clean11" defer></script>
-<script src="modern.js?v=20270102-clean11" defer></script>
-<script src="clean11.js?v=20270102-clean11" defer></script>
+<script src="ux-batch.js?v=20270102-clean12" defer></script>
+<script src="simulator.js?v=20270102-clean12" defer></script>
+<script src="app.js?v=20270102-clean12" defer></script>
+<script src="profile.js?v=20270102-clean12" defer></script>
+<script src="auth-providers.js?v=20270102-clean12" defer></script>
+<script src="dashboard.js?v=20270102-clean12" defer></script>
+<script src="triage-intel.js?v=20270102-clean12" defer></script>
+<script src="role-features.js?v=20270102-clean12" defer></script>
+<script src="trio-ideas.js?v=20270102-clean12" defer></script>
+<script src="features.js?v=20270102-clean12" defer></script>
+<script src="supabase-app.js?v=20270102-clean12" defer></script>
+<script src="wallet.js?v=20270102-clean12" defer></script>
+<script src="shell.js?v=20270102-clean12" defer></script>
+<script src="modern.js?v=20270102-clean12" defer></script>
+<script src="clean12.js?v=20270102-clean12" defer></script>
 </body>
 </html>

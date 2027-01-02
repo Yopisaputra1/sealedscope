@@ -990,11 +990,20 @@
       var n = doc.getElementById(id);
       if (n) n.addEventListener("input", paint);
     });
+    // Profile fields fill async (loadMyProfile) with no input
+    // event, and Settings is where most users land — repaint on
+    // both routes with retries so a filled pseudonym never reads
+    // as "Profile 0% complete".
+    function repaint() {
+      [0, 400, 1200, 2500].forEach(function (ms) {
+        setTimeout(paint, ms);
+      });
+    }
     global.addEventListener("hashchange", function () {
-      if (/^#\/profile/.test(global.location.hash || ""))
-        setTimeout(paint, 400);
+      if (/^#\/(profile|settings)/.test(global.location.hash || ""))
+        repaint();
     });
-    paint();
+    repaint();
   }
 
   // ===== notifications filter/search (DOM rows, honest local) =====
