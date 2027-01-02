@@ -1627,8 +1627,7 @@ html body .footer-col a{padding-block:5px}
 @media(max-width:360px){
   html body .formula-caps{grid-template-columns:1fr 1fr}
   html body .formula-ex{grid-template-columns:1fr}
-  html body .hero h1{font-size:34px!important}
-}
+ }
 /* clean8.1 corrections from screenshot review */
 @media(min-width:900px){
   html body .page-nav{width:fit-content;justify-self:center}
@@ -1646,7 +1645,7 @@ html body #sbStatus{margin:6px 0}
   html body[data-detail="1"] .wrap{padding-bottom:calc(112px + env(safe-area-inset-bottom))!important}
 }
 @media(min-width:900px){
-  html body[data-auth="signed-in"] #real-app{display:block!important}
+  html body[data-auth="signed-in"][data-page="program"] #real-app,html body[data-auth="signed-in"][data-page="admin"] #real-app,html body[data-auth="signed-in"][data-page="researcher"] #real-app{display:block!important}
   html body[data-auth="signed-in"] #sbApp{display:flex;width:100%}
   html body .hero .sub{margin-left:0!important}
   html body .page-nav{margin-inline:auto}
@@ -1745,7 +1744,7 @@ html body footer.site-footer{margin-top:64px!important;padding:32px 0 24px;borde
 @media(max-width:640px){
  html body .wrap{padding-bottom:calc(104px + env(safe-area-inset-bottom))!important}
  html body[data-auth="signed-in"] .wrap{padding-bottom:40px!important}
- html body .bottom-nav{position:fixed;left:12px;right:12px;bottom:calc(10px + env(safe-area-inset-bottom));z-index:85;display:grid;grid-template-columns:repeat(5,1fr);gap:4px;padding:6px;background:rgba(18,27,42,.97);border:1px solid var(--line-2);border-radius:20px}
+ html body .bottom-nav{position:sticky;left:12px;right:12px;margin-top:32px;bottom:calc(10px + env(safe-area-inset-bottom));z-index:85;display:grid;grid-template-columns:repeat(5,1fr);gap:4px;padding:6px;background:rgba(18,27,42,.97);border:1px solid var(--line-2);border-radius:20px}
  html body[data-auth="signed-in"] .bottom-nav{display:none!important}
  html body .bottom-nav a{min-height:48px;display:flex;align-items:center;justify-content:center;border-radius:14px;color:var(--muted);text-decoration:none;font-size:12px;font-weight:750}
  html body .bottom-nav a.on{background:rgba(94,234,212,.16);color:var(--accent)}
@@ -1798,7 +1797,7 @@ html body .cta-primary,html body .cta-secondary{height:52px;min-height:52px;max-
  html body .acts button{width:100%;min-width:0;flex:none}
 }
 
-/* clean10: mobile top container — header/banner/hero one aligned column.
+/* Mobile top container — header/banner/hero one aligned column.
    Fixes gutter mismatch (14px wrap vs clamp gutter header) that inset
    the header, centered hero text, and wrapping formula. */
 @media(max-width:899px){
@@ -1811,19 +1810,10 @@ html body .cta-primary,html body .cta-secondary{height:52px;min-height:52px;max-
  html body .topbar-actions{margin-left:auto;gap:8px;flex:none;display:flex;align-items:center}
  html body .header-signin{min-height:44px;padding:0 16px!important;display:inline-flex;align-items:center;justify-content:center;font-size:14px}
  html body .mode-bar{margin:12px 0 0!important;padding:10px 12px;border-left-width:3px;border-radius:12px;font-size:12.5px;line-height:1.5;text-wrap:balance;box-sizing:border-box}
- html body .hero,html body[data-page="home"] .hero{text-align:left!important;padding:24px 0 16px!important;margin-inline:0;max-width:none}
- html body .hero h1{font-size:36px!important;line-height:1.1;max-width:16ch}
- html body:not([data-page="home"]) .hero h1{font-size:32px!important;max-width:24ch}
- html body .hero .sub{font-size:16px;line-height:1.6;margin:12px 0 0!important;max-width:60ch}
  html body .formula{width:100%;box-sizing:border-box;padding:18px;text-align:left}
- html body .formula-main{display:block;font-size:21px;white-space:nowrap;letter-spacing:-.01em}
- html body .home-cta{justify-content:stretch;margin:16px 0 24px}
 }
 @media(max-width:640px){
- html body .wrap{padding-inline:16px!important;padding-bottom:calc(112px + env(safe-area-inset-bottom))!important}
- html body[data-auth="signed-in"] .wrap{padding-bottom:calc(40px + env(safe-area-inset-bottom))!important}
  html body .bottom-nav{left:12px;right:12px;bottom:calc(10px + env(safe-area-inset-bottom))}
- html body .hero h1{font-size:34px!important}
  html body .formula-caps{grid-template-columns:repeat(4,minmax(0,1fr))}
  html body .formula-ex{grid-template-columns:1fr 1fr}
 }
@@ -1833,43 +1823,208 @@ html body .cta-primary,html body .cta-secondary{height:52px;min-height:52px;max-
  html body .logo{font-size:15px!important}
  html body .brand-mark{width:28px!important;height:28px!important}
  html body .header-signin{padding:0 12px!important;font-size:13px}
- html body .hero h1{font-size:31px!important}
- html body .formula-main{font-size:18px}
  html body .formula-caps{grid-template-columns:repeat(2,minmax(0,1fr))}
  html body .formula-ex{grid-template-columns:1fr}
 }
 @media(max-width:899px){html body .topbar{align-self:stretch;width:calc(100% + 32px)}}
 @media(max-width:360px){html body .topbar{width:calc(100% + 28px)}}
 
-/* clean10 login app shell: queue first, no marketing wall */
-html body #tiDashboard{display:none!important}
-html body .app-actions{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0}
-html body .app-action{display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border:1px solid var(--line);border-radius:999px;color:var(--text);text-decoration:none;font-weight:650}
-html body .app-action.primary{background:var(--accent);color:#06251f;border-color:transparent}
-html body .workflow-buckets{display:grid;grid-template-columns:1fr;gap:12px}
-html body .workflow-bucket{border:1px solid var(--line);border-radius:16px;padding:14px;background:var(--card-2);min-width:0}
-html body .workflow-bucket.is-now{border-color:var(--accent)}
-html body .queue-row{display:flex;justify-content:space-between;gap:12px;width:100%;text-align:left;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--text);margin-top:8px;box-sizing:border-box}
-html body .queue-main{display:grid;gap:4px;min-width:0}html body .queue-main b,html body .queue-main small{overflow-wrap:anywhere}
-html body .queue-meta{flex:none;color:var(--muted);font-size:12.5px;text-align:right;max-width:42%}
-html body .queue-empty{color:var(--muted);margin:8px 0 0}
-html body #sbApp{min-width:0}html body #sbApp>*{min-width:0;max-width:100%}
-html body .settings-nav a.on{background:var(--accent);color:#06251f;border-color:transparent}
+/* ================= clean11 system (2027-01-02) =================
+   One system, not patches: 16px body, clear heading scale, 8pt
+   spacing, few flat cards, one job per screen. Signed-in workspace
+   is tabs (Act now / Reports / Projects / Overview) built by
+   clean11.js; long lists live in their tab or a closed fold. */
+:root{--bg:#0b1019;--bg-2:#0f1622;--card:#121b2a;--card-2:#182338;
+ --ink:#f5f8fc;--muted:#c7d2e0;--faint:#a9b8ca;--line:#24344c;--line-2:#354a68;
+ --accent:#5eead4;--accent-ink:#05231c;--shell-max:1180px;--radius:16px;
+ --radius-sm:12px;--radius-md:16px;--gutter:clamp(16px,3vw,32px)}
+html body{font-size:16px;line-height:1.6;background:var(--bg)}
+html body .wrap{max-width:1180px!important;padding-inline:var(--gutter)!important}
+html body p,html body li{font-size:16px}
+html body .hint,html body .note{font-size:15.5px;line-height:1.6;color:var(--muted)}
+html body .hint.small,html body .small{font-size:14.5px}
+html body h2{font-size:28px;line-height:1.2;letter-spacing:-.02em}
+html body h3{font-size:20px;line-height:1.3;letter-spacing:-.01em;margin:0 0 12px}
+html body h4{font-size:16px;margin:0 0 8px}
+html body button{font-size:16px;min-height:48px}
+html body input,html body select,html body textarea{font-size:16px;min-height:48px;padding:12px 14px}
+html body label{font-size:15.5px;margin:16px 0 6px}
+html body .chip{font-size:14.5px;min-height:40px}
+html body .box,html body .card{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:24px!important;box-shadow:none}
+html body section{margin-top:24px}
+
+/* shell */
+html body .topbar{position:sticky;top:0;z-index:80;background:rgba(11,16,25,.95);backdrop-filter:blur(14px);border-bottom:1px solid var(--line)}
+html body .mode-bar{margin:16px 0 0!important;padding:8px 16px;font-size:13.5px;border-radius:12px}
+html body .hero{padding:32px 0 16px!important}
+html body .hero h1{font-size:52px;line-height:1.08;letter-spacing:-.03em;max-width:16ch}
+html body:not([data-page="home"]) .hero h1{font-size:40px;max-width:28ch}
+html body .hero .sub{font-size:17.5px;line-height:1.6;max-width:62ch}
+html body footer.site-footer{margin-top:64px!important;padding:32px 0 24px}
+
+/* workspace tabs */
+html body #real-app{border:0;background:transparent;padding:0!important}
+html body .ws-who{margin:0 0 8px;font-size:15px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+html body .ws-tabs{position:sticky;top:73px;z-index:60;display:flex;gap:6px;padding:6px;margin:16px 0 24px;background:rgba(18,27,42,.97);border:1px solid var(--line);border-radius:16px;overflow-x:auto;scrollbar-width:none}
+html body .ws-tabs::-webkit-scrollbar{display:none}
+html body .ws-tab{flex:1 1 0;min-width:0;min-height:48px;padding:10px 8px;border:0;border-radius:12px;background:transparent;color:var(--muted);font-weight:750;white-space:nowrap}
+html body .ws-tab.on{background:var(--accent);color:var(--accent-ink)}
+html body .ws-pane{display:grid;gap:24px;align-content:start;min-width:0}
+html body .ws-pane[hidden]{display:none}
+html body .ws-pane>*{min-width:0;margin-top:0}
+
+/* Act now */
+html body .workflow-panel{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:24px}
+html body .workflow-head{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+html body .workflow-head h3{margin:0}
+html body .app-actions{display:flex;flex-wrap:wrap;gap:8px;margin:16px 0 24px}
+html body .app-action{display:inline-flex;align-items:center;min-height:48px;padding:0 20px;border:1px solid var(--line-2);border-radius:999px;color:var(--ink);text-decoration:none;font-weight:750;font-size:15.5px}
+html body .app-action.primary{background:var(--accent);color:var(--accent-ink);border-color:transparent}
+html body .workflow-buckets{display:grid;gap:16px}
+html body .workflow-bucket{background:var(--bg-2);border:1px solid var(--line);border-radius:16px;padding:20px;min-width:0}
+html body .workflow-bucket.is-now{border-color:rgba(94,234,212,.55)}
+html body .workflow-bucket h4,html body .workflow-fold>summary{font-size:17px;font-weight:800;display:flex;align-items:center;gap:8px;cursor:pointer;list-style:none}
+html body .workflow-fold>summary::-webkit-details-marker{display:none}
+html body .workflow-fold>summary::after{content:"+";margin-left:auto;color:var(--muted);font-size:20px}
+html body .workflow-fold[open]>summary::after{content:"–"}
+html body .workflow-folds{display:grid;gap:16px}
+html body .queue-row{display:flex;justify-content:space-between;gap:16px;width:100%;text-align:left;padding:16px;border:1px solid var(--line);border-radius:14px;background:var(--card);color:var(--ink);margin-top:12px;box-sizing:border-box;min-height:0}
+html body .queue-main{display:grid;gap:4px;min-width:0}
+html body .queue-main b{font-size:16px;overflow-wrap:anywhere}
+html body .queue-main small{font-size:14.5px;color:var(--muted);overflow-wrap:anywhere;line-height:1.5}
+html body .queue-meta{flex:none;color:var(--muted);font-size:14px;text-align:right;max-width:38%}
+html body .queue-more{width:100%;margin-top:12px;background:transparent;border:1px dashed var(--line-2);color:var(--accent);font-weight:750}
+html body .queue-empty{color:var(--muted);margin:12px 0 0}
+html body .ws-stats{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:24px}
+html body .ws-stats-title{margin:0 0 16px}
+html body .profile-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
+html body .stat{background:var(--bg-2);border:1px solid var(--line);border-radius:16px;padding:16px;min-width:0}
+html body .stat b{font-size:24px;line-height:1.2;display:block;overflow-wrap:anywhere}
+html body .stat span{font-size:12.5px;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;font-weight:750}
+
+/* reports / queue / projects panes */
+html body #sbReportsBlock,html body #sbDashboard,html body #sbProgramProjects{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:24px}
+html body .dashboard{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:24px}
+html body .sb-reports{display:grid;gap:12px;margin:16px 0;max-height:none;overflow:visible}
+html body .sb-report,html body .sb-admin-row{background:var(--bg-2);border:1px solid var(--line);border-radius:14px;padding:16px;min-width:0;max-width:100%;flex-wrap:wrap}
+html body .row-title{font-size:16px}
+html body .row-sub{font-size:14px;color:var(--muted)}
+html body .filter-chips{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+html body details.fold{border-top:1px solid var(--line);padding:4px 0;margin-top:16px}
+html body details.fold>summary{min-height:52px;display:flex;align-items:center;font-size:16.5px;font-weight:750;cursor:pointer}
+html body .ws-fold{background:var(--bg-2);border:1px solid var(--line);border-radius:16px;padding:8px 20px 16px;margin-top:16px}
+html body .ws-fold>summary{min-height:52px}
+html body .managed-triage{background:transparent;border:0;padding:8px 0 0}
+html body .chat-thread{max-height:480px;overflow:auto;display:grid;gap:12px}
+html body .msg{font-size:15.5px;border-radius:16px;padding:12px 16px}
+
+/* public: home / projects / detail */
+html body .formula{border:1px solid var(--line-2);background:var(--card);border-radius:20px;padding:24px}
+html body .formula-main{font-size:clamp(20px,5.5vw,26px);white-space:normal;overflow-wrap:anywhere}
+html body .home-cta{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin:8px 0 32px}
+html body .cta-primary,html body .cta-secondary{min-height:52px;padding:14px 24px;border-radius:999px;font-weight:800;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;font-size:16px}
+html body .cta-primary{background:var(--accent);color:var(--accent-ink)}
+html body .cta-secondary{border:1px solid var(--line-2);color:var(--ink);background:var(--card)}
+html body .ti-home{padding:24px!important}
+html body .project-feed{display:grid!important;gap:16px;grid-template-columns:1fr}
+html body .project-row{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:20px}
+html body .project-detail{display:grid;gap:24px}
+html body .project-tabs{display:flex;gap:6px;overflow-x:auto;padding:6px;background:var(--card);border:1px solid var(--line);border-radius:16px;scrollbar-width:none}
+html body .project-tab{flex:1 0 auto;border:0;background:transparent;border-radius:12px;min-height:48px;padding:10px 16px;color:var(--muted);font-weight:750}
+html body .project-tab.on{background:var(--accent);color:var(--accent-ink)}
+html body .feed-toolbar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:16px 0}
+
+html body .ws-status-quiet{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+html body .ws-stats .profile-stats:empty{display:none}
+html body .ws-pane>details.fold{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:8px 24px 16px;margin-top:0}
+html body #sbOwnerTools .btn-row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+html body .vault-controls input{width:100%;min-width:0}
+html body .vault-controls .acts{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+html body[data-auth="signed-in"] .hero{padding:24px 0 8px!important}
+html body[data-auth="signed-in"] .hero h1{font-size:36px!important}
+html body[data-auth="signed-in"] .hero .sub{font-size:16.5px}
+html body[data-auth="signed-in"] #sbStatus{margin:0;font-size:14.5px}
+html body .check-row{justify-content:flex-start;text-align:left}
+html body .welcome-steps{display:grid;gap:12px;padding:0;list-style:none}
+html body .welcome-steps li{background:var(--bg-2);border:1px solid var(--line);border-radius:14px;padding:16px;display:grid;gap:4px}
+@media(min-width:900px){html body .welcome-steps{grid-template-columns:1fr 1fr}}
+/* settings: sidebar + one panel */
+html body #profile-page{max-width:980px;margin-inline:auto;width:100%}
+html body .settings-nav{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 24px}
+html body .settings-nav a{min-height:48px;display:inline-flex;align-items:center;padding:10px 18px;border:1px solid var(--line);border-radius:999px;color:var(--muted);text-decoration:none;font-weight:750;font-size:15.5px}
+html body .settings-nav a.on{background:var(--accent);color:var(--accent-ink);border-color:transparent}
 html body .settings-panel{min-width:0}
-html body #auditor-panel{display:flex;flex-direction:column;gap:12px}
-html body #auditor-panel .auditor-grant{order:-1}
-@media(min-width:641px) and (max-width:1099px){
- html body .workflow-buckets{grid-template-columns:1fr 1fr}
- html body .workflow-bucket.is-now{grid-column:1/-1}
+@media(min-width:900px){
+ html body #sbProfile{display:grid;grid-template-columns:220px minmax(0,1fr);gap:8px 32px;align-items:start}
+ html body .settings-nav{flex-direction:column;flex-wrap:nowrap;position:sticky;top:96px;margin:0}
+ html body .settings-nav a{border-radius:12px;justify-content:flex-start}
+ html body #sbProfile>.hint{grid-column:2}
+ html body .settings-panel{grid-column:2;grid-row:2}
+ html body .settings-nav{grid-row:1/span 3}
+ html body #sbProfile>.hint{grid-row:1}
+ html body .workflow-buckets{grid-template-columns:1fr!important}
+ html body .workflow-bucket.is-now{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;align-items:start}
+ html body .workflow-bucket.is-now>h4{grid-column:1/-1}
+ html body .workflow-bucket.is-now .queue-row{flex-direction:column;margin-top:0;height:100%}
+ html body .workflow-bucket.is-now .queue-meta{max-width:none;text-align:left}
+ html body .workflow-bucket.is-now .queue-more{grid-column:1/-1;margin-top:0}
+ html body .workflow-folds{grid-template-columns:1fr 1fr}
+ html body .project-feed{grid-template-columns:repeat(3,minmax(0,1fr))}
+ html body .project-detail{grid-template-columns:minmax(0,1fr) 360px;align-items:start}
+ html body .project-aside{position:sticky;top:96px}
+ html body #auditor-panel{max-width:860px;margin-inline:auto;width:100%}
 }
-@media(min-width:1100px){
- html body .workflow-buckets{grid-template-columns:repeat(3,minmax(0,1fr))}
- html body .queue-row{flex-direction:column}html body .queue-meta{max-width:none;text-align:left}
+/* tablet: two columns where it helps */
+@media(min-width:641px) and (max-width:899px){
+ html body .workflow-folds{grid-template-columns:1fr 1fr}
+ html body .workflow-bucket.is-now{display:grid;grid-template-columns:1fr 1fr;gap:12px;align-items:start}
+ html body .workflow-bucket.is-now>h4{grid-column:1/-1}
+ html body .workflow-bucket.is-now .queue-row{flex-direction:column;margin-top:0;height:100%}
+ html body .workflow-bucket.is-now .queue-meta{max-width:none;text-align:left}
+ html body .project-feed{grid-template-columns:1fr 1fr}
+ html body .profile-stats{grid-template-columns:repeat(3,minmax(0,1fr))}
+ html body .hero h1{font-size:44px}
+}
+/* mobile */
+@media(max-width:899px){
+ html body .page-nav{display:none}
+ html body .page-nav.nav-open{display:flex;flex-direction:column;align-items:stretch;position:absolute;top:72px;left:16px;right:16px;background:var(--card);border:1px solid var(--line-2);border-radius:18px;padding:10px;z-index:90}
+ html body .header-create{display:none}
+ html body .hero{padding:24px 0 16px!important}
+ html body .hero h1{font-size:38px!important}
+ html body:not([data-page="home"]) .hero h1{font-size:34px!important}
+ html body .box,html body .card{padding:20px!important}
+ html body .ws-tabs{top:65px}
 }
 @media(max-width:640px){
- html body .queue-row{flex-direction:column}html body .queue-meta{max-width:none;text-align:left}
- html body .app-action{flex:1 1 140px;justify-content:center}
+ html body .wrap{padding-bottom:calc(120px + env(safe-area-inset-bottom))!important}
+ html body footer.site-footer{padding-bottom:calc(24px + env(safe-area-inset-bottom))}
+ html body .bottom-nav{position:sticky;left:12px;right:12px;margin-top:32px;bottom:calc(10px + env(safe-area-inset-bottom));z-index:85;display:grid;grid-template-columns:repeat(5,1fr);gap:4px;padding:6px;background:rgba(15,22,34,.97);border:1px solid var(--line-2);border-radius:20px}
+ html body[data-auth="signed-in"] .bottom-nav{display:none!important}
+ html body .bottom-nav a{min-height:48px;display:flex;align-items:center;justify-content:center;border-radius:14px;color:var(--muted);text-decoration:none;font-size:13px;font-weight:750}
+ html body .bottom-nav a.on{background:rgba(94,234,212,.16);color:var(--accent)}
+ html body .hero h1{font-size:36px!important}
+ html body .home-cta{display:grid;grid-template-columns:1fr}
+ html body .home-cta>*{width:100%;min-width:0}
+ html body .queue-row{flex-direction:column}
+ html body .queue-meta{max-width:none;text-align:left}
+ html body .app-actions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+ html body .app-action{justify-content:center;padding:0 6px;font-size:14px;text-align:center}
+ html body .app-action.primary{grid-column:1/-1;font-size:16px;min-height:52px}
+ html body .ws-tab{font-size:14.5px}
+ html body .profile-stats{grid-template-columns:1fr 1fr}
+ html body .workflow-panel,html body .ws-stats,html body #sbReportsBlock,html body #sbDashboard,html body #sbProgramProjects{padding:20px}
+ html body .project-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));overflow:visible}
+ html body .project-tab{min-width:0;padding:10px 4px;font-size:14px}
  html body .settings-nav{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
  html body .settings-nav a{justify-content:center}
+ html body .acts{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:8px;width:100%}
+ html body .acts>*{min-width:0!important;width:100%;box-sizing:border-box;white-space:normal}
 }
-@media(max-width:899px){html body .acts{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:8px;width:100%}html body .acts>*{min-width:0!important;width:100%;box-sizing:border-box;white-space:normal}}
+@media(max-width:360px){
+ html body .hero h1{font-size:32px!important}
+ html body .formula-caps{grid-template-columns:1fr 1fr}
+ html body .formula-ex{grid-template-columns:1fr}
+ html body .profile-stats{grid-template-columns:1fr 1fr}
+}
+

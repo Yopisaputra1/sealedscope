@@ -61,3 +61,23 @@ Project Owner replaces Hunter. The UI warns approvers about this.
 Multi-role membership (user + project + role, with its own RLS and
 cross-project/self-grant tests) is the planned fix; it is not faked in
 the frontend.
+
+## clean11 workspace (2027-01-02)
+
+- Signed-in workspace is tabs, one job per screen (`frontend/clean11.js`
+  moves existing nodes only; ids/listeners/data flow untouched):
+  Act now (You act now ≤3 + primary action + At a glance numbers),
+  Reports/Queue, Projects (Owner), Overview. Waiting/Done and long
+  secondary surfaces (managed triage, decision tools, create/assign/
+  invite forms) are closed folds with counts.
+- True duplicates are removed from the DOM at runtime, not CSS-hidden:
+  role workspace title, Hunter submit hint, Owner program note.
+- Settings is sidebar + exactly one panel; the workspace never renders
+  on settings/profile/notifications/disputes routes.
+- Body 16px, headings 20/28/36–52, 8pt spacing, flat cards, mint accent
+  on navy. Queue cards: 1 column phone, 2 tablet, 3 desktop. Project
+  feed: 1/2/3. Detail: two columns with sticky summary ≥900px.
+- Code hygiene: superseded clean10 app-shell CSS deleted, clean11 rules
+  live in one section at the end of `styles.css`; older layers remain
+  only where behavior tests lock their cascade. Marker
+  `20270102-clean11`, `frontend/` mirrored byte-identical to `docs/`.

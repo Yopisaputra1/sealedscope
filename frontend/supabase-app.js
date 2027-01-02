@@ -3110,8 +3110,7 @@
     if (!mount || !D || !me || !D.workflowSummary) return;
     mount.hidden = false; mount.textContent = "";
     const head = el("div", "workflow-head");
-    head.appendChild(el("h3", null, "Workflow — next actions"));
-    head.appendChild(el("span", "simtag", roleLabel[me.role] || me.role));
+    head.appendChild(el("h3", null, "Next actions"));
     mount.appendChild(head);
     const sum = D.workflowSummary(reports, me.role, disputesByReport, Date.now(), me.id);
     const actions = el("div", "app-actions");
@@ -3136,13 +3135,31 @@
         (terminal ? "Terminal · " : item.workflow.canAct ? "You · " : item.workflow.actor + " · ") + item.workflow.deadlineText);
       b.append(main, meta); b.onclick=()=>{ if(item.report.id) openReport(item.report.id); }; return b;
     };
+    // clean11: Act now is one short list (max 3). Waiting/Done are
+    // closed folds with counts — the full list lives in its tab.
     const bucket = (title, items, empty, terminal) => {
-      const box = el("section", "workflow-bucket" + (title==="You act now"?" is-now":""));
+      const box = el("section", "workflow-bucket is-now");
       const h = el("h4", null, title + " "); h.appendChild(el("span","chip-count",String(items.length))); box.appendChild(h);
       if (!items.length) box.appendChild(el("p","queue-empty",empty));
-      items.slice(0,5).forEach(x=>box.appendChild(rowFor(x,terminal)));
-      if (items.length>5) box.appendChild(el("p","hint small","+"+(items.length-5)+" more in the list below."));
+      items.slice(0,3).forEach(x=>box.appendChild(rowFor(x,terminal)));
+      if (items.length>3) {
+        const more = el("button", "queue-more", "+" + (items.length-3) + " more — open the full list");
+        more.type = "button"; box.appendChild(more);
+      }
       return box;
+    };
+    const foldBucket = (title, items, empty, terminal) => {
+      const d = el("details", "workflow-bucket workflow-fold");
+      const s = el("summary", null, title + " ");
+      s.appendChild(el("span","chip-count",String(items.length)));
+      d.appendChild(s);
+      if (!items.length) d.appendChild(el("p","queue-empty",empty));
+      items.slice(0,5).forEach(x=>d.appendChild(rowFor(x,terminal)));
+      if (items.length>5) {
+        const more = el("button", "queue-more", "+" + (items.length-5) + " more — open the full list");
+        more.type = "button"; d.appendChild(more);
+      }
+      return d;
     };
     let youItems = sum.you.slice();
     if (me.role === "program") {
@@ -3153,8 +3170,10 @@
     if (!reports.length && !myProjects.length && !youItems.length)
       youItems=[{report:{id:"",title:me.role==="program"?"Create your first project":me.role==="admin"?"Wait for project assignment":"Submit your first sealed report"},workflow:{label:"Start",next:me.role==="admin"?"A Project Owner assigns you to a project":"Use the primary action above",canAct:me.role!=="admin",actor:me.role==="admin"?"Project Owner":"You",deadlineText:"none"}}];
     grid.appendChild(bucket("You act now", youItems, "Nothing needs you right now.", false));
-    grid.appendChild(bucket("Waiting on others", sum.waiting, "Nothing waiting on anyone else.", false));
-    grid.appendChild(bucket("Done", sum.done, "Nothing closed yet.", true));
+    const folds = el("div", "workflow-folds");
+    folds.appendChild(foldBucket("Waiting on others", sum.waiting, "Nothing waiting on anyone else.", false));
+    folds.appendChild(foldBucket("Done", sum.done, "Nothing closed yet.", true));
+    grid.appendChild(folds);
     mount.appendChild(grid);
   }
   // Report detail stepper: Submitted → Triage → Decision →
