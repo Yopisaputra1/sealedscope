@@ -4,9 +4,10 @@ let pass=0,fail=0;
 const ok=(c,m)=>{c?pass++:(fail++,console.log("FAIL",m));};
 const base={status:"active",submissions_open:true,vault_address:"0x1",safe_harbor:"yes",sla_days:7,tier_caps:[0,100,500,2000,10000]};
 const mk=(o)=>Object.assign({},base,o);
-// 0/1 project: no controls at all
+// 0 projects: no controls; 1 project: search/sort/view only (clean16)
 ok(!D.facetVisibility([]).controls,"empty no controls");
-ok(!D.facetVisibility([mk({id:"1"})]).controls,"one project no controls");
+const v1=D.facetVisibility([mk({id:"1"})],new Set());
+ok(v1.controls&&!v1.anyFacet&&!Object.values(v1.chips).some(Boolean),"one project: controls, no facets/chips (clean16)");
 // uniform list: search only, zero "any" facets, zero chips
 const uni=[mk({id:"1",slug:"a"}),mk({id:"2",slug:"b"}),mk({id:"3",slug:"c"})];
 const vu=D.facetVisibility(uni,new Set());

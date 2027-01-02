@@ -2687,3 +2687,113 @@ html body .lb-empty .empty-cta-row{justify-content:flex-start}
  html body .footer-brand{display:grid;gap:8px;justify-items:start}
  html body .footer-brand .brand{display:inline-flex;align-items:center;gap:8px}
 }
+
+/* ===== clean16 (2027-01-02) — live clean15 evidence package fixes.
+   Root cause of several mobile defects: a long cascade chunk sits
+   inside an unclosed @media(min-width:760px), so its component
+   rules (app-actions, rc-checks, check-row, login-roles) never
+   reached phones. This layer re-declares those components for all
+   widths instead of unleashing 1,300 lines onto mobile. */
+/* header: hamburger always on-screen ≤899 (role + auditor shots).
+   Brand may shrink, actions shrink, wallet pill leaves the bar on
+   phones (profile menu / auditor decrypt still connect), toggle
+   is a fixed 44px target with a real ≡ glyph. */
+@media(max-width:899px){
+ html body .topbar{flex-wrap:wrap}
+ html body .topbar-row{flex:1 1 100%;width:100%;min-width:0;flex-wrap:nowrap;gap:8px}
+ html body .brand{flex:0 1 auto;min-width:0;overflow:hidden}
+ html body .brand .logo{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+ html body .topbar-actions{flex:0 1 auto;min-width:0;margin-left:auto;gap:6px}
+ html body .nav-toggle{flex:none;width:44px;height:44px;margin-left:0;padding:0;
+  display:inline-flex;align-items:center;justify-content:center}
+ html body .nav-toggle .ic,html body .nav-toggle svg{width:20px;height:20px;flex:none}
+ html body .notif-bell,html body .profile-avatar{flex:none;width:40px;height:40px}
+ html body .page-nav{flex:1 1 100%;min-width:0}
+}
+@media(max-width:640px){
+ html body .wallet-topbar{display:none!important}
+ html body .header-signin{flex:none;white-space:nowrap}
+}
+/* Next actions: real pill buttons with gaps, never concatenated */
+html body .app-actions{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 16px}
+html body .app-action{display:inline-flex;align-items:center;justify-content:center;
+ min-height:48px;padding:0 18px;border:1px solid var(--line-2);border-radius:999px;
+ color:var(--ink);text-decoration:none;font-weight:750;font-size:15px;text-align:center}
+html body .app-action.primary{background:var(--accent);color:var(--accent-ink);border-color:transparent}
+@media(max-width:640px){
+ html body .app-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+ html body .app-action{padding:0 8px;font-size:14px;white-space:normal;line-height:1.3}
+ html body .app-action.primary{grid-column:1/-1;font-size:16px;min-height:52px}
+}
+/* verify checklist: chips wrap with gaps, never concatenated */
+html body .rc-checks{display:flex;flex-wrap:wrap;gap:8px;align-items:center;
+ border:1px solid var(--line);border-radius:12px;padding:12px 16px;
+ background:var(--card-2);font-size:13.5px;color:var(--muted)}
+html body .rc-checks b{color:var(--ink);flex:1 1 100%}
+html body .rc-checks span{border:1px solid var(--line-2);border-radius:999px;
+ padding:4px 10px;white-space:normal;line-height:1.35}
+/* checkbox rows (API scopes): box + label side by side, left aligned */
+html body label.check-row{display:flex;justify-content:flex-start;align-items:flex-start;
+ gap:12px;text-align:left;cursor:pointer;margin:10px 0}
+html body label.check-row>input[type="checkbox"],
+html body label.check-row>input[type="radio"]{
+ width:18px;height:18px;min-height:0;flex:none;margin:2px 0 0;padding:0;accent-color:var(--accent)}
+html body label.check-row>span{flex:1;min-width:0;text-align:left}
+/* signup role picker: stacked rows on phones, no clipped helper */
+html body .login-roles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+html body .login-role{min-width:0;overflow:hidden}
+@media(max-width:640px){
+ html body .login-roles{grid-template-columns:1fr;border-radius:16px;padding:6px}
+ html body .login-role{display:flex;flex-direction:row;justify-content:space-between;
+  align-items:center;gap:12px;padding:12px 14px;text-align:left;border-radius:12px;
+  white-space:normal;line-height:1.3}
+ html body .login-role::after{text-align:right;font-size:12.5px;min-width:0}
+}
+/* opportunities controls: search is a 48px field, never an oval;
+   sort + view share the next row on phones, one row ≥641. */
+html body #sbProjectControls{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:16px 0}
+html body #sbProjectControls[hidden]{display:none!important}
+html body #sbProjectSearch{flex:1 1 100%;width:100%;min-width:0;height:48px;min-height:48px;
+ border-radius:14px;padding-inline:16px;box-sizing:border-box}
+html body #sbProjectSort{flex:1 1 auto;min-width:0;height:48px;border-radius:14px}
+html body #sbProjectControls .view-toggle{display:flex;flex:none;gap:4px}
+html body #sbProjectControls .view-toggle .chip{min-height:48px;padding-inline:18px}
+html body #sbProjectFiltersBtn{min-height:48px}
+@media(min-width:641px){
+ html body #sbProjectSearch{flex:1 1 220px;width:auto}
+ html body #sbProjectSort{flex:0 0 auto}
+}
+@media(max-width:760px){
+ /* phones render grid cards; the Grid/Table toggle would lie */
+ html body #sbProjectControls .view-toggle{display:none!important}
+}
+/* clean16 iteration 2 (screenshot QA): toolbar is a row again
+   (column direction turned flex-basis:100% into oval height),
+   logo fits 320, queue rows stay inside their bucket. */
+html body #sbProjectControls{flex-direction:row}
+html body .workflow-bucket,html body .workflow-panel{min-width:0}
+html body .queue-row{max-width:100%;box-sizing:border-box;min-width:0}
+html body .queue-main,html body .queue-meta{min-width:0;overflow-wrap:anywhere}
+html body .project-card-who{min-width:0}
+html body .project-card-who b{overflow-wrap:anywhere}
+@media(max-width:480px){
+ html body .brand-mark{width:28px!important;height:28px!important}
+ html body .brand .logo,html body .logo{font-size:15px!important}
+ html body .brand{gap:6px}
+ html body .header-signin{padding:8px 12px!important}
+}
+@media(max-width:360px){
+ html body .brand .logo,html body .logo{font-size:14px!important}
+ html body .topbar-row{gap:6px}
+ html body .topbar-actions{gap:4px}
+}
+/* clean16 iteration 3: queue title wraps as words (pill drops
+   below on narrow), brand never ellipsizes, card title wraps. */
+html body .row-head{flex-wrap:wrap}
+html body .row-head b{flex:1 1 140px;min-width:0;overflow-wrap:break-word}
+html body .queue-main{overflow-wrap:break-word}
+html body .project-card-who b{white-space:normal;overflow:visible;text-overflow:clip}
+@media(max-width:480px){
+ html body .brand{flex:none}
+ html body .topbar-actions{flex:none}
+}

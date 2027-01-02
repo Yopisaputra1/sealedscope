@@ -2112,11 +2112,21 @@
   let projectView = "table";
   let projectFiltersOpen = false;
   try { projectView = window.localStorage.getItem("sealedscope.projectView") === "grid" ? "grid" : "table"; } catch (e) {}
+  // clean16: phones always get grid cards (the table head is hidden
+  // there, so a "Table" toggle over card rows lied). The stored
+  // preference applies again at tablet/desktop widths.
+  function effectiveProjectView() {
+    try {
+      if (window.matchMedia("(max-width:760px)").matches) return "grid";
+    } catch (e) {}
+    return projectView;
+  }
   function paintViewToggle() {
+    const eff = effectiveProjectView();
     [["sbViewGrid","grid"],["sbViewTable","table"]].forEach(([id,v])=>{
       const b=$(id); if(!b) return;
-      b.classList.toggle("on", projectView===v);
-      b.setAttribute("aria-pressed", projectView===v ? "true" : "false");
+      b.classList.toggle("on", eff===v);
+      b.setAttribute("aria-pressed", eff===v ? "true" : "false");
     });
   }
   function renderProjects() {
@@ -2127,7 +2137,7 @@
     const list=$("sbProjects"); if(!list)return;
     renderProjectStats(); paintViewToggle();
     list.textContent="";
-    list.classList.toggle("project-table-wrap", projectView==="table");
+    list.classList.toggle("project-table-wrap", effectiveProjectView()==="table");
     const D=window.SealedScopeDashboard;
     // Dense like Immunefi: facet selects/chips only when they can
     // split the list; a uniform directory shows search + sort only,
@@ -2162,7 +2172,7 @@
     const ctl=$("sbProjectControls"); if(ctl)ctl.hidden=!vis.controls;
     const facetRow=$("sbProjectFacets");
     const filtersBtn=$("sbProjectFiltersBtn");
-    if(filtersBtn){filtersBtn.hidden=!vis.controls;
+    if(filtersBtn){filtersBtn.hidden=!vis.controls||(!vis.anyFacet&&!vis.chips.all);
       filtersBtn.setAttribute("aria-expanded",projectFiltersOpen?"true":"false");
       filtersBtn.classList.toggle("on",projectFiltersOpen);}
     const statsEl=$("sbProjectStats"); if(statsEl) statsEl.hidden=projects.length<4;
@@ -2180,7 +2190,7 @@
     if(!filtered.length) list.appendChild(el("p","empty-state",projects.length
       ? "No projects match these filters. Clear the search or pick another filter."
       : "No active projects yet. A Project Owner can list the first project after login."));
-    if(projectView==="table" && shown.length){
+    if(effectiveProjectView()==="table" && shown.length){
       const tbl=el("div","project-table"); tbl.setAttribute("role","table");
       tbl.setAttribute("aria-label","Programs");
       const head=el("div","project-table-head");
@@ -2516,6 +2526,10 @@
       try{window.localStorage.setItem("sealedscope.projectView",v);}catch(e){}
       renderProjects();};
   });
+  try {
+    window.matchMedia("(max-width:760px)")
+      .addEventListener("change", renderProjects);
+  } catch (e) {}
   const lbSortEl = $("sbLeaderboardSort");
   if (lbSortEl) lbSortEl.addEventListener("change", renderLeaderboard);
   document.querySelectorAll("[data-project-filter]").forEach(chip => {
@@ -3199,7 +3213,7 @@
         // the real destination — never a dead click.
         const a = item.action || {};
         if (a.hash) { location.hash = a.hash; return; }
-        const C = window.SealedScopeClean15 || window.SealedScopeClean14;
+        const C = window.SealedScopeClean16 || window.SealedScopeClean15;
         if (C && C.go) C.go(a.tab || "reports", a.fold || null,
           a.focus || null);
       }; return b;

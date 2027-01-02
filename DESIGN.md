@@ -130,3 +130,22 @@ the frontend.
   #5eead4 removed). `clean15.js` (`SealedScopeClean15`, one-release
   Clean14 alias), marker `20270102-clean15`, QA
   `.e2e/qa-clean15.js` → `.e2e/shots-clean15/`, mirror identical.
+
+## clean16 (2027-01-02, live clean15 evidence package)
+- Root cause: a long cascade chunk sits inside an unclosed
+  `@media(min-width:760px)`, so app-actions / rc-checks / check-row /
+  login-roles rules never reached phones. Clean16 re-declares those
+  components for all widths instead of unleashing the chunk.
+- Header ≤899: brand/actions shrink, wallet pill leaves the bar
+  ≤640 (profile menu / auditor decrypt still connect), hamburger is
+  a fixed 44px target — on-screen in every role/auditor mobile shot.
+- Next actions are pill buttons with gaps; verify checklist chips
+  wrap; API scope checkbox + label sit side by side; signup role
+  picker stacks on phones with unclipped helper text.
+- Opportunities: search is a 48px field (never an oval), controls
+  show at every width even with one project (tablet), phones render
+  grid cards and hide the Grid/Table toggle so it never lies; the
+  stored view preference applies again ≥761px.
+- `clean16.js` (`SealedScopeClean16`, one-release Clean15 alias),
+  marker `20270102-clean16`, QA `.e2e/qa-clean16.js` →
+  `.e2e/shots-clean16/`, mirror identical.

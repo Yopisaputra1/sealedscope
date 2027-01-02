@@ -436,7 +436,12 @@
       facets: { submissions: false, vault: false, safeHarbor: false,
         minCap: false, maxSla: false },
       chips: { all: false, watching: false } };
-    if (n <= 1) return none;
+    if (n === 0) return none;
+    // clean16: one project still gets search/sort/view controls at
+    // every width (tablet lost them, mobile kept them); facet/chip
+    // rows stay hidden until variation can actually split the list.
+    if (n === 1) return { controls: true, anyFacet: false,
+      facets: none.facets, chips: none.chips };
     var both = function (fn) {
       var yes = rows.filter(fn).length;
       return yes > 0 && yes < n;
