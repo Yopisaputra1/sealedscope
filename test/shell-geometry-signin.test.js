@@ -37,10 +37,10 @@ for (const dir of ["frontend", "docs"]) {
   ok(!v.includes(".shell-trust") && !html.includes('class="shell-trust"') &&
      !privacy.includes('class="shell-trust"') && !html.includes('id="proof-bar"') && html.includes('id="proof-section"'),
      dir + ": shell-trust/proof-bar gone, proof-section canonical");
-  ok(html.includes("lb-how") && html.includes('id="rcExample"') &&
+  ok(!html.includes("lb-how") && html.includes('id="rcExample"') &&
      shell.includes("wireReceiptExample") &&
      shell.includes("0xe95eb427c9c3106177d86ab22858d791617e2c06"),
-     dir + ": leaderboard explainer + receipt example wired");
+     dir + ": leaderboard duplicate how-cards gone + receipt example wired (clean14)");
   ok(v.includes("#real-app>.auth-aside{grid-column:2;grid-row:4;height:100%"),
      dir + ": auth aside stretched, explicit placement");
   ok(privacy.includes('class="header-signin" href="index.html#/login"') &&

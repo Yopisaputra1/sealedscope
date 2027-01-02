@@ -2477,3 +2477,88 @@ html body #receipt-page,html body #auditor-panel{margin-inline:0!important}
  html body[data-auth="signed-in"] .page-nav a[data-nav-page="faq"]{display:none!important}
  html body[data-auth="signed-in"] .page-nav a{padding:7px 7px;font-size:13px}
 }
+
+/* ===== clean14 (2027-01-02) — trio findings, forward only.
+   Formula never clips, project card aligns, dot-soup becomes
+   structured rows, one accordion pattern, footer/tablet grid. */
+html body .hero .formula{min-width:0;overflow:hidden}
+html body .formula-main{font-size:clamp(16px,2.2vw,22px);white-space:nowrap}
+@media(min-width:900px){
+ html body .hero:has(.formula){grid-template-columns:minmax(0,1.35fr) minmax(340px,.65fr)}
+ html body .page-nav a{padding:7px 9px}
+}
+html body .mode-bar{margin:14px 0 0;padding:10px 14px;border-left:3px solid var(--accent);
+ background:rgba(99,184,166,.08);border-radius:0 12px 12px 0;font-size:13.5px}
+html body .home-cta{margin-top:4px}
+html body .ti-home{margin-top:20px}
+/* project card: logo top-left, title beside it, chips below */
+html body .project-row{display:grid;grid-template-columns:44px minmax(0,1fr) auto;
+ gap:6px 14px;align-items:start;padding:18px}
+html body .project-row .project-logo,html body .project-row .proj-logo{
+ grid-row:1/span 3;width:44px;height:44px}
+html body .project-row-head{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+html body .project-row-chips{grid-column:2}
+html body .project-row-meta{grid-column:2;display:flex;flex-wrap:wrap;gap:6px 18px}
+html body .project-row .row-chev{grid-column:3;grid-row:1}
+@media(max-width:480px){
+ html body .project-row{grid-template-columns:40px minmax(0,1fr) auto;padding:16px}
+}
+/* dot-soup rows: meta lines become quiet structured text */
+html body .sb-admin-row,html body .sb-report{line-height:1.55}
+html body .row-sub,html body .row-workflow{color:var(--muted);font-size:14px}
+html body #sbMyProjects .sb-admin-row>span:first-child{font-size:15.5px}
+html body .sb-report .row-title{font-size:16px}
+html body #sbApiKeyList .sb-admin-row,html body #sbWebhookList .sb-admin-row{
+ display:block;padding:14px 16px;border:1px solid var(--line);
+ border-radius:12px;background:var(--bg-2);margin-top:10px}
+/* one accordion pattern everywhere */
+html body details.fold{border:1px solid var(--line);border-radius:14px;
+ background:var(--card);padding:4px 16px 14px;margin-bottom:10px}
+html body details.fold>summary{min-height:52px;display:flex;align-items:center;
+ justify-content:space-between;gap:12px;font-weight:700;cursor:pointer}
+html body .shell-flow{display:grid;gap:10px;list-style:none;padding:0;margin:0 0 16px}
+html body .shell-flow li{border:1px solid var(--line);border-radius:14px;
+ background:var(--card);padding:16px;display:grid;gap:4px}
+@media(min-width:760px){html body .shell-flow{grid-template-columns:1fr 1fr}}
+/* detail: less nested-card weight */
+html body .project-detail .box{border:0;background:transparent;padding:0}
+html body .project-health,html body .project-aside .box{
+ border:1px solid var(--line);background:var(--card);border-radius:16px;padding:16px}
+html body .project-tabs{margin:14px 0}
+/* leaderboard empty ranks quieter, no duplicate how-cards */
+html body .lb-rank-placeholders .sb-report{border-style:dashed;opacity:.92}
+/* tablet grids */
+@media(min-width:641px) and (max-width:899px){
+ html body .profile-stats{grid-template-columns:repeat(3,1fr)!important}
+ html body .ws-stats .profile-stats{grid-template-columns:repeat(3,1fr)!important}
+ html body footer.site-footer{grid-template-columns:1.4fr auto auto!important}
+ html body .project-feed{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+ html body .lb-how{grid-template-columns:repeat(3,1fr)}
+}
+/* footer compact */
+html body footer.site-footer{padding:28px 0 8px}
+html body .footer-col a{padding:6px 0;display:block}
+/* chat selector + disputes empty */
+html body #sbMySeverityLabel,html body #sbTriageTemplate{max-width:560px;width:100%}
+html body #sbDisputeList>.empty-state{
+ border:1px dashed var(--line);border-radius:16px;padding:24px;text-align:left}
+/* palette: one accent, warn only pause/dispute */
+html body .badge{border-color:var(--line);color:var(--muted)}
+html body .badge.on,html body .chip.on{color:var(--accent);border-color:var(--accent)}
+/* clean14 header shell: brand/actions never overlap nav */
+html body .topbar-row{display:flex;align-items:center;gap:12px;min-width:0}
+html body .brand{flex:none}
+html body .page-nav{flex:1 1 auto;min-width:0;overflow-x:auto;scrollbar-width:none}
+html body .page-nav::-webkit-scrollbar{display:none}
+html body .topbar-actions{flex:none;margin-left:auto}
+html body .profile-avatar{width:40px;height:40px;border-radius:50%;aspect-ratio:1}
+@media(min-width:900px){
+ html body .wallet-topbar .wallet-status{display:none!important}
+}
+html body .saved-search>summary{min-height:52px}
+html body .lb-empty{padding:20px}
+html body .formula-main{display:block;max-width:100%;box-sizing:border-box;font-size:clamp(18px,5vw,21px)!important;letter-spacing:-.02em;text-align:center}
+@media(min-width:900px){
+ html body .hero:has(.formula){grid-template-columns:minmax(0,1.2fr) minmax(400px,.8fr)}
+ html body .formula-main{font-size:19px!important}
+}

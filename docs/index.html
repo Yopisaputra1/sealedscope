@@ -15,8 +15,8 @@
 <meta name="twitter:title" content="SealedScope — Sealed bug-bounty payouts">
 <meta name="twitter:description" content="Private bug-bounty payouts on BSC testnet: sealed ask, blind triage, payout = min(ask, cap).">
 <meta name="twitter:image" content="https://yopisaputra1.github.io/sealedscope/logo.svg">
-<link rel="icon" href="logo.svg?v=20270102-clean13" type="image/svg+xml">
-<link rel="stylesheet" href="styles.css?v=20270102-clean13">
+<link rel="icon" href="logo.svg?v=20270102-clean14" type="image/svg+xml">
+<link rel="stylesheet" href="styles.css?v=20270102-clean14">
 <script>/* Stamp the hash route before first paint: page blocks are
    CSS-gated on it, so Sign in never renders inside Projects (or any
    wrong page) while deferred scripts / CDNs are still loading. */
@@ -28,14 +28,13 @@ document.documentElement.dataset.route=(!h||h==="#"||h==="#/")?"home":(m&&ok[m[1
 <body>
 <main class="wrap">
 <header class="topbar">
-<div class="topbar-row"><a class="brand" id="brandHome" href="#/home" aria-label="SealedScope home"><svg class="brand-mark" viewBox="0 0 48 48" aria-hidden="true"><rect width="48" height="48" rx="11" fill="#26344a"/><path d="M10 16v-3a3 3 0 0 1 3-3h3M32 10h3a3 3 0 0 1 3 3v3M38 32v3a3 3 0 0 1-3 3h-3M16 38h-3a3 3 0 0 1-3-3v-3" fill="none" stroke="#c9d8ea" stroke-width="3" stroke-linecap="round"/><rect x="14" y="17" width="20" height="14" rx="2.5" fill="none" stroke="#ffffff" stroke-width="3"/><path d="M15.5 19.5 24 26l8.5-6.5" fill="none" stroke="#84d8c2" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><circle cx="24" cy="26" r="2.6" fill="#84d8c2"/></svg><span class="logo">Sealed<b>Scope</b></span></a><button type="button" class="nav-toggle" id="navToggle" aria-expanded="false" aria-controls="pageNav" aria-label="Open navigation"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button><span class="topbar-actions"><a class="gh-link" href="https://github.com/Yopisaputra1/sealedscope">GitHub ↗</a><span class="wallet-topbar" id="walletTopbar" hidden title="BSC testnet (97) — connecting only shares your address, no transaction, no signature"><span class="wallet-status" id="walletStatus" role="status">Not connected. Connecting only shares your address — no transaction, no signature.</span><b class="wallet-addr" id="walletAddress" hidden>Not connected</b><span id="walletNetwork" hidden>BNB Smart Chain Testnet (97)</span><button type="button" class="wallet-btn" id="walletConnect">Connect wallet (testnet)</button><button type="button" class="wallet-btn" id="walletSwitch" hidden>Switch network</button><button type="button" class="wallet-btn" id="walletDisconnect" hidden>Disconnect</button></span><button type="button" class="notif-bell" id="sbNotifBell" hidden aria-label="Notifications" title="Notifications"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 16.5v-5.7c0-3.1-1.7-5.5-4.5-6.3V4a1.5 1.5 0 0 0-3 0v.5C7.7 5.3 6 7.7 6 10.8v5.7L4.2 19a.8.8 0 0 0 .7 1.2h14.2a.8.8 0 0 0 .7-1.2L18 16.5Zm-8.2 4.2a2.3 2.3 0 0 0 4.4 0H9.8Z"/></svg><span class="notif-count" id="sbNotifCount" hidden>0</span></button><span class="profile-menu-wrap" id="sbProfileMenuWrap" hidden><button type="button" class="profile-avatar" id="sbAvatarBtn" aria-haspopup="menu" aria-expanded="false" aria-controls="sbProfileMenu" aria-label="Profile menu" title="Profile"><span id="sbAvatarInitials" aria-hidden="true">?</span></button><span class="profile-menu" id="sbProfileMenu" role="menu" hidden><span class="profile-menu-head"><b id="sbProfileMenuName">Signed-in user</b><span id="sbProfileMenuRole"></span></span><button type="button" role="menuitem" id="sbProfileMenuPage">Open my page</button><button type="button" role="menuitem" id="sbProfileMenuProfile">My profile</button><button type="button" role="menuitem" id="sbProfileMenuEdit">Edit profile</button><button type="button" role="menuitem" id="sbProfileMenuSettings">Settings</button><button type="button" role="menuitem" class="profile-menu-wallet" id="sbProfileMenuWallet">Connect wallet (testnet)</button><button type="button" role="menuitem" class="profile-menu-wallet" id="sbProfileMenuSwitch" hidden>Switch to BSC testnet</button><span class="profile-menu-wallet-status" id="sbProfileMenuWalletStatus" role="status">Wallet not connected — address only, no transaction, no signature.</span><button type="button" role="menuitem" id="sbProfileMenuSignOut">Sign out</button></span></span><a class="header-create" href="#/signup">Create account</a><a class="header-signin" id="sbDashSignIn" href="#/login">Sign in</a></span></div>
+<div class="topbar-row"><a class="brand" id="brandHome" href="#/home" aria-label="SealedScope home"><svg class="brand-mark" viewBox="0 0 48 48" aria-hidden="true"><rect width="48" height="48" rx="11" fill="#26344a"/><path d="M10 16v-3a3 3 0 0 1 3-3h3M32 10h3a3 3 0 0 1 3 3v3M38 32v3a3 3 0 0 1-3 3h-3M16 38h-3a3 3 0 0 1-3-3v-3" fill="none" stroke="#c9d8ea" stroke-width="3" stroke-linecap="round"/><rect x="14" y="17" width="20" height="14" rx="2.5" fill="none" stroke="#ffffff" stroke-width="3"/><path d="M15.5 19.5 24 26l8.5-6.5" fill="none" stroke="#84d8c2" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><circle cx="24" cy="26" r="2.6" fill="#84d8c2"/></svg><span class="logo">Sealed<b>Scope</b></span></a><button type="button" class="nav-toggle" id="navToggle" aria-expanded="false" aria-controls="pageNav" aria-label="Open navigation"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button><span class="topbar-actions"><a class="gh-link" href="https://github.com/Yopisaputra1/sealedscope">GitHub ↗</a><span class="wallet-topbar" id="walletTopbar" hidden title="BSC testnet (97) — connecting only shares your address, no transaction, no signature"><span class="wallet-status" id="walletStatus" role="status">Not connected. Connecting only shares your address — no transaction, no signature.</span><b class="wallet-addr" id="walletAddress" hidden>Not connected</b><span id="walletNetwork" hidden>BNB Smart Chain Testnet (97)</span><button type="button" class="wallet-btn" id="walletConnect">Connect wallet (testnet)</button><button type="button" class="wallet-btn" id="walletSwitch" hidden>Switch network</button><button type="button" class="wallet-btn" id="walletDisconnect" hidden>Disconnect</button></span><button type="button" class="notif-bell" id="sbNotifBell" hidden aria-label="Notifications" title="Notifications"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 16.5v-5.7c0-3.1-1.7-5.5-4.5-6.3V4a1.5 1.5 0 0 0-3 0v.5C7.7 5.3 6 7.7 6 10.8v5.7L4.2 19a.8.8 0 0 0 .7 1.2h14.2a.8.8 0 0 0 .7-1.2L18 16.5Zm-8.2 4.2a2.3 2.3 0 0 0 4.4 0H9.8Z"/></svg><span class="notif-count" id="sbNotifCount" hidden>0</span></button><span class="profile-menu-wrap" id="sbProfileMenuWrap" hidden><button type="button" class="profile-avatar" id="sbAvatarBtn" aria-haspopup="menu" aria-expanded="false" aria-controls="sbProfileMenu" aria-label="Profile menu" title="Profile"><span id="sbAvatarInitials" aria-hidden="true">?</span></button><span class="profile-menu" id="sbProfileMenu" role="menu" hidden><span class="profile-menu-head"><b id="sbProfileMenuName">Signed-in user</b><span id="sbProfileMenuRole"></span></span><button type="button" role="menuitem" id="sbProfileMenuPage">Open my page</button><button type="button" role="menuitem" id="sbProfileMenuProfile">My profile</button><button type="button" role="menuitem" id="sbProfileMenuEdit">Edit profile</button><button type="button" role="menuitem" id="sbProfileMenuSettings">Settings</button><button type="button" role="menuitem" class="profile-menu-wallet" id="sbProfileMenuWallet">Connect wallet (testnet)</button><button type="button" role="menuitem" class="profile-menu-wallet" id="sbProfileMenuSwitch" hidden>Switch to BSC testnet</button><span class="profile-menu-wallet-status" id="sbProfileMenuWalletStatus" role="status">Wallet not connected — address only, no transaction, no signature.</span><button type="button" role="menuitem" id="sbProfileMenuSignOut">Sign out</button></span></span><a class="header-signin" id="sbDashSignIn" href="#/login">Sign in</a></span></div>
 <nav class="page-nav" id="pageNav" aria-label="Pages">
   <a href="#/home" data-nav-page="home">Home</a>
   <a href="#/projects" data-nav-page="projects">Opportunities</a>
   <a href="#/how" data-nav-page="how">How it works</a>
   <a href="#/leaderboard" data-nav-page="leaderboard">Leaderboard</a>
   <a href="#/receipt" data-nav-page="receipt">Verify receipt</a>
-  <a href="#/how" data-nav-page="faq">FAQ</a>
   <a href="#/disputes" data-nav-page="disputes" hidden>Disputes</a>
   <a href="#/program" data-nav-page="program" hidden>Project Owner</a>
   <a href="#/admin" data-nav-page="admin" hidden>Triager</a>
@@ -74,7 +73,6 @@ document.documentElement.dataset.route=(!h||h==="#"||h==="#/")?"home":(m&&ok[m[1
     <span class="hint small">No account needed to look around.</span>
   </div>
   <div class="box ti-home" id="tiJourney" aria-label="Sealed envelope journey — tap each hand-off"></div>
-  <p class="note home-limits"><b>Honest limits:</b> amounts stay sealed; metadata is public.</p>
 </section>
 
 <section id="leaderboard-page" style="display:none" aria-label="Hunter leaderboard">
@@ -90,11 +88,6 @@ document.documentElement.dataset.route=(!h||h==="#"||h==="#/")?"home":(m&&ok[m[1
       </select>
     </div>
     <div id="sbLeaderboard" class="sb-reports" aria-live="polite"><div class="skeleton" aria-label="Loading leaderboard"></div></div>
-    <div class="lb-how" aria-label="How points work">
-      <div><b>10 pts</b><span>per valid report. Flat — tier and amount never multiply points.</span></div>
-      <div><b>+2 pts</b><span>per duplicate of a valid original, max 3. First valid report wins.</span></div>
-      <div><b>Sealed</b><span>Amounts are never ranked or shown. Points, pseudonym, valid count only.</span></div>
-    </div>
     <div id="sbHunterProfile" hidden></div>
   </div>
 </section>
@@ -518,7 +511,7 @@ document.documentElement.dataset.route=(!h||h==="#"||h==="#/")?"home":(m&&ok[m[1
       <div id="sbCurrentAdmins" class="sb-reports"></div>
       <button type="button" class="retry" id="sbRefreshAdmins">Refresh Triager list</button>
       <h4>Project Owner requests</h4>
-      <p class="hint small">As an approved Project Owner you can approve or reject pending Project Owner requests — never your own. The server re-checks your role and the exact transition; every decision is audit-logged.</p>
+      <p class="hint small">As an approved Project Owner you can approve or reject pending Project Owner requests — never your own. The server re-checks your role and the exact transition; every decision is audit-logged. <b>Current limit:</b> approving replaces the Hunter role (one role per account) until multi-role membership ships — warn the applicant first.</p>
       <div id="sbPendingPrograms" class="sb-reports"></div>
     </details>
     <div class="sealed-preview" id="sbPossibleDuplicates" hidden></div>
@@ -980,27 +973,27 @@ document.documentElement.dataset.route=(!h||h==="#"||h==="#/")?"home":(m&&ok[m[1
 </footer>
 </main>
 
-<script src="config.js?v=20270102-clean13"></script>
+<script src="config.js?v=20270102-clean14"></script>
 <script src="https://cdn.jsdelivr.net/npm/ethers@6.18.0/dist/ethers.umd.min.js"></script>
-<script src="vault-artifact.js?v=20270102-clean13"></script>
-<script src="vault.js?v=20270102-clean13" defer></script>
-<script src="pages.js?v=20270102-clean13" defer></script>
-<script src="auditor.js?v=20270102-clean13" defer></script>
+<script src="vault-artifact.js?v=20270102-clean14"></script>
+<script src="vault.js?v=20270102-clean14" defer></script>
+<script src="pages.js?v=20270102-clean14" defer></script>
+<script src="auditor.js?v=20270102-clean14" defer></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="ux-batch.js?v=20270102-clean13" defer></script>
-<script src="simulator.js?v=20270102-clean13" defer></script>
-<script src="app.js?v=20270102-clean13" defer></script>
-<script src="profile.js?v=20270102-clean13" defer></script>
-<script src="auth-providers.js?v=20270102-clean13" defer></script>
-<script src="dashboard.js?v=20270102-clean13" defer></script>
-<script src="triage-intel.js?v=20270102-clean13" defer></script>
-<script src="role-features.js?v=20270102-clean13" defer></script>
-<script src="trio-ideas.js?v=20270102-clean13" defer></script>
-<script src="features.js?v=20270102-clean13" defer></script>
-<script src="supabase-app.js?v=20270102-clean13" defer></script>
-<script src="wallet.js?v=20270102-clean13" defer></script>
-<script src="shell.js?v=20270102-clean13" defer></script>
-<script src="modern.js?v=20270102-clean13" defer></script>
-<script src="clean13.js?v=20270102-clean13" defer></script>
+<script src="ux-batch.js?v=20270102-clean14" defer></script>
+<script src="simulator.js?v=20270102-clean14" defer></script>
+<script src="app.js?v=20270102-clean14" defer></script>
+<script src="profile.js?v=20270102-clean14" defer></script>
+<script src="auth-providers.js?v=20270102-clean14" defer></script>
+<script src="dashboard.js?v=20270102-clean14" defer></script>
+<script src="triage-intel.js?v=20270102-clean14" defer></script>
+<script src="role-features.js?v=20270102-clean14" defer></script>
+<script src="trio-ideas.js?v=20270102-clean14" defer></script>
+<script src="features.js?v=20270102-clean14" defer></script>
+<script src="supabase-app.js?v=20270102-clean14" defer></script>
+<script src="wallet.js?v=20270102-clean14" defer></script>
+<script src="shell.js?v=20270102-clean14" defer></script>
+<script src="modern.js?v=20270102-clean14" defer></script>
+<script src="clean14.js?v=20270102-clean14" defer></script>
 </body>
 </html>

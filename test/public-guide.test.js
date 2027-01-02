@@ -34,7 +34,7 @@ ok("home: interactive journey mount", home.includes('id="tiJourney"'));
 ok("home: xray cut (duplicate)", !home.includes('id="tiXray"'));
 ok("home: split panels gone", !home.includes("split-hunter") &&
    !home.includes("split-triager"));
-ok("home: honest limits one note", home.includes("Honest limits") &&
+ok("home: honest limits in banner+hero only (clean14)", !home.includes("Honest limits") &&
    html.includes("mock cUSDT · no real funds · not audited") &&
    // Plaintext warning lives once, in the hero sub — not repeated in
    // the honest-limits note below it.

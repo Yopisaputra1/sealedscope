@@ -685,7 +685,7 @@
           input.placeholder = "Resolution reason (written)";
           input.setAttribute("aria-label", "Resolution reason");
           const acts = document.createElement("span");
-      acts.className = "acts " + (pr.vault_address ? "acts-vault" : "acts-novault");
+      acts.className = "acts";
           [["upheld", "Uphold decision"], ["overturned", "Overturn"]].forEach(([outcome, label]) => {
             const b = document.createElement("button");
             b.type = "button"; b.textContent = label;
@@ -2723,7 +2723,7 @@
       const label = document.createElement("span");
       label.textContent = `${personLabel(ad, "Triager")} → ${pr ? pr.name : "project"}`;
       const acts = document.createElement("span");
-      acts.className = "acts " + (pr.vault_address ? "acts-vault" : "acts-novault");
+      acts.className = "acts";
       const rm = document.createElement("button"); rm.type="button"; rm.textContent="Remove";
       rm.onclick = async () => {
         const { error } = await sb.from("project_admins").delete()
@@ -2923,7 +2923,7 @@
       label.textContent = `${personLabel(hu, "Invited Hunter")} → ${pr ? pr.name : "project"}` +
         (pr && !isPriv(pr) ? " (project is public — invite takes effect if made private)" : "");
       const acts = document.createElement("span");
-      acts.className = "acts " + (pr.vault_address ? "acts-vault" : "acts-novault");
+      acts.className = "acts";
       const rm = document.createElement("button"); rm.type="button"; rm.textContent="Remove invite";
       rm.onclick = async () => {
         const { error } = await sb.from("project_hunters").delete()
@@ -3182,7 +3182,7 @@
         // the real destination — never a dead click.
         const a = item.action || {};
         if (a.hash) { location.hash = a.hash; return; }
-        const C = window.SealedScopeClean12;
+        const C = window.SealedScopeClean14 || window.SealedScopeClean13 || window.SealedScopeClean12;
         if (C && C.go) C.go(a.tab || "reports", a.fold || null,
           a.focus || null);
       }; return b;
@@ -4230,7 +4230,7 @@
         (a.sha256 ? " · sha256 " + a.sha256.slice(0, 12) + "…" : "") +
         " · " + fmtDate(a.created_at);
       const acts = document.createElement("span");
-      acts.className = "acts " + (pr.vault_address ? "acts-vault" : "acts-novault");
+      acts.className = "acts";
       const dl = document.createElement("button");
       dl.type = "button"; dl.textContent = "Download";
       dl.onclick = async () => {
@@ -4477,7 +4477,7 @@
         (c.reasons.length ? " · " + c.reasons.join("; ") : "") +
         (c.resolvedOriginal ? " · resolved original: still reproducible = bypass/new report, not duplicate" : "");
       const acts = document.createElement("span");
-      acts.className = "acts " + (pr.vault_address ? "acts-vault" : "acts-novault");
+      acts.className = "acts";
       const open = document.createElement("button"); open.type = "button"; open.textContent = "Open original";
       open.onclick = () => openReport(c.report.id);
       acts.appendChild(open);

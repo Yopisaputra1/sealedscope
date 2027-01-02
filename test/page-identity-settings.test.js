@@ -16,15 +16,14 @@ for (const dir of ["frontend", "docs"]) {
      !html.includes('class="shell-trust"') && !v.includes(".shell-trust") &&
      !privacy.includes('class="shell-trust"'),
      dir + ": formula Home+How, shell-trust duplicate gone");
-  ok((html.match(/Honest limits/g) || []).length === 1 &&
-     html.includes('class="note home-limits"'),
-     dir + ": honest limits once on Home");
+  ok(!html.includes("Honest limits") && !html.includes("home-limits"),
+     dir + ": honest-limits duplicate gone (banner+hero carry it, clean14)");
   ok(shell.includes("bar.hidden = !filters.length") &&
      !shell.includes('count.textContent + " · "') &&
      html.includes('class="opp-meta"') &&
      html.indexOf('id="sbProjectResultCount"') > html.indexOf('class="opp-meta"'),
      dir + ": Showing once in opp-meta, decision strip filters-only");
-  ok(v.includes("html body #sbSavedSearch{order:5;") &&
+  ok(v.includes("html body #sbSavedSearch{order:9;") &&
      v.includes("#sbProjects{order:8}") &&
      v.includes(".shell-decision[hidden]"),
      dir + ": saved searches before results, empty pill hidden");
